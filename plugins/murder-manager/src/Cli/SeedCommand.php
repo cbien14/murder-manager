@@ -3,6 +3,8 @@ namespace MurderManager\Cli;
 
 use MurderManager\PostTypes\Personnage;
 use MurderManager\PostTypes\Scenario;
+use MurderManager\PostTypes\Partie;
+use MurderManager\Recruitment\Repository;
 use MurderManager\Roles;
 use WP_CLI;
 
@@ -40,15 +42,18 @@ final class SeedCommand {
 
 		$users     = $this->users();
 		$scenarios = $this->scenarios();
-		WP_CLI::log( sprintf( '%d utilisateurs, %d scénarios.', count( $users ), count( $scenarios ) ) );
+		$parties   = $this->parties( $users, $scenarios );
+		\MurderManager\Front\Pages::ensure();
+		WP_CLI::log( sprintf( '%d utilisateurs, %d scénarios, %d parties.', count( $users ), count( $scenarios ), count( $parties ) ) );
 
 		/**
 		 * Permet aux modules d'ajouter leurs données de test.
 		 *
 		 * @param array $users     login => user_id
 		 * @param array $scenarios clé => ['id' => int, 'personnages' => int[]]
+		 * @param array $parties   clé => partie_id
 		 */
-		do_action( 'mm_seed', $users, $scenarios );
+		do_action( 'mm_seed', $users, $scenarios, $parties );
 
 		WP_CLI::success( 'Données de test créées. Comptes : admin/admin, mj/mj, joueur1..joueur15 (mot de passe = login).' );
 	}
@@ -241,5 +246,196 @@ final class SeedCommand {
 			);
 		}
 		return $result;
+	}
+
+	/**
+	 * Parties à différents stades. Insertion directe (sans e-mails).
+	 *
+	 * @return array<string,int>
+	 */
+	private function parties( array $users, array $scenarios ): array {
+		$j = static fn( int ...$n ) => array_map( static fn( $i ) => $users[ 'joueur' . $i ], $n );
+		$p = array();
+
+		// 1. Appel ouvert, 3 dates, candidatures avec dispos variées.
+		$p['appel'] = $this->partie(
+			$scenarios['theatre']['id'],
+			$users['mj'],
+			array(
+				'statut'  => Partie::STATUT_APPEL,
+				'lieu'    => 'Local de l\'asso — 12 rue des Lilas',
+				'annonce' => "Costumes années 20 bienvenus ! Apéro dînatoire partagé : chacun apporte quelque chose.\n\nDébutants acceptés, briefing 30 min avant.",
+				'dates'   => array( '+16 days 19:30', '+23 days 19:30', '+30 days 14:00' ),
+				'limite'  => '+12 days 23:59',
+			)
+		);
+		$this->candidatures(
+			$p['appel'],
+			array(
+				array( $j( 2 )[0], array( 'oui', 'oui', 'non' ) ),
+				array( $j( 3 )[0], array( 'peut_etre', 'oui', 'oui' ) ),
+				array( $j( 4 )[0], array( 'non', 'oui', 'oui' ) ),
+				array( $j( 5 )[0], array( 'oui', 'non', 'peut_etre' ) ),
+				array( $j( 11 )[0], array( 'oui', 'oui', 'oui' ) ),
+				array( $j( 12 )[0], array( 'non', 'peut_etre', 'oui' ) ),
+			)
+		);
+
+		// 2. Date fixée, co-MJ, retenus + liste d'attente.
+		$p['date_figee'] = $this->partie(
+			$scenarios['polaire']['id'],
+			$users['mj2'],
+			array(
+				'statut' => Partie::STATUT_DATE_FIGEE,
+				'mj_ids' => array( $users['mj'] ),
+				'lieu'   => 'Salle des fêtes de Saint-Aubin',
+				'dates'  => array( '+9 days 20:00', '+10 days 20:00' ),
+				'fixe'   => 0,
+			)
+		);
+		$this->candidatures(
+			$p['date_figee'],
+			array(
+				array( $j( 1 )[0], array( 'oui', 'oui' ), Repository::STATUT_RETENU ),
+				array( $j( 3 )[0], array( 'oui', 'non' ), Repository::STATUT_RETENU ),
+				array( $j( 6 )[0], array( 'oui', 'oui' ), Repository::STATUT_RETENU ),
+				array( $j( 7 )[0], array( 'peut_etre', 'oui' ), Repository::STATUT_RETENU ),
+				array( $j( 8 )[0], array( 'oui', 'peut_etre' ), Repository::STATUT_RETENU ),
+				array( $j( 13 )[0], array( 'oui', 'oui' ) ),
+				array( $j( 9 )[0], array( 'non', 'oui' ), Repository::STATUT_ATTENTE ),
+			)
+		);
+
+		// 3. Casting validé et publié, date proche.
+		$p['casting'] = $this->partie(
+			$scenarios['manoir']['id'],
+			$users['mj'],
+			array(
+				'statut'  => Partie::STATUT_CASTING,
+				'lieu'    => 'Manoir de Kerlann (gîte loué pour l\'occasion)',
+				'annonce' => 'Week-end immersif : arrivée le samedi 14h, repas du soir inclus.',
+				'dates'   => array( '+6 days 14:00' ),
+				'fixe'    => 0,
+				'publie'  => true,
+			)
+		);
+		$persos = $scenarios['manoir']['personnages'];
+		$cast   = array();
+		foreach ( $j( 1, 2, 4, 5, 6, 7, 8, 9, 10 ) as $i => $uid ) {
+			$cast[] = array( $uid, array( 'oui' ), Repository::STATUT_RETENU, $persos[ $i ] );
+		}
+		$this->candidatures( $p['casting'], $cast );
+
+		// 4. Appel réservé aux adhérent·es.
+		$p['adherents'] = $this->partie(
+			$scenarios['theatre']['id'],
+			$users['mj2'],
+			array(
+				'statut'    => Partie::STATUT_APPEL,
+				'adherents' => true,
+				'lieu'      => 'Local de l\'asso',
+				'annonce'   => 'Session réservée aux adhérent·es à jour de cotisation.',
+				'dates'     => array( '+40 days 19:30', '+47 days 19:30' ),
+			)
+		);
+
+		// 5 et 6. Parties jouées (historique).
+		$p['jouee1'] = $this->partie(
+			$scenarios['polaire']['id'],
+			$users['mj'],
+			array(
+				'statut' => Partie::STATUT_JOUEE,
+				'lieu'   => 'Local de l\'asso',
+				'dates'  => array( '-60 days 20:00' ),
+				'fixe'   => 0,
+				'publie' => true,
+			)
+		);
+		$persos = $scenarios['polaire']['personnages'];
+		$cast   = array();
+		foreach ( $j( 1, 2, 3, 4, 5, 11 ) as $i => $uid ) {
+			$cast[] = array( $uid, array( 'oui' ), Repository::STATUT_RETENU, $persos[ $i ] );
+		}
+		$this->candidatures( $p['jouee1'], $cast );
+
+		$p['jouee2'] = $this->partie(
+			$scenarios['theatre']['id'],
+			$users['mj2'],
+			array(
+				'statut' => Partie::STATUT_JOUEE,
+				'lieu'   => 'Bar Le Chat Noir (salle du fond)',
+				'dates'  => array( '-180 days 19:00' ),
+				'fixe'   => 0,
+				'publie' => true,
+			)
+		);
+		$persos = $scenarios['theatre']['personnages'];
+		$cast   = array();
+		foreach ( $j( 1, 6, 7, 8, 12, 13, 14 ) as $i => $uid ) {
+			$cast[] = array( $uid, array( 'oui' ), Repository::STATUT_RETENU, $persos[ $i ] );
+		}
+		$this->candidatures( $p['jouee2'], $cast );
+
+		return $p;
+	}
+
+	private function partie( int $scenario_id, int $mj, array $o ): int {
+		$o   = array_merge( array( 'mj_ids' => array(), 'lieu' => '', 'annonce' => '', 'dates' => array(), 'adherents' => false, 'limite' => null, 'publie' => false ), $o );
+		$tz  = wp_timezone();
+		$fmt = static fn( string $rel ) => ( new \DateTimeImmutable( 'now', $tz ) )->modify( $rel )->format( 'Y-m-d H:i:00' );
+
+		$first = $o['dates'] ? $fmt( $o['dates'][0] ) : null;
+		$id    = wp_insert_post(
+			array(
+				'post_type'    => Partie::TYPE,
+				'post_status'  => 'publish',
+				'post_author'  => $mj,
+				'post_title'   => get_the_title( $scenario_id ) . ( $first ? ' — ' . \MurderManager\Util::format_datetime( $first, 'j F Y' ) : '' ),
+				'post_content' => $o['annonce'],
+			)
+		);
+		self::mark_post( $id );
+		update_post_meta( $id, 'scenario_id', $scenario_id );
+		update_post_meta( $id, 'mj_ids', $o['mj_ids'] );
+		update_post_meta( $id, 'lieu', $o['lieu'] );
+		update_post_meta( $id, 'reservee_adherents', $o['adherents'] ? 1 : 0 );
+		update_post_meta( $id, 'statut', $o['statut'] );
+		update_post_meta( $id, 'source', 'site' );
+		if ( $o['limite'] ) {
+			update_post_meta( $id, 'date_limite_candidature', $fmt( $o['limite'] ) );
+		}
+		Partie::save_dates( $id, array_map( static fn( $d ) => array( 'debut' => $fmt( $d ) ), $o['dates'] ) );
+		if ( isset( $o['fixe'] ) ) {
+			$dates = Partie::dates( $id );
+			update_post_meta( $id, 'date_retenue_id', (int) $dates[ $o['fixe'] ]->id );
+		}
+		if ( $o['publie'] ) {
+			update_post_meta( $id, 'casting_publie', 1 );
+		}
+		return $id;
+	}
+
+	/** @param array $rows liste de [user_id, dispos (dans l'ordre des dates), statut?, personnage_id?] */
+	private function candidatures( int $partie_id, array $rows ): void {
+		$dates = Partie::dates( $partie_id );
+		foreach ( $rows as $n => $row ) {
+			$cid    = Repository::insert(
+				array(
+					'partie_id'     => $partie_id,
+					'user_id'       => $row[0],
+					'statut'        => $row[2] ?? Repository::STATUT_CANDIDAT,
+					'personnage_id' => $row[3] ?? null,
+					'discord_id'    => get_user_meta( $row[0], 'mm_discord_id', true ) ?: null,
+					'created_at'    => gmdate( 'Y-m-d H:i:s', time() - 86400 * ( 10 - $n ) ),
+				)
+			);
+			$dispos = array();
+			foreach ( $row[1] as $i => $r ) {
+				if ( isset( $dates[ $i ] ) ) {
+					$dispos[ (int) $dates[ $i ]->id ] = $r;
+				}
+			}
+			Repository::save_dispos( $cid, $partie_id, $dispos );
+		}
 	}
 }

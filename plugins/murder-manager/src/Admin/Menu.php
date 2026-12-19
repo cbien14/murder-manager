@@ -16,7 +16,8 @@ final class Menu {
 	}
 
 	public static function menu(): void {
-		add_menu_page( 'Murders', 'Murders', 'mm_organize', self::SLUG, '__return_null', 'dashicons-search', 26 );
+		add_menu_page( 'Murders', 'Murders', 'mm_organize', self::SLUG, array( Dashboard::class, 'render' ), 'dashicons-search', 26 );
+		add_submenu_page( self::SLUG, 'Tableau de bord', 'Tableau de bord', 'mm_organize', self::SLUG, array( Dashboard::class, 'render' ) );
 	}
 
 	public static function assets(): void {

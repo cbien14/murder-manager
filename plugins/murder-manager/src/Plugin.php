@@ -12,6 +12,13 @@ final class Plugin {
 		PostTypes\Personnage::class,
 		PostTypes\Partie::class,
 		Admin\Menu::class,
+		Admin\PartieMetabox::class,
+		Admin\CandidaturesPage::class,
+		Recruitment\Notifications::class,
+		Front\Pages::class,
+		Front\PartieView::class,
+		Front\FormHandler::class,
+		Front\Shortcodes::class,
 	);
 
 	public static function boot(): void {
@@ -30,6 +37,8 @@ final class Plugin {
 		PostTypes\Scenario::register_type();
 		PostTypes\Personnage::register_type();
 		PostTypes\Partie::register_type();
+		Front\Pages::ensure();
+		Front\Pages::endpoint();
 		flush_rewrite_rules();
 	}
 

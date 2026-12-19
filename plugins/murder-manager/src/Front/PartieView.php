@@ -1,0 +1,64 @@
+<?php
+namespace MurderManager\Front;
+
+use MurderManager\PostTypes\Partie;
+use MurderManager\PostTypes\Scenario;
+use MurderManager\Recruitment\Repository;
+use MurderManager\Recruitment\Service;
+use MurderManager\Roles;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Page publique d'une partie : annonce + infos + bloc de candidature.
+ */
+final class PartieView {
+
+	public static function register(): void {
+		add_filter( 'the_content', array( self::class, 'content' ), 20 );
+		add_action( 'wp_enqueue_scripts', array( self::class, 'assets' ) );
+	}
+
+	public static function assets(): void {
+		wp_register_style( 'mm-front', MM_URL . 'assets/css/front.css', array(), MM_VERSION );
+		wp_register_script( 'mm-front', MM_URL . 'assets/js/front.js', array(), MM_VERSION, true );
+		if ( is_singular( Partie::TYPE ) ) {
+			wp_enqueue_style( 'mm-front' );
+			wp_enqueue_script( 'mm-front' );
+		}
+	}
+
+	public static function content( string $content ): string {
+		if ( ! is_singular( Partie::TYPE ) || ! in_the_loop() || ! is_main_query() ) {
+			return $content;
+		}
+		$partie_id = get_the_ID();
+		return self::render( $partie_id, $content );
+	}
+
+	public static function render( int $partie_id, string $annonce = '' ): string {
+		$user_id     = get_current_user_id();
+		$scenario_id = Partie::scenario_id( $partie_id );
+		$candidature = $user_id ? Repository::find( $partie_id, $user_id ) : null;
+		$can_apply   = Service::can_apply( $partie_id, $user_id );
+
+		return Templates::render(
+			'partie',
+			array(
+				'partie_id'    => $partie_id,
+				'annonce'      => $annonce,
+				'scenario_id'  => $scenario_id,
+				'personnages'  => $scenario_id ? Scenario::personnages( $scenario_id ) : array(),
+				'dates'        => Partie::dates( $partie_id ),
+				'retenue'      => Partie::date_retenue( $partie_id ),
+				'places_max'   => Partie::places_max( $partie_id ),
+				'restantes'    => Service::places_restantes( $partie_id ),
+				'candidature'  => $candidature,
+				'dispos'       => $candidature ? Repository::dispos( (int) $candidature->id ) : array(),
+				'can_apply'    => $can_apply,
+				'is_mj'        => Roles::can_manage_partie( $user_id, $partie_id ),
+				'user_id'      => $user_id,
+			)
+		);
+	}
+}

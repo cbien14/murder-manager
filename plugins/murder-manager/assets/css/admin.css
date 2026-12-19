@@ -1,0 +1,48 @@
+/* Murder Manager — styles admin. */
+.mm-badge {
+	display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
+	background: #f0f0f1; border: 1px solid #dcdcde;
+}
+.mm-statut-appel, .mm-statut-date_figee { background: #e5f5ec; border-color: #b6e0c8; color: #1e7b4f; }
+.mm-statut-casting, .mm-statut-prete { background: #ece6f6; border-color: #cdbfe6; color: #5b2a86; }
+.mm-statut-annulee { background: #fbe9e7; border-color: #f1c0ba; color: #b3261e; }
+.mm-tag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 3px; background: #5865f2; color: #fff; font-size: 11px; }
+.mm-toolbar { margin: 10px 0 0; }
+.mm-form-table th { width: 200px; }
+.mm-dates tr.mm-retenue td { background: #e5f5ec; }
+
+.mm-dispo-grid { margin-top: 1em; }
+.mm-dispo-grid th.mm-date-col, .mm-dispo-grid td.mm-dispo { text-align: center; }
+.mm-dispo-grid .mm-best { background: #fff8d6; }
+.mm-dispo-grid .mm-retenue { background: #d6f0e0; }
+.mm-dispo-oui { background: #d6f0e0; color: #1e7b4f; font-weight: 600; }
+.mm-dispo-peut_etre { background: #fff1cc; color: #8a6000; }
+.mm-dispo-non { background: #f6f6f6; color: #999; }
+.mm-dispo-vide { color: #bbb; }
+.mm-cand-refuse td, .mm-cand-desiste td { opacity: .55; }
+.mm-cand-retenu td:first-child { border-left: 4px solid #1e7b4f; }
+.mm-warn { color: #9a6200; font-weight: 600; }
+.mm-inline-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mm-infos { max-width: 320px; }
+
+/* Constructeur de formulaire */
+.mm-fb-field { border: 1px solid #dcdcde; background: #fff; padding: 10px 12px; margin-bottom: 8px; border-radius: 4px; }
+.mm-fb-field-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mm-fb-field-head input[type="text"] { flex: 1 1 260px; }
+.mm-fb-field textarea { width: 100%; margin-top: 6px; }
+.mm-fb-actions { margin-left: auto; }
+.mm-fb-add { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+/* Casting */
+.mm-casting td, .mm-casting th { vertical-align: top; }
+.mm-casting .mm-voeu-1 { color: #1e7b4f; font-weight: 700; }
+.mm-casting .mm-voeu-2, .mm-casting .mm-voeu-3 { color: #2a6db3; font-weight: 600; }
+.mm-casting .mm-voeu-evite { color: #b3261e; font-weight: 700; }
+.mm-casting .mm-reponses { font-size: 12px; color: #50575e; }
+.mm-casting .mm-reponses dt { font-weight: 600; }
+.mm-casting .mm-reponses dd { margin: 0 0 4px; }
+.mm-dup { outline: 2px solid #b3261e; }
+
+.mm-dashboard .mm-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.mm-dashboard .mm-card { background: #fff; border: 1px solid #dcdcde; padding: 12px 14px; border-radius: 4px; }
+.mm-dashboard .mm-card h3 { margin: 0 0 6px; }
