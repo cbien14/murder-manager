@@ -1,0 +1,7 @@
+pg/
+.env
+docker-compose.yml.old
+vendor/
+node_modules/
+.phpunit.result.cache
+.phpunit.cache/
