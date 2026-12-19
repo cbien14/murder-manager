@@ -23,6 +23,10 @@ final class Plugin {
 		Admin\FormBuilder::class,
 		Admin\CastingPage::class,
 		Casting\Notifications::class,
+		Files\DownloadController::class,
+		Admin\DocumentsPage::class,
+		Front\Espace::class,
+		Lifecycle::class,
 	);
 
 	public static function boot(): void {
@@ -43,11 +47,12 @@ final class Plugin {
 		PostTypes\Partie::register_type();
 		Front\Pages::ensure();
 		Front\Pages::endpoint();
+		Lifecycle::schedule();
 		flush_rewrite_rules();
 	}
 
 	public static function deactivate(): void {
-		wp_clear_scheduled_hook( 'mm_daily' );
+		wp_clear_scheduled_hook( Lifecycle::HOOK );
 		wp_clear_scheduled_hook( 'mm_discord_import' );
 		flush_rewrite_rules();
 	}

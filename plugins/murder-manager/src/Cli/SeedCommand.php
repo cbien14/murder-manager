@@ -3,6 +3,7 @@ namespace MurderManager\Cli;
 
 use MurderManager\PostTypes\Personnage;
 use MurderManager\PostTypes\Scenario;
+use MurderManager\Files\Documents;
 use MurderManager\PostTypes\Partie;
 use MurderManager\Recruitment\Repository;
 use MurderManager\Roles;
@@ -378,8 +379,68 @@ final class SeedCommand {
 
 		$this->reponses( $p['appel'] );
 		$this->reponses( $p['date_figee'] );
+		$this->documents( $p['casting'] );
+		$this->documents( $p['jouee1'] );
+		$this->documents( $p['jouee2'] );
 
 		return $p;
+	}
+
+	/** Documents distribués : univers, règles et une fiche par personnage (PDF générés). */
+	private function documents( int $partie_id ): void {
+		$scenario = get_the_title( Partie::scenario_id( $partie_id ) );
+		$tmp      = get_temp_dir();
+		$make     = function ( string $titre, array $lignes ) use ( $tmp ): array {
+			$path = $tmp . 'mm-seed-' . wp_generate_password( 8, false ) . '.pdf';
+			file_put_contents( $path, self::pdf( $titre, $lignes ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+			return array( 'name' => sanitize_file_name( remove_accents( $titre ) ) . '.pdf', 'tmp_name' => $path, 'error' => 0 );
+		};
+		$docs = array(
+			array( Documents::TYPE_UNIVERS, null, 'Univers — ' . $scenario, array( 'Contexte historique et ambiance.', 'Lieux importants, rumeurs connues de tous.' ) ),
+			array( Documents::TYPE_JEU, null, 'Règles du jeu', array( 'Durée : une soirée. Pas de violence physique.', 'Cartes objets, fouilles et accusation finale.' ) ),
+		);
+		foreach ( Scenario::personnages( Partie::scenario_id( $partie_id ) ) as $perso ) {
+			$docs[] = array( Documents::TYPE_PERSONNAGE, (int) $perso->ID, 'Fiche de ' . $perso->post_title, array( 'Fiche secrète — ne pas montrer aux autres joueurs.', wp_strip_all_tags( $perso->post_content ), 'Vos objectifs : découvrir la vérité... ou la cacher.' ) );
+		}
+		foreach ( $docs as [ $type, $perso_id, $titre, $lignes ] ) {
+			$file = $make( $titre, $lignes );
+			Documents::add( $partie_id, $type, $perso_id, $titre, $file, null, false );
+			wp_delete_file( $file['tmp_name'] );
+		}
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'UPDATE ' . \MurderManager\Schema::table( 'documents' ) . ' SET distribue_le = %s WHERE partie_id = %d', \MurderManager\Util::now(), $partie_id ) ); // phpcs:ignore WordPress.DB
+	}
+
+	/** PDF minimal d'une page (Helvetica), suffisant pour des données de test. */
+	public static function pdf( string $titre, array $lignes ): string {
+		$esc   = static fn( string $s ) => str_replace( array( '\\', '(', ')' ), array( '\\\\', '\\(', '\\)' ), mb_convert_encoding( $s, 'Windows-1252', 'UTF-8' ) );
+		$text  = "BT /F1 20 Tf 60 780 Td (" . $esc( $titre ) . ") Tj ET\n";
+		$y     = 740;
+		foreach ( $lignes as $l ) {
+			foreach ( explode( "\n", wordwrap( $l, 85 ) ) as $part ) {
+				$text .= "BT /F1 12 Tf 60 $y Td (" . $esc( $part ) . ") Tj ET\n";
+				$y    -= 18;
+			}
+		}
+		$objs = array(
+			'<< /Type /Catalog /Pages 2 0 R >>',
+			'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+			'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+			'<< /Length ' . strlen( $text ) . " >>\nstream\n" . $text . 'endstream',
+			'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+		);
+		$pdf     = "%PDF-1.4\n";
+		$offsets = array();
+		foreach ( $objs as $i => $o ) {
+			$offsets[] = strlen( $pdf );
+			$pdf      .= ( $i + 1 ) . " 0 obj\n" . $o . "\nendobj\n";
+		}
+		$xref = strlen( $pdf );
+		$pdf .= 'xref' . "\n0 " . ( count( $objs ) + 1 ) . "\n0000000000 65535 f \n";
+		foreach ( $offsets as $off ) {
+			$pdf .= sprintf( "%010d 00000 n \n", $off );
+		}
+		return $pdf . 'trailer << /Size ' . ( count( $objs ) + 1 ) . " /Root 1 0 R >>\nstartxref\n" . $xref . "\n%%EOF\n";
 	}
 
 	/** Réponses plausibles au questionnaire par défaut, pour toutes les candidatures de la partie. */
