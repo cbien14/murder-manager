@@ -38,7 +38,7 @@ final class CandidaturesPage {
 			wp_die( 'Partie introuvable.' );
 		}
 		if ( ! Roles::can_manage_partie( get_current_user_id(), $partie_id ) ) {
-			wp_die( 'Vous n\'êtes pas MJ de cette partie.', 403 );
+			wp_die( 'Vous n\'êtes pas MJ de cette partie.', 'Accès refusé', array( 'response' => 403 ) );
 		}
 	}
 

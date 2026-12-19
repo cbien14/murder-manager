@@ -49,7 +49,7 @@ final class DocumentsPage {
 
 	private static function guard( int $partie_id ): void {
 		if ( ! $partie_id || Partie::TYPE !== get_post_type( $partie_id ) || ! Roles::can_manage_partie( get_current_user_id(), $partie_id ) ) {
-			wp_die( 'Accès refusé.', 403 );
+			wp_die( 'Accès refusé.', 'Accès refusé', array( 'response' => 403 ) );
 		}
 	}
 

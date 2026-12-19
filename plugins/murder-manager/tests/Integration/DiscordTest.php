@@ -1,0 +1,254 @@
+<?php
+namespace MurderManager\Tests\Integration;
+
+use MurderManager\Discord\Importer;
+use MurderManager\Discord\MessageParser;
+use MurderManager\Discord\OAuth;
+use MurderManager\Discord\Publisher;
+use MurderManager\PostTypes\Partie;
+use MurderManager\Recruitment\Repository;
+use MurderManager\Settings;
+use MurderManager\Tests\TestCase;
+
+class DiscordTest extends TestCase {
+
+	/** @var array<int,array{method:string,url:string,body:mixed}> */
+	private array $calls = array();
+
+	/** @var callable(string,string,array):array réponse simulée [code, corps] */
+	private $responder;
+
+	public function set_up(): void {
+		parent::set_up();
+		update_option( 'timezone_string', 'Europe/Paris' );
+		Settings::set( 'discord_bot_token', 'test-token' );
+		Settings::set( 'discord_client_id', '111' );
+		Settings::set( 'discord_client_secret', 'secret' );
+		Settings::set( 'discord_announce_channel', '555' );
+		Settings::set( 'discord_publish_enabled', 1 );
+		Settings::set( 'discord_import_enabled', 1 );
+		Settings::set( 'discord_signup_emoji', '✅' );
+		$this->calls     = array();
+		$this->responder = static fn() => array( 200, array() );
+		add_filter( 'pre_http_request', array( $this, 'fake_http' ), 10, 3 );
+	}
+
+	public function tear_down(): void {
+		remove_filter( 'pre_http_request', array( $this, 'fake_http' ), 10 );
+		parent::tear_down();
+	}
+
+	public function fake_http( $pre, array $args, string $url ) {
+		$this->calls[]   = array( 'method' => $args['method'] ?? 'GET', 'url' => $url, 'body' => $args['body'] ?? null );
+		[ $code, $body ] = ( $this->responder )( $args['method'] ?? 'GET', $url, $args );
+		return array(
+			'headers'  => array(),
+			'body'     => wp_json_encode( $body ),
+			'response' => array( 'code' => $code, 'message' => '' ),
+			'cookies'  => array(),
+			'filename' => null,
+		);
+	}
+
+	/* ---------- MessageParser ---------- */
+
+	public function test_parser_french_dates_place_and_players(): void {
+		$posted = strtotime( '2026-01-10 12:00:00 Europe/Paris' );
+		$r      = MessageParser::parse( "**🔪 Murder au manoir**\nSamedi 14 mars à 19h30\n📍 Lieu : chez Morgane\n8 places dispo !", $posted );
+		$this->assertSame( 'Murder au manoir', $r['titre'] );
+		$this->assertSame( array( '2026-03-14 19:30:00' ), $r['dates'] );
+		$this->assertSame( 'chez Morgane', $r['lieu'] );
+		$this->assertSame( 8, $r['places'] );
+		$this->assertTrue( $r['est_annonce'] );
+	}
+
+	public function test_parser_numeric_dates_and_year_rollover(): void {
+		$posted = strtotime( '2026-12-20 12:00:00 Europe/Paris' );
+		$r      = MessageParser::parse( 'Partie le 21/02 ou le 28/02/27 vers 20h, il faut 6 joueurs', $posted );
+		$this->assertSame( array( '2027-02-21 20:00:00', '2027-02-28 20:00:00' ), $r['dates'] );
+		$this->assertSame( 6, $r['places'] );
+	}
+
+	public function test_parser_discord_timestamp(): void {
+		$ts = strtotime( '2026-05-02 18:00:00 UTC' );
+		$r  = MessageParser::parse( "Session murder <t:$ts:F> !", time() );
+		$this->assertSame( array( wp_date( 'Y-m-d H:i:00', $ts ) ), $r['dates'] );
+	}
+
+	public function test_parser_ignores_chat_and_matches_scenario(): void {
+		$this->assertFalse( MessageParser::parse( 'Quelqu\'un a vu mes clés ?', time() )['est_annonce'] );
+		[ $sid ] = $this->make_scenario();
+		wp_update_post( array( 'ID' => $sid, 'post_title' => 'Le Bal des Ombres' ) );
+		$r = MessageParser::parse( 'On refait le bal des ombres le 3 juin ?', time() );
+		$this->assertSame( $sid, $r['scenario_id'] );
+		$this->assertTrue( $r['est_annonce'] );
+	}
+
+	/* ---------- Publisher ---------- */
+
+	public function test_publish_then_edit_announcement(): void {
+		[ $pid ]         = $this->make_partie();
+		$this->responder = static fn( $m ) => array( 200, 'POST' === $m ? array( 'id' => '777' ) : array() );
+
+		$this->assertTrue( Publisher::sync( $pid ) );
+		$this->assertSame( '777', get_post_meta( $pid, 'discord_message_id', true ) );
+		$this->assertSame( 'POST', $this->calls[0]['method'] );
+		$this->assertStringContainsString( '/channels/555/messages', $this->calls[0]['url'] );
+		$body = json_decode( $this->calls[0]['body'], true );
+		$this->assertSame( get_permalink( $pid ), $body['embeds'][0]['url'] );
+		$this->assertStringContainsString( '<t:', wp_json_encode( $body['embeds'][0]['fields'] ) );
+		$this->assertSame( 'PUT', $this->calls[1]['method'], 'réaction ajoutée' );
+
+		$this->calls = array();
+		Publisher::sync( $pid );
+		$this->assertSame( 'PATCH', $this->calls[0]['method'] );
+		$this->assertStringContainsString( '/messages/777', $this->calls[0]['url'] );
+	}
+
+	public function test_queue_only_for_open_calls(): void {
+		[ $pid ] = $this->make_partie( array( 'statut' => Partie::STATUT_BROUILLON ) );
+		Publisher::queue( $pid );
+		$this->assertFalse( wp_next_scheduled( Publisher::HOOK, array( $pid ) ) );
+		Partie::set_statut( $pid, Partie::STATUT_APPEL );
+		$this->assertNotFalse( wp_next_scheduled( Publisher::HOOK, array( $pid ) ) );
+	}
+
+	/* ---------- Importer ---------- */
+
+	private function discord_message( string $id, string $content, string $author = '42', bool $bot = false ): array {
+		return array(
+			'id'        => $id,
+			'content'   => $content,
+			'timestamp' => gmdate( 'c' ),
+			'author'    => array( 'id' => $author, 'username' => 'auteur', 'bot' => $bot ),
+		);
+	}
+
+	public function test_import_channel_stores_only_announcements_once(): void {
+		$messages        = array(
+			$this->discord_message( '1300000000000000003', 'Murder le 12/09 à 20h, 7 places' ),
+			$this->discord_message( '1300000000000000002', 'trop bien la soirée hier' ),
+			$this->discord_message( '1300000000000000001', 'Nouvel appel le 01/10', '9', true ),
+		);
+		$this->responder = static fn() => array( 200, $messages );
+
+		$r = Importer::import_channel( '555' );
+		$this->assertSame( 3, $r['messages'] );
+		$this->assertSame( 1, $r['annonces'] );
+		$this->assertCount( 1, Importer::pending() );
+		$this->assertSame( '1300000000000000003', get_option( 'mm_discord_last_555' ) );
+
+		Importer::import_channel( '555', time() - DAY_IN_SECONDS );
+		$this->assertCount( 1, Importer::pending(), 'pas de doublon' );
+	}
+
+	public function test_convert_import_and_sync_reactions(): void {
+		$mj = $this->make_mj();
+		update_user_meta( $mj, 'mm_discord_id', '42' );
+		$linked = $this->make_joueur();
+		update_user_meta( $linked, 'mm_discord_id', '1001' );
+		[ $sid ] = $this->make_scenario();
+
+		Importer::store_message( '555', $this->discord_message( '1400000000000000001', 'Murder le 12/09 à 20h, 7 places' ) );
+		$import = Importer::pending()[0];
+
+		$reactions       = array(
+			array( 'id' => '1001', 'username' => 'lie' ),
+			array( 'id' => '2002', 'username' => 'inconnu', 'global_name' => 'Inconnu·e' ),
+			array( 'id' => '42', 'username' => 'mj' ),
+			array( 'id' => '9', 'username' => 'bot', 'bot' => true ),
+		);
+		$this->responder = static function ( $m, $url ) use ( &$reactions ) {
+			return array( 200, false !== strpos( $url, '/reactions/' ) ? $reactions : array() );
+		};
+
+		$future = wp_date( 'Y-m-d H:i:s', time() + 10 * DAY_IN_SECONDS );
+		$pid    = Importer::convert( (int) $import->id, array( 'scenario_id' => $sid, 'dates' => array( $future ), 'places' => 7 ) );
+		$this->assertIsInt( $pid );
+		$this->assertSame( $mj, (int) get_post( $pid )->post_author, 'auteur Discord relié → MJ' );
+		$this->assertSame( Partie::STATUT_APPEL, Partie::statut( $pid ) );
+		$this->assertSame( 'discord', get_post_meta( $pid, 'source', true ) );
+		$this->assertNotNull( Partie::date_retenue( $pid ), 'une seule date = date fixée' );
+		$this->assertCount( 0, Importer::pending() );
+
+		$cands = Repository::for_partie( $pid );
+		$this->assertCount( 2, $cands, 'MJ et bot exclus' );
+		$this->assertSame( $linked, (int) Repository::find( $pid, $linked )->user_id );
+		$orphan = Repository::find_by_discord( $pid, '2002' );
+		$this->assertNull( $orphan->user_id );
+		$this->assertSame( 'Inconnu·e', $orphan->discord_nom );
+
+		// Réaction retirée → candidature Discord retirée.
+		$reactions = array( array( 'id' => '1001', 'username' => 'lie' ) );
+		$errors    = array();
+		Importer::sync_partie_reactions( $pid, $errors );
+		$this->assertSame( Repository::STATUT_DESISTE, Repository::find_by_discord( $pid, '2002' )->statut );
+		$this->assertSame( Repository::STATUT_CANDIDAT, Repository::find( $pid, $linked )->statut );
+	}
+
+	public function test_convert_past_message_goes_to_history(): void {
+		[ $sid ]  = $this->make_scenario();
+		$linked   = $this->make_joueur();
+		update_user_meta( $linked, 'mm_discord_id', '1001' );
+		Importer::store_message( '555', $this->discord_message( '1500000000000000001', 'Murder le 12/01 à 20h' ) );
+		$this->responder = static fn( $m, $url ) => array( 200, false !== strpos( $url, '/reactions/' ) ? array( array( 'id' => '1001', 'username' => 'x' ) ) : array() );
+
+		$past = wp_date( 'Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS );
+		$pid  = Importer::convert( (int) Importer::pending()[0]->id, array( 'scenario_id' => $sid, 'dates' => array( $past ) ) );
+		$this->assertSame( Partie::STATUT_JOUEE, Partie::statut( $pid ) );
+		$this->assertSame( Repository::STATUT_RETENU, Repository::find( $pid, $linked )->statut );
+		$this->assertCount( 1, \MurderManager\Front\Espace::parties_of( $linked )['historique'] );
+	}
+
+	/* ---------- OAuth ---------- */
+
+	public function test_oauth_creates_links_and_attaches(): void {
+		[ $pid ] = $this->make_partie();
+		Repository::insert( array( 'partie_id' => $pid, 'discord_id' => '3003', 'discord_nom' => 'nouveau', 'source' => 'discord' ) );
+
+		$uid = OAuth::resolve_user( array( 'id' => '3003', 'username' => 'nouveau', 'global_name' => 'Nouvelle Joueuse', 'email' => 'n@example.org', 'verified' => true ) );
+		$this->assertIsInt( $uid );
+		$this->assertSame( 'Nouvelle Joueuse', get_userdata( $uid )->display_name );
+		$this->assertSame( $uid, (int) Repository::find_by_discord( $pid, '3003' )->user_id, 'candidature Discord rattachée' );
+
+		// Reconnexion : même compte.
+		$this->assertSame( $uid, OAuth::resolve_user( array( 'id' => '3003', 'username' => 'nouveau' ) ) );
+
+		// Email vérifié correspondant à un compte existant : on relie.
+		$existing = self::factory()->user->create( array( 'user_email' => 'deja@example.org' ) );
+		$this->assertSame( $existing, OAuth::resolve_user( array( 'id' => '4004', 'username' => 'deja', 'email' => 'deja@example.org', 'verified' => true ) ) );
+
+		// Liaison refusée si le compte Discord appartient déjà à quelqu'un d'autre.
+		$other = $this->make_joueur();
+		$this->assertWPError( OAuth::resolve_user( array( 'id' => '3003', 'username' => 'nouveau' ), $other ) );
+	}
+
+	public function test_oauth_full_code_exchange_with_member_role(): void {
+		Settings::set( 'discord_guild_id', '888' );
+		Settings::set( 'discord_adherent_role_id', 'role-adh' );
+		$this->responder = static function ( $m, $url ) {
+			if ( false !== strpos( $url, '/oauth2/token' ) ) {
+				return array( 200, array( 'access_token' => 'user-token' ) );
+			}
+			if ( false !== strpos( $url, '/guilds/888/member' ) ) {
+				return array( 200, array( 'roles' => array( 'role-adh' ) ) );
+			}
+			return array( 200, array( 'id' => '5005', 'username' => 'membre' ) );
+		};
+		$uid = OAuth::handle_code( 'abc' );
+		$this->assertIsInt( $uid );
+		$this->assertTrue( \MurderManager\Membership::is_adherent( $uid ) );
+		$this->assertNotNull( $this->find_call( '/oauth2/token' ) );
+		$this->assertNotNull( $this->find_call( '/users/@me/guilds/888/member' ) );
+		$this->assertSame( '5005', get_user_meta( $uid, 'mm_discord_id', true ) );
+	}
+
+	private function find_call( string $needle ): ?array {
+		foreach ( $this->calls as $c ) {
+			if ( false !== strpos( $c['url'], $needle ) ) {
+				return $c;
+			}
+		}
+		return null;
+	}
+}

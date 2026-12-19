@@ -36,6 +36,11 @@ final class Settings {
 	}
 
 	public static function get( string $key ) {
+		// Les réglages Discord peuvent être fixés dans wp-config.php (ex. MM_DISCORD_BOT_TOKEN) : recommandé en production.
+		$constant = 'MM_' . strtoupper( $key );
+		if ( str_starts_with( $key, 'discord_' ) && defined( $constant ) ) {
+			return constant( $constant );
+		}
 		$all = self::all();
 		return $all[ $key ] ?? null;
 	}

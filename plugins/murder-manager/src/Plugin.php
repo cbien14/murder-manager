@@ -27,6 +27,11 @@ final class Plugin {
 		Admin\DocumentsPage::class,
 		Front\Espace::class,
 		Lifecycle::class,
+		Discord\OAuth::class,
+		Discord\Publisher::class,
+		Discord\Importer::class,
+		Admin\SettingsPage::class,
+		Admin\DiscordImportsPage::class,
 	);
 
 	public static function boot(): void {
@@ -36,6 +41,7 @@ final class Plugin {
 		}
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			\WP_CLI::add_command( 'mm seed', Cli\SeedCommand::class );
+			\WP_CLI::add_command( 'mm discord', Cli\DiscordCommand::class );
 		}
 	}
 
@@ -53,7 +59,7 @@ final class Plugin {
 
 	public static function deactivate(): void {
 		wp_clear_scheduled_hook( Lifecycle::HOOK );
-		wp_clear_scheduled_hook( 'mm_discord_import' );
+		wp_clear_scheduled_hook( Discord\Importer::HOOK );
 		flush_rewrite_rules();
 	}
 }

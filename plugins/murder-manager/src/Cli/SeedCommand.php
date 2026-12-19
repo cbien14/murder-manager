@@ -70,6 +70,8 @@ final class SeedCommand {
 		foreach ( get_users( array( 'meta_key' => self::MARKER, 'fields' => 'ID' ) ) as $uid ) {
 			wp_delete_user( (int) $uid );
 		}
+		global $wpdb;
+		$wpdb->query( 'DELETE FROM ' . \MurderManager\Schema::table( 'discord_imports' ) . " WHERE channel_id = '999000000000000001'" ); // phpcs:ignore WordPress.DB
 		do_action( 'mm_seed_reset' );
 		WP_CLI::log( 'Anciennes données de test supprimées.' );
 	}
@@ -382,8 +384,30 @@ final class SeedCommand {
 		$this->documents( $p['casting'] );
 		$this->documents( $p['jouee1'] );
 		$this->documents( $p['jouee2'] );
+		$this->discord_messages( $scenarios );
 
 		return $p;
+	}
+
+	/** Faux messages Discord « à valider », comme s'ils venaient du salon d'annonces. */
+	private function discord_messages( array $scenarios ): void {
+		$base = time();
+		$msgs = array(
+			array( '100000000000000001', 'Morgane', "**🔪 Murder : Le testament du baron de Valcourt**\nJe relance le manoir ! Samedi 14 mars à 19h30\n📍 Lieu : chez moi, 3 impasse des Ormes\n8 places, réagissez avec ✅ si vous êtes chauds !", 2 ),
+			array( '100000000000000004', 'dorian_discord', "Qui serait partant pour une murder SF le 21/02 ou le 28/02 vers 20h ? On pourrait faire Silence sur Hélios-7, il faut 6 joueurs.", 1 ),
+			array( '100000000000000002', 'bastien_discord', "Retour sur la session d'hier : merci à tous, c'était génial ! On remet ça au printemps 😄 (Dernier acte au Théâtre des Lilas le 12 octobre)", 120 ),
+		);
+		foreach ( $msgs as $i => [ $author, $name, $content, $days_ago ] ) {
+			\MurderManager\Discord\Importer::store_message(
+				'999000000000000001',
+				array(
+					'id'        => (string) ( 1200000000000000000 + $i ),
+					'content'   => $content,
+					'timestamp' => gmdate( 'c', $base - $days_ago * DAY_IN_SECONDS ),
+					'author'    => array( 'id' => $author, 'username' => $name ),
+				)
+			);
+		}
 	}
 
 	/** Documents distribués : univers, règles et une fiche par personnage (PDF générés). */

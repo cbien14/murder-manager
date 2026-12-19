@@ -1,0 +1,200 @@
+<?php
+namespace MurderManager\Admin;
+
+use MurderManager\Discord\Client;
+use MurderManager\Discord\Importer;
+use MurderManager\Discord\OAuth;
+use MurderManager\Roles;
+use MurderManager\Settings;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Réglages : adhérents, pages, Discord.
+ */
+final class SettingsPage {
+
+	public const SLUG = 'mm-reglages';
+
+	private const SECRETS = array( 'discord_client_secret', 'discord_bot_token' );
+
+	public static function register(): void {
+		add_action( 'admin_menu', array( self::class, 'menu' ), 20 );
+		add_action( 'admin_post_mm_save_settings', array( self::class, 'save' ) );
+		add_action( 'admin_post_mm_discord_test', array( self::class, 'test' ) );
+		add_action( 'admin_post_mm_discord_import_now', array( self::class, 'import_now' ) );
+	}
+
+	public static function menu(): void {
+		add_submenu_page( Menu::SLUG, 'Réglages', 'Réglages', 'mm_manage_all', self::SLUG, array( self::class, 'render' ) );
+	}
+
+	private static function url( array $args = array() ): string {
+		return add_query_arg( array_merge( array( 'page' => self::SLUG ), $args ), admin_url( 'admin.php' ) );
+	}
+
+	private static function locked( string $key ): bool {
+		return defined( 'MM_' . strtoupper( $key ) );
+	}
+
+	private static function field( string $key, string $label, string $help = '', string $type = 'text' ): void {
+		$value  = (string) Settings::get( $key );
+		$locked = self::locked( $key );
+		$secret = in_array( $key, self::SECRETS, true );
+		echo '<tr><th><label for="mm-' . esc_attr( $key ) . '">' . esc_html( $label ) . '</label></th><td>';
+		if ( 'checkbox' === $type ) {
+			printf( '<label><input type="checkbox" id="mm-%1$s" name="mm_settings[%1$s]" value="1" %2$s %3$s> %4$s</label>', esc_attr( $key ), checked( (bool) $value, true, false ), disabled( $locked, true, false ), esc_html( $help ) );
+		} else {
+			printf(
+				'<input type="%1$s" id="mm-%2$s" name="mm_settings[%2$s]" value="%3$s" class="regular-text" autocomplete="off" %4$s %5$s>',
+				$secret ? 'password' : 'text',
+				esc_attr( $key ),
+				$secret ? '' : esc_attr( $value ),
+				$secret && $value ? 'placeholder="•••••••• (enregistré)"' : '',
+				disabled( $locked, true, false )
+			);
+			if ( $help ) {
+				echo '<p class="description">' . wp_kses_post( $help ) . '</p>';
+			}
+		}
+		if ( $locked ) {
+			echo '<p class="description">Défini dans wp-config.php (MM_' . esc_html( strtoupper( $key ) ) . ').</p>';
+		}
+		echo '</td></tr>';
+	}
+
+	public static function render(): void {
+		if ( ! current_user_can( 'mm_manage_all' ) ) {
+			wp_die( 'Accès refusé.', 'Accès refusé', array( 'response' => 403 ) );
+		}
+		$roles = wp_roles()->get_names();
+		$last  = get_option( 'mm_discord_last_import' );
+		?>
+		<div class="wrap">
+			<h1>Réglages — Murders</h1>
+			<?php
+			foreach ( array( 'mm_ok' => 'success', 'mm_err' => 'error' ) as $key => $type ) {
+				if ( ! empty( $_GET[ $key ] ) ) {
+					printf( '<div class="notice notice-%s is-dismissible"><p>%s</p></div>', esc_attr( $type ), esc_html( sanitize_text_field( wp_unslash( $_GET[ $key ] ) ) ) );
+				}
+			}
+			?>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<?php wp_nonce_field( 'mm_save_settings' ); ?>
+				<input type="hidden" name="action" value="mm_save_settings">
+
+				<h2>Adhérent·es</h2>
+				<table class="form-table">
+					<tr><th><label for="mm-adherent_role">Rôle WordPress adhérent</label></th><td>
+						<select id="mm-adherent_role" name="mm_settings[adherent_role]">
+							<option value="">— aucun —</option>
+							<?php foreach ( $roles as $slug => $name ) : ?>
+								<option value="<?php echo esc_attr( $slug ); ?>" <?php selected( Settings::get( 'adherent_role' ), $slug ); ?>><?php echo esc_html( translate_user_role( $name ) ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<p class="description">Les membres ayant ce rôle peuvent candidater aux parties réservées aux adhérent·es.</p>
+					</td></tr>
+					<?php self::field( 'adherent_meta_key', 'Ou méta utilisateur', 'Clé de méta utilisateur (ex. renseignée par un plugin d\'adhésion). Laisser vide si inutile.' ); ?>
+					<?php self::field( 'adherent_meta_value', 'Valeur attendue', 'Vide = n\'importe quelle valeur non vide.' ); ?>
+				</table>
+
+				<h2>Pages</h2>
+				<table class="form-table">
+					<?php foreach ( array( 'page_appels' => 'Page « Appels à joueurs »', 'page_espace' => 'Page « Mon espace »' ) as $key => $label ) : ?>
+						<tr><th><?php echo esc_html( $label ); ?></th><td>
+							<?php wp_dropdown_pages( array( 'name' => 'mm_settings[' . $key . ']', 'selected' => (int) Settings::get( $key ), 'show_option_none' => '—', 'option_none_value' => 0 ) ); ?>
+						</td></tr>
+					<?php endforeach; ?>
+				</table>
+
+				<h2>Discord</h2>
+				<p>Créez une application sur le <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">portail développeur Discord</a>, ajoutez un bot, activez l'intent <strong>Message Content</strong>, puis invitez le bot sur le serveur avec les permissions « Voir les salons », « Lire l'historique », « Envoyer des messages », « Intégrer des liens » et « Ajouter des réactions ».</p>
+				<p>URL de redirection OAuth2 à déclarer : <code><?php echo esc_html( OAuth::redirect_uri() ); ?></code></p>
+				<table class="form-table">
+					<?php
+					self::field( 'discord_client_id', 'Client ID (Application ID)' );
+					self::field( 'discord_client_secret', 'Client secret', 'Laisser vide pour conserver la valeur enregistrée.' );
+					self::field( 'discord_bot_token', 'Jeton du bot', 'Laisser vide pour conserver la valeur enregistrée. En production, préférez la constante MM_DISCORD_BOT_TOKEN dans wp-config.php.' );
+					self::field( 'discord_guild_id', 'ID du serveur', 'Clic droit sur le serveur → « Copier l\'identifiant » (mode développeur activé).' );
+					self::field( 'discord_announce_channel', 'Salon d\'annonces', 'ID du salon où le site publie les appels à joueurs.' );
+					self::field( 'discord_import_channels', 'Salons à lire', 'IDs séparés par des virgules. Vide = salon d\'annonces.' );
+					self::field( 'discord_signup_emoji', 'Emoji d\'inscription', 'Réaction qui vaut manifestation d\'intérêt (ex. ✅).' );
+					self::field( 'discord_adherent_role_id', 'ID du rôle Discord « adhérent »', 'Optionnel : à la connexion avec Discord, ce rôle donne le rôle adhérent sur le site.' );
+					self::field( 'discord_publish_enabled', 'Publication', 'Publier les appels à joueurs sur Discord', 'checkbox' );
+					self::field( 'discord_import_enabled', 'Import', 'Lire les salons toutes les 15 minutes (annonces et réactions)', 'checkbox' );
+					?>
+				</table>
+				<?php submit_button( 'Enregistrer' ); ?>
+			</form>
+
+			<h2>Outils Discord</h2>
+			<p>
+				<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=mm_discord_test' ), 'mm_discord_test' ) ); ?>">Tester la connexion du bot</a>
+				<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=mm_discord_import_now' ), 'mm_discord_import_now' ) ); ?>">Lire les salons maintenant</a>
+			</p>
+			<?php if ( $last ) : ?>
+				<p class="description">
+					Dernier import : <?php echo esc_html( $last['date'] ); ?> —
+					<?php echo (int) $last['report']['messages']; ?> message(s) lu(s), <?php echo (int) $last['report']['annonces']; ?> annonce(s), <?php echo (int) $last['report']['candidatures']; ?> candidature(s).
+					<?php if ( $last['report']['erreurs'] ) : ?><br><span class="mm-warn"><?php echo esc_html( implode( ' | ', $last['report']['erreurs'] ) ); ?></span><?php endif; ?>
+				</p>
+			<?php endif; ?>
+			<p class="description">Reprendre l'historique : <code>wp mm discord import --depuis=2024-09-01</code></p>
+		</div>
+		<?php
+	}
+
+	public static function save(): void {
+		check_admin_referer( 'mm_save_settings' );
+		if ( ! current_user_can( 'mm_manage_all' ) ) {
+			wp_die( 'Accès refusé.', 'Accès refusé', array( 'response' => 403 ) );
+		}
+		$input   = wp_unslash( (array) ( $_POST['mm_settings'] ?? array() ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$current = Settings::all();
+		$clean   = $current;
+		foreach ( Settings::defaults() as $key => $default ) {
+			if ( self::locked( $key ) ) {
+				continue;
+			}
+			if ( is_int( $default ) ) {
+				$clean[ $key ] = isset( $input[ $key ] ) ? absint( $input[ $key ] ) : 0;
+				continue;
+			}
+			if ( ! array_key_exists( $key, $input ) ) {
+				continue;
+			}
+			$value = trim( sanitize_text_field( (string) $input[ $key ] ) );
+			if ( in_array( $key, self::SECRETS, true ) && '' === $value ) {
+				continue; // Secret laissé vide : on garde l'ancien.
+			}
+			$clean[ $key ] = 'adherent_role' === $key && $value && ! get_role( $value ) ? Roles::ROLE_ADHERENT : $value;
+		}
+		update_option( Settings::OPTION, $clean );
+		Importer::schedule();
+		wp_safe_redirect( self::url( array( 'mm_ok' => 'Réglages enregistrés.' ) ) );
+		exit;
+	}
+
+	public static function test(): void {
+		check_admin_referer( 'mm_discord_test' );
+		if ( ! current_user_can( 'mm_manage_all' ) ) {
+			wp_die( 'Accès refusé.', 'Accès refusé', array( 'response' => 403 ) );
+		}
+		$me = Client::is_configured() ? Client::me() : new \WP_Error( 'mm', 'Jeton du bot manquant.' );
+		$arg = is_wp_error( $me ) ? array( 'mm_err' => $me->get_error_message() ) : array( 'mm_ok' => 'Connecté en tant que ' . ( $me['username'] ?? '?' ) . '.' );
+		wp_safe_redirect( self::url( $arg ) );
+		exit;
+	}
+
+	public static function import_now(): void {
+		check_admin_referer( 'mm_discord_import_now' );
+		if ( ! current_user_can( 'mm_manage_all' ) ) {
+			wp_die( 'Accès refusé.', 'Accès refusé', array( 'response' => 403 ) );
+		}
+		$r   = Importer::run();
+		$msg = sprintf( '%d message(s) lu(s), %d annonce(s) à valider, %d candidature(s) créée(s).', $r['messages'], $r['annonces'], $r['candidatures'] );
+		$arg = $r['erreurs'] ? array( 'mm_err' => $msg . ' Erreurs : ' . implode( ' | ', $r['erreurs'] ) ) : array( 'mm_ok' => $msg );
+		wp_safe_redirect( self::url( $arg ) );
+		exit;
+	}
+}

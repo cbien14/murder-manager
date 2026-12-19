@@ -55,7 +55,7 @@ final class CastingPage {
 	public static function render(): void {
 		$partie_id = absint( $_GET['partie'] ?? 0 );
 		if ( ! $partie_id || ! Roles::can_manage_partie( get_current_user_id(), $partie_id ) ) {
-			wp_die( 'Accès refusé.', 403 );
+			wp_die( 'Accès refusé.', 'Accès refusé', array( 'response' => 403 ) );
 		}
 		$retenus = Repository::for_partie( $partie_id, array( Repository::STATUT_RETENU ) );
 		$persos  = Casting::personnages( $partie_id );
@@ -188,7 +188,7 @@ final class CastingPage {
 		$partie_id = absint( $_POST['partie'] ?? 0 );
 		check_admin_referer( 'mm_casting_' . $partie_id );
 		if ( ! Roles::can_manage_partie( get_current_user_id(), $partie_id ) ) {
-			wp_die( 'Accès refusé.', 403 );
+			wp_die( 'Accès refusé.', 'Accès refusé', array( 'response' => 403 ) );
 		}
 		$map = array();
 		foreach ( (array) ( $_POST['cast'] ?? array() ) as $cid => $pid ) {
