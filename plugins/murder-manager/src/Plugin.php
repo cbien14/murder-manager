@@ -19,6 +19,10 @@ final class Plugin {
 		Front\PartieView::class,
 		Front\FormHandler::class,
 		Front\Shortcodes::class,
+		Forms\Renderer::class,
+		Admin\FormBuilder::class,
+		Admin\CastingPage::class,
+		Casting\Notifications::class,
 	);
 
 	public static function boot(): void {

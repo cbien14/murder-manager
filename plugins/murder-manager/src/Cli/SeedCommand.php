@@ -376,7 +376,30 @@ final class SeedCommand {
 		}
 		$this->candidatures( $p['jouee2'], $cast );
 
+		$this->reponses( $p['appel'] );
+		$this->reponses( $p['date_figee'] );
+
 		return $p;
+	}
+
+	/** Réponses plausibles au questionnaire par défaut, pour toutes les candidatures de la partie. */
+	private function reponses( int $partie_id ): void {
+		$persos = array_map( static fn( $x ) => (int) $x->ID, Scenario::personnages( Partie::scenario_id( $partie_id ) ) );
+		$exp    = array( 'Première fois', 'Quelques parties', 'Joueur·se aguerri·e' );
+		$styles = array( 'Enquêter', 'Négocier / manipuler', 'Jouer un rôle très incarné', 'Action et rebondissements', 'Rester discret·e' );
+		foreach ( Repository::for_partie( $partie_id ) as $n => $c ) {
+			$rot = array_merge( array_slice( $persos, $n % count( $persos ) ), array_slice( $persos, 0, $n % count( $persos ) ) );
+			\MurderManager\Forms\FormSchema::save_responses(
+				(int) $c->id,
+				array(
+					'voeux'       => array( 'choix' => array_slice( $rot, 0, 3 ), 'eviter' => array( end( $rot ) ) ),
+					'experience'  => $exp[ $n % 3 ],
+					'style'       => array( $styles[ $n % 5 ], $styles[ ( $n + 2 ) % 5 ] ),
+					'aisance'     => 1 + ( $n % 5 ),
+					'contraintes' => 0 === $n % 3 ? 'Pas de scènes de violence explicite, merci.' : '',
+				)
+			);
+		}
 	}
 
 	private function partie( int $scenario_id, int $mj, array $o ): int {
