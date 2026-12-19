@@ -3,6 +3,7 @@ namespace MurderManager\Admin;
 
 use MurderManager\Casting\Service as Casting;
 use MurderManager\Forms\FormSchema;
+use MurderManager\Forms\Questionnaire;
 use MurderManager\Forms\Validator;
 use MurderManager\PostTypes\Partie;
 use MurderManager\Recruitment\Repository;
@@ -20,6 +21,7 @@ final class CastingPage {
 	public static function register(): void {
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
 		add_action( 'admin_post_mm_casting_save', array( self::class, 'handle_save' ) );
+		add_action( 'admin_post_mm_questionnaire_remind', array( self::class, 'handle_remind' ) );
 		add_filter( 'mm_partie_toolbar_links', array( self::class, 'toolbar' ), 10, 2 );
 		add_filter( 'mm_dashboard_card_links', array( self::class, 'card_link' ), 10, 2 );
 		add_filter( 'mm_candidature_admin_infos', array( self::class, 'candidature_infos' ), 10, 2 );
@@ -88,6 +90,15 @@ final class CastingPage {
 				<?php echo count( $retenus ); ?> joueur(s) retenu(s) · <?php echo count( $persos ); ?> personnage(s) dans le scénario.
 				<?php if ( $publie ) : ?><span class="mm-badge mm-statut-casting">Casting publié</span><?php endif; ?>
 			</p>
+			<?php
+			$sans_reponse = array_filter( $retenus, static fn( $c ) => ! Questionnaire::is_filled( (int) $c->id ) );
+			if ( $sans_reponse && ! $publie ) :
+				?>
+				<div class="notice notice-warning inline"><p>
+					<?php echo (int) count( $sans_reponse ); ?> joueur(s) retenu(s) n'ont pas encore rempli le questionnaire de casting.
+					<a class="button button-small" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=mm_questionnaire_remind&partie=' . $partie_id ), 'mm_remind_' . $partie_id ) ); ?>">Leur envoyer un rappel</a>
+				</p></div>
+			<?php endif; ?>
 			<?php if ( $suggest ) : ?>
 				<div class="notice notice-info inline"><p>Proposition automatique affichée d'après les vœux : vérifiez puis enregistrez.</p></div>
 			<?php endif; ?>
@@ -109,7 +120,10 @@ final class CastingPage {
 						$resp    = FormSchema::responses( (int) $c->id );
 						?>
 						<tr>
-							<td><strong><?php echo esc_html( Repository::display_name( $c ) ); ?></strong></td>
+							<td>
+								<strong><?php echo esc_html( Repository::display_name( $c ) ); ?></strong>
+								<?php if ( ! Questionnaire::is_filled( (int) $c->id ) ) : ?><br><span class="mm-warn">questionnaire non rempli</span><?php endif; ?>
+							</td>
 							<td>
 								<select name="cast[<?php echo (int) $c->id; ?>]" class="mm-cast-select">
 									<option value="0">— Aucun —</option>
@@ -202,6 +216,28 @@ final class CastingPage {
 		}
 		$arg = is_wp_error( $result ) ? array( 'mm_err' => $result->get_error_message() ) : array( 'mm_ok' => $msg );
 		wp_safe_redirect( self::url( $partie_id, $arg ) );
+		exit;
+	}
+
+	public static function handle_remind(): void {
+		$partie_id = absint( $_GET['partie'] ?? 0 );
+		check_admin_referer( 'mm_remind_' . $partie_id );
+		if ( ! Roles::can_manage_partie( get_current_user_id(), $partie_id ) ) {
+			wp_die( 'Accès refusé.', 'Accès refusé', array( 'response' => 403 ) );
+		}
+		$users = array();
+		foreach ( Repository::for_partie( $partie_id, array( Repository::STATUT_RETENU ) ) as $c ) {
+			if ( $c->user_id && ! Questionnaire::is_filled( (int) $c->id ) ) {
+				$users[] = (int) $c->user_id;
+			}
+		}
+		$n = \MurderManager\Mail::to_users(
+			$users,
+			'Rappel : ton questionnaire de casting pour ' . get_the_title( $partie_id ),
+			sprintf( '<p>Les MJ de <em>%s</em> préparent le casting : il leur manque tes réponses au questionnaire.</p>', esc_html( get_the_title( $partie_id ) ) )
+				. \MurderManager\Mail::link( \MurderManager\Front\Pages::espace_url( $partie_id ) . '#mm-questionnaire', 'Remplir le questionnaire' )
+		);
+		wp_safe_redirect( self::url( $partie_id, array( 'mm_ok' => sprintf( 'Rappel envoyé à %d joueur(s).', $n ) ) ) );
 		exit;
 	}
 }

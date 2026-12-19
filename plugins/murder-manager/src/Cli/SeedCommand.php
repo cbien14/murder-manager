@@ -379,7 +379,6 @@ final class SeedCommand {
 		}
 		$this->candidatures( $p['jouee2'], $cast );
 
-		$this->reponses( $p['appel'] );
 		$this->reponses( $p['date_figee'] );
 		$this->documents( $p['casting'] );
 		$this->documents( $p['jouee1'] );
@@ -467,12 +466,15 @@ final class SeedCommand {
 		return $pdf . 'trailer << /Size ' . ( count( $objs ) + 1 ) . " /Root 1 0 R >>\nstartxref\n" . $xref . "\n%%EOF\n";
 	}
 
-	/** Réponses plausibles au questionnaire par défaut, pour toutes les candidatures de la partie. */
+	/** Réponses plausibles au questionnaire par défaut, pour une partie des joueurs retenus (les autres n'ont pas encore répondu). */
 	private function reponses( int $partie_id ): void {
 		$persos = array_map( static fn( $x ) => (int) $x->ID, Scenario::personnages( Partie::scenario_id( $partie_id ) ) );
 		$exp    = array( 'Première fois', 'Quelques parties', 'Joueur·se aguerri·e' );
 		$styles = array( 'Enquêter', 'Négocier / manipuler', 'Jouer un rôle très incarné', 'Action et rebondissements', 'Rester discret·e' );
-		foreach ( Repository::for_partie( $partie_id ) as $n => $c ) {
+		foreach ( Repository::for_partie( $partie_id, array( Repository::STATUT_RETENU ) ) as $n => $c ) {
+			if ( 4 === $n ) {
+				continue; // Un retenu n'a pas encore répondu.
+			}
 			$rot = array_merge( array_slice( $persos, $n % count( $persos ) ), array_slice( $persos, 0, $n % count( $persos ) ) );
 			\MurderManager\Forms\FormSchema::save_responses(
 				(int) $c->id,

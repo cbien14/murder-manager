@@ -16,7 +16,6 @@ use MurderManager\Forms\FormSchema;
 use MurderManager\Forms\Validator;
 use MurderManager\Front\Pages;
 use MurderManager\PostTypes\Partie;
-use MurderManager\PostTypes\Personnage;
 use MurderManager\Recruitment\Repository;
 use MurderManager\Recruitment\Service;
 use MurderManager\Util;
@@ -30,6 +29,7 @@ $perso       = $retenu && $candidature->personnage_id && Partie::casting_publie(
 $mjs         = array_map( array( Util::class, 'user_name' ), Partie::all_mj_ids( $partie_id ) );
 ?>
 <div class="mm mm-espace-partie">
+	<?php echo \MurderManager\Front\Templates::flash_html(); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 	<p><a href="<?php echo esc_url( Pages::espace_url() ); ?>">← Mon espace</a></p>
 	<h2><?php echo esc_html( get_the_title( $partie_id ) ); ?></h2>
 
@@ -57,6 +57,18 @@ $mjs         = array_map( array( Util::class, 'user_name' ), Partie::all_mj_ids(
 		</section>
 	<?php elseif ( $retenu ) : ?>
 		<p class="mm-notice">Tu es retenu·e ! Ton personnage te sera communiqué à la publication du casting.</p>
+	<?php endif; ?>
+
+	<?php if ( $retenu && true === \MurderManager\Forms\Questionnaire::can_fill( $partie_id, $user_id ) ) : ?>
+		<section class="mm-section" id="mm-questionnaire">
+			<h3>Questionnaire de casting</h3>
+			<?php if ( ! \MurderManager\Forms\Questionnaire::is_filled( (int) $candidature->id ) ) : ?>
+				<p class="mm-notice">Tu es retenu·e ! Aide les MJ à te trouver le bon personnage en remplissant ce questionnaire.</p>
+			<?php else : ?>
+				<p class="mm-muted">Tes réponses sont enregistrées. Tu peux les modifier jusqu'à la publication du casting.</p>
+			<?php endif; ?>
+			<?php \MurderManager\Forms\Renderer::form( $partie_id, $candidature, Pages::espace_url( $partie_id ) ); ?>
+		</section>
 	<?php endif; ?>
 
 	<section class="mm-section">
@@ -110,7 +122,8 @@ $mjs         = array_map( array( Util::class, 'user_name' ), Partie::all_mj_ids(
 					<?php endforeach; ?>
 				</ul>
 			<?php endif; ?>
-			<?php if ( $reps ) : ?>
+			<?php if ( $reps && true !== \MurderManager\Forms\Questionnaire::can_fill( $partie_id, $user_id ) ) : ?>
+				<p><strong>Mes réponses au questionnaire :</strong></p>
 				<dl class="mm-facts">
 					<?php foreach ( $schema as $f ) : ?>
 						<dt><?php echo esc_html( $f['label'] ); ?></dt>

@@ -132,6 +132,8 @@ final class Espace {
 		echo '<section class="mm-section mm-mon-role"><h2>Ta place dans cette partie</h2><p>';
 		if ( $candidature->personnage_id && Partie::casting_publie( $partie_id ) ) {
 			printf( 'Tu joues <strong>%s</strong>. ', esc_html( get_the_title( (int) $candidature->personnage_id ) ) );
+		} elseif ( ! \MurderManager\Forms\Questionnaire::is_filled( (int) $candidature->id ) ) {
+			echo 'Tu es retenu·e ! Remplis ton questionnaire de casting pour aider les MJ à choisir ton personnage. ';
 		} else {
 			echo 'Tu es retenu·e ! Le casting arrive bientôt. ';
 		}

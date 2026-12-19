@@ -15,6 +15,7 @@ final class FormHandler {
 		add_action( 'admin_post_mm_apply', array( self::class, 'apply' ) );
 		add_action( 'admin_post_nopriv_mm_apply', array( self::class, 'login_redirect' ) );
 		add_action( 'admin_post_mm_withdraw', array( self::class, 'withdraw' ) );
+		add_action( 'admin_post_mm_questionnaire', array( self::class, 'questionnaire' ) );
 	}
 
 	public static function login_redirect(): void {
@@ -39,19 +40,6 @@ final class FormHandler {
 		}
 		$commentaire = sanitize_textarea_field( wp_unslash( $_POST['commentaire'] ?? '' ) );
 
-		/**
-		 * Validation supplémentaire avant enregistrement (ex. formulaire de casting).
-		 *
-		 * @param true|\WP_Error $valid
-		 * @param int            $partie_id
-		 * @param array          $post données POST brutes (non échappées)
-		 */
-		$valid = apply_filters( 'mm_candidature_validate', true, $partie_id, wp_unslash( $_POST ) );
-		if ( is_wp_error( $valid ) ) {
-			Templates::flash( $valid->get_error_message(), 'error' );
-			self::back( $partie_id );
-		}
-
 		$existing = Repository::find( $partie_id, $user_id );
 		$result   = Service::apply( $partie_id, $user_id, $dispos, $commentaire );
 		if ( is_wp_error( $result ) ) {
@@ -72,5 +60,16 @@ final class FormHandler {
 		$result = Service::withdraw( $partie_id, get_current_user_id() );
 		Templates::flash( is_wp_error( $result ) ? $result->get_error_message() : 'Ta candidature a été retirée.', is_wp_error( $result ) ? 'error' : 'ok' );
 		self::back( $partie_id );
+	}
+
+	/** Questionnaire de casting d'un joueur retenu. */
+	public static function questionnaire(): void {
+		$partie_id = absint( $_POST['partie'] ?? 0 );
+		check_admin_referer( 'mm_questionnaire_' . $partie_id );
+		$result = \MurderManager\Forms\Questionnaire::save( $partie_id, get_current_user_id(), (array) wp_unslash( $_POST['mm_form'] ?? array() ) );
+		Templates::flash( is_wp_error( $result ) ? $result->get_error_message() : 'Merci ! Tes réponses ont été transmises aux MJ.', is_wp_error( $result ) ? 'error' : 'ok' );
+		$redirect = wp_validate_redirect( esc_url_raw( wp_unslash( $_POST['redirect'] ?? '' ) ), Pages::espace_url( $partie_id ) );
+		wp_safe_redirect( $redirect . '#mm-questionnaire' );
+		exit;
 	}
 }

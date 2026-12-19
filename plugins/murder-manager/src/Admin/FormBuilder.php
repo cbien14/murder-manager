@@ -65,7 +65,7 @@ final class FormBuilder {
 		</p>
 		<?php
 		self::builder( $effective );
-		echo '<p class="description">Les vœux de personnages proposent automatiquement les personnages du scénario. Modifier le formulaire n\'efface pas les réponses déjà reçues.</p>';
+		echo '<p class="description">Le questionnaire est proposé aux joueurs <strong>une fois retenus</strong> (pas à la candidature), jusqu\'à la publication du casting. Les vœux de personnages proposent automatiquement les personnages du scénario. Modifier le formulaire n\'efface pas les réponses déjà reçues.</p>';
 	}
 
 	public static function render_scenario( \WP_Post $post ): void {

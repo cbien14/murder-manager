@@ -3,32 +3,32 @@ namespace MurderManager\Forms;
 
 use MurderManager\PostTypes\Partie;
 use MurderManager\PostTypes\Scenario;
-use WP_Error;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Intègre le formulaire de casting au formulaire de candidature front.
+ * Affichage du questionnaire de casting (joueurs retenus uniquement, voir Questionnaire).
  */
 final class Renderer {
 
-	public static function register(): void {
-		add_action( 'mm_candidature_form_fields', array( self::class, 'fields' ), 10, 2 );
-		add_filter( 'mm_candidature_validate', array( self::class, 'validate' ), 10, 3 );
-		add_action( 'mm_candidature_form_submitted', array( self::class, 'save' ), 10, 3 );
-	}
-
-	public static function fields( int $partie_id, ?object $candidature ): void {
+	/** Formulaire complet, soumis à admin-post.php?action=mm_questionnaire. */
+	public static function form( int $partie_id, object $candidature, string $redirect ): void {
 		$schema = FormSchema::for_partie( $partie_id );
 		if ( ! $schema ) {
 			return;
 		}
-		$values = $candidature ? FormSchema::responses( (int) $candidature->id ) : array();
+		$values = FormSchema::responses( (int) $candidature->id );
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mm-form">';
+		wp_nonce_field( 'mm_questionnaire_' . $partie_id );
+		echo '<input type="hidden" name="action" value="mm_questionnaire">';
+		echo '<input type="hidden" name="partie" value="' . (int) $partie_id . '">';
+		echo '<input type="hidden" name="redirect" value="' . esc_attr( $redirect ) . '">';
 		echo '<fieldset class="mm-fieldset mm-casting-form"><legend>Questionnaire de casting</legend>';
 		foreach ( $schema as $f ) {
 			self::field( $f, $values[ $f['id'] ] ?? null, $partie_id );
 		}
 		echo '</fieldset>';
+		printf( '<p><button type="submit" class="mm-button">%s</button></p></form>', $values ? 'Mettre à jour mes réponses' : 'Envoyer mes réponses' );
 	}
 
 	private static function field( array $f, $value, int $partie_id ): void {
@@ -105,22 +105,6 @@ final class Renderer {
 	private static function help( array $f ): void {
 		if ( ! empty( $f['help'] ) ) {
 			echo '<p class="mm-help">' . esc_html( $f['help'] ) . '</p>';
-		}
-	}
-
-	/** @param true|WP_Error $valid */
-	public static function validate( $valid, int $partie_id, array $post ) {
-		if ( is_wp_error( $valid ) ) {
-			return $valid;
-		}
-		$result = Validator::validate( FormSchema::for_partie( $partie_id ), (array) ( $post['mm_form'] ?? array() ), $partie_id );
-		return is_wp_error( $result ) ? $result : true;
-	}
-
-	public static function save( int $candidature_id, int $partie_id, array $post ): void {
-		$result = Validator::validate( FormSchema::for_partie( $partie_id ), (array) ( $post['mm_form'] ?? array() ), $partie_id );
-		if ( ! is_wp_error( $result ) ) {
-			FormSchema::save_responses( $candidature_id, $result );
 		}
 	}
 }

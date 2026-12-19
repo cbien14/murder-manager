@@ -76,7 +76,8 @@ final class Notifications {
 				if ( $date ) {
 					$body .= sprintf( '<p>Rendez-vous le <strong>%s</strong>%s.</p>', esc_html( Util::format_datetime( $date->debut ) ), Partie::lieu( (int) $c->partie_id ) ? ' — ' . esc_html( Partie::lieu( (int) $c->partie_id ) ) : '' );
 				}
-				$body .= '<p>Le casting et les fiches arriveront dans ton espace.</p>' . Mail::link( Pages::espace_url(), 'Mon espace' );
+				$body .= '<p>Prochaine étape : remplis le questionnaire de casting pour indiquer tes personnages préférés. Le casting et les fiches arriveront ensuite dans ton espace.</p>'
+					. Mail::link( Pages::espace_url( (int) $c->partie_id ) . '#mm-questionnaire', 'Remplir le questionnaire' );
 				Mail::to_users( (int) $c->user_id, 'Tu es retenu·e : ' . self::titre( (int) $c->partie_id ), $body );
 				break;
 			case Repository::STATUT_REFUSE:
