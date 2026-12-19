@@ -1,0 +1,103 @@
+# Environnement de développement local — ne jamais utiliser en production.
+name: murders-dev
+
+x-wp-env: &wp-env
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_USER: ${DB_USER:-wp}
+  WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:-wp}
+  WORDPRESS_DB_NAME: ${DB_NAME:-wordpress}
+  WORDPRESS_DEBUG: "1"
+  WORDPRESS_CONFIG_EXTRA: |
+    define('WP_ENVIRONMENT_TYPE', 'local');
+    define('DISABLE_WP_CRON', true);
+    define('WP_DEBUG_LOG', true);
+    define('WP_DEBUG_DISPLAY', false);
+    define('SCRIPT_DEBUG', true);
+
+x-wp-volumes: &wp-volumes
+  - wp:/var/www/html
+  - ./plugins/murder-manager:/var/www/html/wp-content/plugins/murder-manager
+  - ./docker/mu-plugins:/var/www/html/wp-content/mu-plugins
+  - ./docker/php.ini:/usr/local/etc/php/conf.d/zz-dev.ini:ro
+
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-wordpress}
+      MYSQL_USER: ${DB_USER:-wp}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-wp}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+    volumes:
+      - db:/var/lib/mysql
+      - ./docker/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_ROOT_PASSWORD:-root}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  wordpress:
+    image: wordpress:php8.2-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${WP_PORT:-8090}:80"
+    environment: *wp-env
+    volumes: *wp-volumes
+
+  # WP-CLI + composer + phpunit. Usage : docker compose run --rm wpcli wp <commande>
+  wpcli:
+    build: ./docker/tools
+    image: murders-dev-tools
+    user: "33:33"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *wp-env
+      WP_URL: http://localhost:${WP_PORT:-8090}
+      HOME: /tmp
+      COMPOSER_HOME: /tmp/composer
+    working_dir: /var/www/html
+    volumes:
+      - wp:/var/www/html
+      - ./plugins/murder-manager:/var/www/html/wp-content/plugins/murder-manager
+      - ./docker/mu-plugins:/var/www/html/wp-content/mu-plugins
+      - ./docker/wp-init.sh:/usr/local/bin/wp-init.sh:ro
+    profiles: ["tools"]
+
+  # Remplace WP-Cron : exécute les tâches dues chaque minute.
+  cron:
+    image: murders-dev-tools
+    build: ./docker/tools
+    user: "33:33"
+    depends_on:
+      - wordpress
+    environment:
+      <<: *wp-env
+      HOME: /tmp
+    working_dir: /var/www/html
+    volumes: *wp-volumes
+    entrypoint: ["sh", "-c", "while true; do if wp core is-installed 2>/dev/null; then wp cron event run --due-now --quiet || true; fi; sleep 60; done"]
+
+  phpmyadmin:
+    image: phpmyadmin
+    depends_on:
+      - db
+    ports:
+      - "${PMA_PORT:-8091}:80"
+    environment:
+      PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "${MAILPIT_PORT:-8025}:8025"
+
+volumes:
+  wp:
+  db:

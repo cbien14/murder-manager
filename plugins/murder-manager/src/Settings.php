@@ -1,0 +1,48 @@
+<?php
+namespace MurderManager;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Accès aux réglages (option unique mm_settings).
+ */
+final class Settings {
+
+	public const OPTION = 'mm_settings';
+
+	public static function defaults(): array {
+		return array(
+			'adherent_role'          => Roles::ROLE_ADHERENT,
+			'adherent_meta_key'      => '',
+			'adherent_meta_value'    => '',
+			'page_espace'            => 0,
+			'page_appels'            => 0,
+			'discord_client_id'      => '',
+			'discord_client_secret'  => '',
+			'discord_bot_token'      => '',
+			'discord_guild_id'       => '',
+			'discord_announce_channel' => '',
+			'discord_import_channels'  => '',
+			'discord_signup_emoji'     => '✅',
+			'discord_adherent_role_id' => '',
+			'discord_import_enabled'   => 0,
+			'discord_publish_enabled'  => 0,
+		);
+	}
+
+	public static function all(): array {
+		$saved = get_option( self::OPTION, array() );
+		return array_merge( self::defaults(), is_array( $saved ) ? $saved : array() );
+	}
+
+	public static function get( string $key ) {
+		$all = self::all();
+		return $all[ $key ] ?? null;
+	}
+
+	public static function set( string $key, $value ): void {
+		$all         = self::all();
+		$all[ $key ] = $value;
+		update_option( self::OPTION, $all );
+	}
+}
