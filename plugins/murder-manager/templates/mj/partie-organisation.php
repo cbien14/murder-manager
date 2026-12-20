@@ -70,10 +70,13 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 						<option value="<?php echo (int) $s->ID; ?>" data-max="<?php echo (int) Scenario::get( $s->ID, 'joueurs_max' ); ?>" <?php selected( $choisi, $s->ID ); ?>><?php echo esc_html( get_the_title( $s ) ); ?></option>
 					<?php endforeach; ?>
 				</select>
+				<span class="mm-help">La liste contient tes scénarios et ceux partagés avec toi. Il en manque un ? Demande à son auteur de le partager avec toi.</span>
 			</p>
+		<?php else : ?>
+			<p class="mm-notice">Tu n'as pas encore de scénario : donne un titre ci-dessous pour en créer un. Pour jouer un scénario existant, demande à son auteur de le partager avec toi (dans « Mes scénarios », rubrique « Partage ») : tu pourras alors le choisir ici dans une liste.</p>
 		<?php endif; ?>
 		<p>
-			<label for="mm_nouveau_scenario"><?php echo $scenarios ? 'Ou titre d\'un nouveau scénario' : 'Titre du scénario'; ?></label>
+			<label for="mm_nouveau_scenario"><?php echo $scenarios ? 'Ou titre d\'un nouveau scénario' : 'Titre de ton nouveau scénario'; ?></label>
 			<input type="text" id="mm_nouveau_scenario" name="mm_data[nouveau_scenario]" value="<?php echo esc_attr( Router::old( 'nouveau_scenario' ) ); ?>" <?php echo $scenarios ? '' : 'required'; ?>>
 			<span class="mm-help">Il est créé tout de suite ; tu ajouteras ses personnages ensuite, dans « Mes scénarios ».</span>
 		</p>
