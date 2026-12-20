@@ -1,0 +1,57 @@
+<?php
+/**
+ * Mes annonces Discord à transformer en parties.
+ *
+ * @var int      $user_id
+ * @var object[] $imports
+ */
+
+use MurderManager\Mj\Router;
+use MurderManager\PostTypes\Scenario;
+use MurderManager\Util;
+
+defined( 'ABSPATH' ) || exit;
+
+$scenarios = Scenario::editable_by( $user_id );
+?>
+<p><a href="<?php echo esc_url( Router::url() ); ?>">← J'organise</a></p>
+<h2>Mes annonces Discord</h2>
+<p>Vérifie ce qui a été deviné, puis crée la partie : les réactions déjà posées sur le message deviennent des candidatures.</p>
+<?php if ( ! $imports ) : ?>
+	<p class="mm-muted">Rien à relire. Seules les annonces écrites avec le compte Discord relié au tien apparaissent ici.</p>
+<?php endif; ?>
+<?php foreach ( $imports as $imp ) : ?>
+	<?php
+	$iid   = (int) $imp->id;
+	$d     = json_decode( (string) $imp->donnees_json, true ) ?: array();
+	$dates = (array) ( $d['dates'] ?? array() );
+	?>
+	<article class="mm-card mm-annonce-discord">
+		<h3>Message du <?php echo esc_html( Util::format_datetime( $imp->poste_le ) ); ?></h3>
+		<blockquote><?php echo nl2br( esc_html( $imp->contenu ) ); ?></blockquote>
+		<?php Router::form( 'import_convertir', $iid ); ?>
+			<?php if ( $scenarios ) : ?>
+				<p>
+					<label for="mm_i_s<?php echo (int) $iid; ?>">Scénario</label>
+					<select id="mm_i_s<?php echo (int) $iid; ?>" name="mm_data[scenario_id]">
+						<option value="0">— Nouveau scénario (titre ci-dessous) —</option>
+						<?php foreach ( $scenarios as $s ) : ?><option value="<?php echo (int) $s->ID; ?>" <?php selected( (int) ( $d['scenario_id'] ?? 0 ), $s->ID ); ?>><?php echo esc_html( get_the_title( $s ) ); ?></option><?php endforeach; ?>
+					</select>
+				</p>
+			<?php endif; ?>
+			<p><label for="mm_i_n<?php echo (int) $iid; ?>"><?php echo $scenarios ? 'Ou titre d\'un nouveau scénario' : 'Titre du scénario'; ?></label><input type="text" id="mm_i_n<?php echo (int) $iid; ?>" name="mm_data[nouveau_scenario]" <?php echo $scenarios ? '' : 'required'; ?>></p>
+			<p><label for="mm_i_t<?php echo (int) $iid; ?>">Titre de la partie</label><input type="text" id="mm_i_t<?php echo (int) $iid; ?>" name="mm_data[titre]" value="<?php echo esc_attr( (string) ( $d['titre'] ?? '' ) ); ?>"></p>
+			<fieldset class="mm-fieldset">
+				<legend>Dates</legend>
+				<?php foreach ( array_pad( $dates, max( 1, count( $dates ) ) + 1, '' ) as $n => $date ) : ?>
+					<p><input type="datetime-local" name="mm_data[dates][]" aria-label="Date <?php echo (int) $n + 1; ?>" value="<?php echo esc_attr( Util::mysql_to_input( $date ) ); ?>"></p>
+				<?php endforeach; ?>
+				<span class="mm-help">Une seule date = date fixée. Une date passée = partie déjà jouée, rangée dans l'historique.</span>
+			</fieldset>
+			<p><label for="mm_i_l<?php echo (int) $iid; ?>">Lieu</label><input type="text" id="mm_i_l<?php echo (int) $iid; ?>" name="mm_data[lieu]" value="<?php echo esc_attr( (string) ( $d['lieu'] ?? '' ) ); ?>"></p>
+			<p><label for="mm_i_p<?php echo (int) $iid; ?>">Places</label><input type="number" min="0" max="200" id="mm_i_p<?php echo (int) $iid; ?>" name="mm_data[places]" value="<?php echo (int) ( $d['places'] ?? 0 ) ?: ''; ?>"></p>
+			<p><button type="submit" class="mm-button">Créer la partie</button></p>
+		</form>
+		<?php Router::bouton( 'import_ignorer', $iid, 'Ignorer cette annonce', array(), 'mm-button-small mm-button-light' ); ?>
+	</article>
+<?php endforeach; ?>

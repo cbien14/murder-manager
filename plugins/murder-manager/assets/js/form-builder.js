@@ -19,6 +19,8 @@
 			Object.keys( attrs || {} ).forEach( function ( k ) {
 				if ( k === 'text' ) {
 					node.textContent = attrs[ k ];
+				} else if ( k === 'className' ) {
+					node.className = attrs[ k ];
 				} else if ( k in node && typeof attrs[ k ] !== 'string' ) {
 					node[ k ] = attrs[ k ];
 				} else {

@@ -24,8 +24,9 @@ abstract class TestCase extends \WP_UnitTestCase {
 		return array( $sid, $persos );
 	}
 
+	/** Un MJ est un membre ordinaire : c'est la partie qui fait de lui un MJ. */
 	protected function make_mj(): int {
-		return self::factory()->user->create( array( 'role' => Roles::ROLE_MJ ) );
+		return self::factory()->user->create( array( 'role' => 'subscriber' ) );
 	}
 
 	protected function make_joueur( bool $adherent = true ): int {

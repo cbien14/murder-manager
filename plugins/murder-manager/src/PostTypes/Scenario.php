@@ -4,7 +4,8 @@ namespace MurderManager\PostTypes;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Scénario de murder (catalogue partagé).
+ * Scénario de murder. Titre et résumé sont publics ; personnages et questionnaire modèle sont réservés
+ * à l'auteur, aux personnes avec qui il le partage et aux MJ des parties qui l'utilisent (voir Roles).
  */
 final class Scenario {
 
@@ -45,7 +46,7 @@ final class Scenario {
 				'rewrite'      => array( 'slug' => 'scenario' ),
 				'show_in_menu' => 'mm',
 				'show_in_rest' => true,
-				'supports'     => array( 'title', 'editor', 'thumbnail', 'excerpt' ),
+				'supports'     => array( 'title', 'editor', 'thumbnail', 'excerpt', 'author' ),
 				'map_meta_cap' => false,
 				'capabilities' => self::caps(),
 			)
@@ -86,7 +87,7 @@ final class Scenario {
 		}
 	}
 
-	/** Catalogue partagé : toute personne ayant mm_organize peut l'éditer. */
+	/** Écrans de l'admin et API REST : administrateurs seulement. Les membres passent par « J'organise ». */
 	public static function caps(): array {
 		$caps = array();
 		foreach ( array( 'edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'delete_posts', 'publish_posts', 'read_private_posts', 'delete_private_posts', 'delete_published_posts', 'delete_others_posts', 'edit_private_posts', 'edit_published_posts', 'create_posts' ) as $cap ) {
@@ -99,6 +100,56 @@ final class Scenario {
 	public static function get( int $id, string $key ) {
 		$value = get_post_meta( $id, $key, true );
 		return 'integer' === ( self::META[ $key ] ?? '' ) ? (int) $value : (string) $value;
+	}
+
+	/** @return int[] membres avec qui le scénario est partagé */
+	public static function partage_ids( int $id ): array {
+		$ids = get_post_meta( $id, 'partage_ids', true );
+		return array_values( array_unique( array_map( 'intval', is_array( $ids ) ? $ids : array() ) ) );
+	}
+
+	/** @return int[] parties qui utilisent ce scénario */
+	public static function parties( int $id ): array {
+		if ( ! $id ) {
+			return array();
+		}
+		return array_map(
+			'intval',
+			get_posts(
+				array(
+					'post_type'      => Partie::TYPE,
+					'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+					'posts_per_page' => -1,
+					'fields'         => 'ids',
+					'meta_key'       => 'scenario_id',
+					'meta_value'     => $id,
+				)
+			)
+		);
+	}
+
+	/** @return \WP_Post[] tous les scénarios, même hors catalogue public */
+	public static function all(): array {
+		return get_posts(
+			array(
+				'post_type'      => self::TYPE,
+				'post_status'    => array( 'publish', 'draft', 'private' ),
+				'posts_per_page' => -1,
+				'orderby'        => 'title',
+				'order'          => 'ASC',
+			)
+		);
+	}
+
+	/** @return \WP_Post[] scénarios que le membre peut modifier et utiliser dans ses parties */
+	public static function editable_by( int $user_id ): array {
+		return array_values( array_filter( self::all(), static fn( $s ) => \MurderManager\Roles::can_edit_scenario( $user_id, $s->ID ) ) );
+	}
+
+	/** Titre (HTML), avec un lien seulement si le scénario est affiché dans le catalogue public. */
+	public static function link( int $id ): string {
+		$titre = esc_html( get_the_title( $id ) );
+		return 'publish' === get_post_status( $id ) ? sprintf( '<a href="%s">%s</a>', esc_url( get_permalink( $id ) ), $titre ) : $titre;
 	}
 
 	/** @return \WP_Post[] */
@@ -143,7 +194,12 @@ final class Scenario {
 				'number' === $type ? 'min="0"' : ''
 			);
 		}
-		echo '</div>';
+		$partage = self::partage_ids( $post->ID );
+		echo '<p><label for="mm_partage"><strong>Partagé avec</strong></label><br><select id="mm_partage" name="mm_data[partage_ids][]" multiple size="5" class="widefat">';
+		foreach ( get_users( array( 'orderby' => 'display_name' ) ) as $u ) {
+			printf( '<option value="%d" %s>%s</option>', (int) $u->ID, selected( in_array( (int) $u->ID, $partage, true ), true, false ), esc_html( $u->display_name ) );
+		}
+		echo '</select><input type="hidden" name="mm_data[partage]" value="1"><br><span class="description">Ces membres peuvent modifier le scénario et l\'utiliser dans leurs parties. Les autres ne voient pas les personnages.</span></p></div>';
 	}
 
 	public static function render_personnages( \WP_Post $post ): void {
@@ -181,12 +237,9 @@ final class Scenario {
 			return;
 		}
 		$data = isset( $_POST['mm_data'] ) ? wp_unslash( (array) $_POST['mm_data'] ) : array();
-		foreach ( self::META as $key => $type ) {
-			if ( ! array_key_exists( $key, $data ) ) {
-				continue;
-			}
-			$value = 'integer' === $type ? absint( $data[ $key ] ) : sanitize_text_field( $data[ $key ] );
-			update_post_meta( $post_id, $key, $value );
+		\MurderManager\Organisation\Scenarios::save_infos( $post_id, $data );
+		if ( isset( $data['partage'] ) ) {
+			update_post_meta( $post_id, 'partage_ids', array_values( array_filter( array_map( 'absint', (array) ( $data['partage_ids'] ?? array() ) ) ) ) );
 		}
 	}
 

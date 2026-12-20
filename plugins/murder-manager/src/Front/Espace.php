@@ -1,6 +1,7 @@
 <?php
 namespace MurderManager\Front;
 
+use MurderManager\Mj\Router;
 use MurderManager\PostTypes\Partie;
 use MurderManager\Recruitment\Repository;
 use MurderManager\Recruitment\Service;
@@ -27,7 +28,9 @@ final class Espace {
 		$out = array( 'a_venir' => array(), 'recrutement' => array(), 'historique' => array() );
 		foreach ( Repository::for_user( $user_id ) as $c ) {
 			$pid = (int) $c->partie_id;
-			if ( 'publish' !== get_post_status( $pid ) ) {
+			// Une partie sans appel public reste un brouillon : seuls les joueurs retenus par le MJ la voient.
+			$etat = get_post_status( $pid );
+			if ( 'publish' !== $etat && ! ( 'draft' === $etat && Repository::STATUT_RETENU === $c->statut ) ) {
 				continue;
 			}
 			$statut = Partie::statut( $pid );
@@ -54,6 +57,9 @@ final class Espace {
 			return Templates::render( 'login', array( 'redirect' => Pages::espace_url() ) );
 		}
 
+		if ( null !== Router::path() ) {
+			return Router::render( $user_id );
+		}
 		$partie_id = absint( get_query_var( Pages::ENDPOINT ) );
 		if ( $partie_id ) {
 			return self::detail( $user_id, $partie_id );
@@ -74,29 +80,8 @@ final class Espace {
 				'tab'       => $tab,
 				'nb_jouees' => count( $parties['historique'] ),
 				'nb_scen'   => count( array_filter( $scenarios ) ),
-				'mj_ids'    => current_user_can( 'mm_organize' ) ? self::mj_parties( $user_id ) : array(),
 			)
 		);
-	}
-
-	/** @return int[] parties en cours dont l'utilisateur est MJ */
-	private static function mj_parties( int $user_id ): array {
-		$ids = get_posts(
-			array(
-				'post_type'      => Partie::TYPE,
-				'post_status'    => 'publish',
-				'posts_per_page' => -1,
-				'fields'         => 'ids',
-				'meta_query'     => array(
-					array(
-						'key'     => 'statut',
-						'value'   => array( Partie::STATUT_JOUEE, Partie::STATUT_ANNULEE ),
-						'compare' => 'NOT IN',
-					),
-				),
-			)
-		);
-		return array_values( array_filter( $ids, static fn( $id ) => Roles::is_mj_of( $user_id, $id ) ) );
 	}
 
 	private static function detail( int $user_id, int $partie_id ): string {

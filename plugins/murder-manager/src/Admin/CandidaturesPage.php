@@ -50,14 +50,9 @@ final class CandidaturesPage {
 		$totals   = Repository::dispo_totals( $partie_id );
 		$best     = Repository::best_date( $partie_id );
 		$retenue  = (int) get_post_meta( $partie_id, 'date_retenue_id', true );
-		$cands    = Repository::for_partie( $partie_id );
-		$scenario = Partie::scenario_id( $partie_id );
+		$cands    = Service::pour_mj( $partie_id );
 		$places   = Partie::places_max( $partie_id );
 		$retenus  = Repository::count( $partie_id, Repository::STATUT_RETENU );
-
-		// Ordre d'affichage : retenus, candidats, attente, puis le reste.
-		$order = array_flip( array( Repository::STATUT_RETENU, Repository::STATUT_CANDIDAT, Repository::STATUT_ATTENTE, Repository::STATUT_REFUSE, Repository::STATUT_DESISTE ) );
-		usort( $cands, static fn( $a, $b ) => ( $order[ $a->statut ] ?? 9 ) <=> ( $order[ $b->statut ] ?? 9 ) ?: strcmp( $a->created_at, $b->created_at ) );
 		?>
 		<div class="wrap mm-candidatures">
 			<h1 class="wp-heading-inline">Candidatures — <?php echo esc_html( get_the_title( $partie_id ) ); ?></h1>
@@ -96,10 +91,7 @@ final class CandidaturesPage {
 					<tr><td colspan="<?php echo 4 + count( $dates ); ?>">Aucune candidature pour l'instant.</td></tr>
 				<?php endif; ?>
 				<?php foreach ( $cands as $c ) : ?>
-					<?php
-					$dispos = Repository::dispos( (int) $c->id );
-					$actif  = in_array( $c->statut, Repository::ACTIFS, true );
-					?>
+					<?php $dispos = Repository::dispos( (int) $c->id ); ?>
 					<tr class="mm-cand mm-cand-<?php echo esc_attr( $c->statut ); ?>">
 						<td>
 							<strong><?php echo esc_html( Repository::display_name( $c ) ); ?></strong>
@@ -112,38 +104,12 @@ final class CandidaturesPage {
 						<?php endforeach; ?>
 						<td class="mm-infos">
 							<?php
-							$infos = array();
-							if ( $c->user_id && $scenario && Repository::has_played_scenario( (int) $c->user_id, $scenario, $partie_id ) ) {
-								$infos[] = '<span class="mm-warn">⚠ a déjà joué ce scénario</span>';
-							}
-							if ( $c->user_id && Partie::reservee_adherents( $partie_id ) && ! \MurderManager\Membership::is_adherent( (int) $c->user_id ) ) {
-								$infos[] = '<span class="mm-warn">non adhérent·e</span>';
-							}
-							if ( $c->commentaire ) {
-								$infos[] = '<em>« ' . esc_html( $c->commentaire ) . ' »</em>';
-							}
-							/**
-							 * Infos supplémentaires affichées pour une candidature (HTML).
-							 */
-							$infos = apply_filters( 'mm_candidature_admin_infos', $infos, $c );
-							echo wp_kses_post( implode( '<br>', $infos ) );
+							echo wp_kses_post( implode( '<br>', Service::infos( $c ) ) );
 							?>
 						</td>
 						<td class="mm-actions">
 							<?php
-							$buttons = array();
-							if ( Repository::STATUT_RETENU !== $c->statut && $actif ) {
-								$buttons[ Repository::STATUT_RETENU ] = 'Retenir';
-							}
-							if ( Repository::STATUT_ATTENTE !== $c->statut && $actif ) {
-								$buttons[ Repository::STATUT_ATTENTE ] = 'Attente';
-							}
-							if ( $actif ) {
-								$buttons[ Repository::STATUT_REFUSE ] = 'Refuser';
-							} else {
-								$buttons[ Repository::STATUT_CANDIDAT ] = 'Réintégrer';
-							}
-							foreach ( $buttons as $statut => $label ) {
+							foreach ( Service::actions_possibles( $c ) as $statut => $label ) {
 								printf(
 									'<a class="button button-small" href="%s">%s</a> ',
 									esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=mm_cand_status&cand=' . $c->id . '&statut=' . $statut ), 'mm_cand_status_' . $c->id ) ),
@@ -248,16 +214,6 @@ final class CandidaturesPage {
 		$partie_id = absint( $_POST['partie'] ?? 0 );
 		check_admin_referer( 'mm_cand_add_' . $partie_id );
 		self::guard( $partie_id );
-		$user_id = absint( $_POST['user'] ?? 0 );
-		if ( ! $user_id || ! get_userdata( $user_id ) ) {
-			self::back( $partie_id, new \WP_Error( 'mm', 'Choisissez un membre.' ), '' );
-		}
-		$c  = Repository::find( $partie_id, $user_id );
-		$id = $c ? (int) $c->id : Repository::insert( array( 'partie_id' => $partie_id, 'user_id' => $user_id, 'source' => 'mj' ) );
-		if ( $c && ! in_array( $c->statut, Repository::ACTIFS, true ) ) {
-			Repository::update( $id, array( 'statut' => Repository::STATUT_CANDIDAT ) );
-		}
-		$result = ! empty( $_POST['retenir'] ) ? Service::set_status( $id, Repository::STATUT_RETENU ) : true;
-		self::back( $partie_id, $result, 'Joueur ajouté.' );
+		self::back( $partie_id, Service::add_player( $partie_id, absint( $_POST['user'] ?? 0 ), ! empty( $_POST['retenir'] ) ), 'Joueur ajouté.' );
 	}
 }

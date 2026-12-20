@@ -29,7 +29,7 @@ final class Lifecycle {
 		$ids  = get_posts(
 			array(
 				'post_type'      => Partie::TYPE,
-				'post_status'    => 'publish',
+				'post_status'    => array( 'publish', 'draft' ),
 				'posts_per_page' => -1,
 				'fields'         => 'ids',
 				'meta_query'     => array(

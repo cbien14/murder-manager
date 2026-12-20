@@ -98,6 +98,23 @@ final class SettingsPage {
 					<?php self::field( 'adherent_meta_value', 'Valeur attendue', 'Vide = n\'importe quelle valeur non vide.' ); ?>
 				</table>
 
+				<h2>Organisation des parties</h2>
+				<table class="form-table">
+					<tr><th><label for="mm-proposer_partie">Qui peut proposer une partie</label></th><td>
+						<select id="mm-proposer_partie" name="mm_settings[proposer_partie]">
+							<?php foreach ( array( 'membres' => 'Tous les membres connectés', 'adherents' => 'Les adhérent·es seulement' ) as $value => $label ) : ?>
+								<option value="<?php echo esc_attr( $value ); ?>" <?php selected( Settings::get( 'proposer_partie' ), $value ); ?>><?php echo esc_html( $label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<p class="description">La personne qui propose une partie en devient le MJ, pour cette partie seulement.</p>
+					</td></tr>
+					<?php
+					self::field( 'validation_requise', 'Validation', 'Demander l\'accord d\'un administrateur avant d\'ouvrir un appel à joueurs', 'checkbox' );
+					self::field( 'doc_max_mo', 'Taille maximum d\'un document (Mo)', 'La limite du serveur s\'applique aussi : ' . esc_html( size_format( wp_max_upload_size() ) ) . '.' );
+					self::field( 'doc_max_nombre', 'Documents maximum par partie' );
+					?>
+				</table>
+
 				<h2>Pages</h2>
 				<table class="form-table">
 					<?php foreach ( array( 'page_appels' => 'Page « Appels à joueurs »', 'page_espace' => 'Page « Mon espace »' ) as $key => $label ) : ?>

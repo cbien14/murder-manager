@@ -22,7 +22,7 @@ final class Menu {
 	}
 
 	/**
-	 * Entrées « Ajouter » des types de contenu. Sans elles, WordPress refuse post-new.php aux MJ :
+	 * Entrées « Ajouter » des types de contenu. Sans elles, WordPress peut refuser post-new.php :
 	 * un type rangé dans un menu personnalisé retombe sur les droits des articles classiques.
 	 */
 	public static function creation_entries(): void {

@@ -114,3 +114,56 @@
 .mm .mm-table th, .mm .mm-table td { text-align: left; padding: .45em .6em; border-bottom: 1px solid var(--mm-border); }
 .mm .mm-countdown { font-weight: 700; color: var(--mm-accent); }
 .mm .mm-moi { background: #fff8d6; }
+
+/* J'organise */
+.mm .mm-volets { display: flex; margin-bottom: 1.4em; border: 1px solid var(--mm-border); border-radius: var(--mm-radius); overflow: hidden; }
+.mm .mm-volets a { flex: 1; text-align: center; padding: .7em 1em; text-decoration: none; font-weight: 700; color: var(--mm-muted); background: var(--mm-bg-soft); }
+.mm .mm-volets a.is-active { background: var(--mm-accent); color: var(--mm-accent-contrast); }
+.mm .mm-button-light, .mm button.mm-button-light { background: var(--mm-bg-soft); color: var(--mm-accent); border: 1px solid var(--mm-border); }
+.mm .mm-button-light:hover { color: var(--mm-accent); }
+.mm button.mm-button-secondary { background: transparent; color: var(--mm-err); border: 1px solid currentColor; }
+.mm .mm-button-small, .mm button.mm-button-small { padding: .35em .8em; font-size: .9em; }
+.mm .mm-actions { display: flex; flex-wrap: wrap; gap: .5em; }
+.mm .mm-form-bouton { margin: 0; }
+.mm .mm-form input[type="number"], .mm .mm-form input[type="datetime-local"] { max-width: 100%; box-sizing: border-box; }
+.mm .mm-form input[type="text"], .mm .mm-form input[type="number"], .mm .mm-form input[type="datetime-local"], .mm .mm-form select, .mm .mm-form textarea { padding: .55em .7em; font: inherit; }
+.mm .mm-form .mm-help { display: block; color: var(--mm-muted); font-size: .9em; }
+.mm .mm-form .mm-case label { font-weight: normal; }
+.mm .mm-form .mm-grid p { margin: 0; }
+.mm .mm-warn { color: var(--mm-warn); font-weight: 600; }
+.mm .mm-dup { outline: 2px solid var(--mm-err); }
+.mm .mm-date-retenue { background: #eef8f2; border-color: #b6e0c8; }
+.mm .mm-cast { margin-bottom: 1em; }
+.mm .mm-defile { overflow-x: auto; }
+.mm .mm-dispo-oui { color: var(--mm-ok); font-weight: 600; }
+.mm .mm-dispo-peut_etre { color: var(--mm-warn); }
+.mm .mm-dispo-non, .mm .mm-dispo-vide { color: var(--mm-muted); }
+.mm .mm-cand-refuse, .mm .mm-cand-desiste { opacity: .6; }
+.mm .button-link { background: none; border: 0; color: var(--mm-err); cursor: pointer; font-size: 1.1em; padding: .3em .6em; }
+.mm .mm-annonce-discord { margin-bottom: 1.5em; }
+.mm .mm-annonce-discord blockquote { margin: 0 0 1em; padding: .8em 1em; border-left: 4px solid #5865f2; background: var(--mm-bg-soft); }
+
+.mm .mm-fieldset { min-width: 0; }
+.mm .mm-dates td, .mm .mm-dates th { padding: .4em .3em; }
+.mm .mm-form .mm-dates input[type="datetime-local"] { width: 100%; min-width: 0; padding: .45em .4em; font-size: .85em; }
+
+/* Constructeur de questionnaire */
+.mm .mm-fb-field { border: 1px solid var(--mm-border); border-radius: var(--mm-radius); padding: .8em; margin-bottom: .7em; }
+.mm .mm-fb-field-head { display: flex; gap: .5em; align-items: center; flex-wrap: wrap; }
+.mm .mm-fb-field-head input[type="text"] { flex: 1 1 100%; }
+.mm .mm-fb-field-head select { width: auto; }
+.mm .mm-fb-field-head label { font-weight: normal; margin: 0; }
+.mm .mm-fb-add, .mm .mm-fb-actions { display: flex; gap: .4em; flex-wrap: wrap; }
+.mm .mm-form-builder .button { border: 1px solid var(--mm-border); background: var(--mm-bg-soft); color: var(--mm-accent); border-radius: var(--mm-radius); padding: .35em .8em; cursor: pointer; font: inherit; font-size: .9em; }
+
+/* Téléphone : chaque ligne de tableau devient une fiche. */
+@media (max-width: 700px) {
+	.mm .mm-empilable thead { display: none; }
+	.mm .mm-empilable, .mm .mm-empilable tbody, .mm .mm-empilable tr, .mm .mm-empilable td { display: block; width: 100%; box-sizing: border-box; }
+	.mm .mm-empilable tr { border: 1px solid var(--mm-border); border-radius: var(--mm-radius); margin-bottom: .8em; padding: .4em; }
+	.mm .mm-empilable td { border: 0; }
+	.mm .mm-empilable td[data-label]::before { content: attr(data-label) " : "; font-weight: 600; color: var(--mm-muted); }
+	.mm .mm-facts { grid-template-columns: 1fr; }
+	.mm .mm-dispo-table tr { display: flex; flex-wrap: wrap; }
+	.mm .mm-dispo-table th { flex: 0 0 100%; }
+}

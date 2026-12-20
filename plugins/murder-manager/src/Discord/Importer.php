@@ -4,6 +4,8 @@ namespace MurderManager\Discord;
 use MurderManager\Membership;
 use MurderManager\PostTypes\Partie;
 use MurderManager\Recruitment\Repository;
+use MurderManager\Organisation\Parties;
+use MurderManager\Roles;
 use MurderManager\Schema;
 use MurderManager\Settings;
 use MurderManager\Util;
@@ -184,6 +186,19 @@ final class Importer {
 		return $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE statut = %s ORDER BY poste_le DESC", self::STATUT_A_VALIDER ) ); // phpcs:ignore WordPress.DB
 	}
 
+	/** @return object[] annonces que ce membre peut relire : les siennes (compte Discord relié), toutes pour un admin */
+	public static function pending_for( int $user_id ): array {
+		return array_values( array_filter( self::pending(), static fn( $i ) => self::can_review( $user_id, $i ) ) );
+	}
+
+	public static function can_review( int $user_id, object $import ): bool {
+		if ( Roles::is_admin( $user_id ) ) {
+			return true;
+		}
+		$discord = $user_id ? (string) get_user_meta( $user_id, 'mm_discord_id', true ) : '';
+		return '' !== $discord && $discord === (string) $import->auteur_discord_id;
+	}
+
 	public static function get( int $id ): ?object {
 		global $wpdb;
 		return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . Schema::table( 'discord_imports' ) . ' WHERE id = %d', $id ) ) ?: null; // phpcs:ignore WordPress.DB
@@ -222,12 +237,14 @@ final class Importer {
 		$mj   = (int) ( $data['mj_id'] ?? 0 ) ?: self::user_for_discord( $import->auteur_discord_id ) ?: get_current_user_id();
 
 		$partie_id = wp_insert_post(
-			array(
-				'post_type'    => Partie::TYPE,
-				'post_status'  => 'publish',
-				'post_author'  => $mj,
-				'post_title'   => sanitize_text_field( $data['titre'] ?? '' ) ?: get_the_title( (int) $data['scenario_id'] ),
-				'post_content' => wp_kses_post( $import->contenu ),
+			wp_slash(
+				array(
+					'post_type'    => Partie::TYPE,
+					'post_status'  => 'publish',
+					'post_author'  => $mj,
+					'post_title'   => sanitize_text_field( $data['titre'] ?? '' ) ?: get_the_title( (int) $data['scenario_id'] ),
+					'post_content' => Util::texte( $import->contenu ),
+				)
 			),
 			true
 		);
@@ -251,6 +268,12 @@ final class Importer {
 		// Les réactions déjà présentes deviennent des candidatures (retenues si la partie est passée).
 		$errors = array();
 		self::sync_partie_reactions( $partie_id, $errors, $past ? Repository::STATUT_RETENU : Repository::STATUT_CANDIDAT );
+		// Réglage « accord d'un administrateur » : la partie attend, même si l'annonce est déjà sur Discord.
+		if ( ! $past && Parties::attend_validation( $partie_id, get_current_user_id() ) ) {
+			update_post_meta( $partie_id, 'statut', Partie::STATUT_BROUILLON );
+			wp_update_post( array( 'ID' => $partie_id, 'post_status' => 'draft' ) );
+			Parties::demander_validation( $partie_id );
+		}
 		return $partie_id;
 	}
 

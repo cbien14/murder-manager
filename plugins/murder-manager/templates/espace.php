@@ -8,7 +8,6 @@
  * @var string $tab
  * @var int    $nb_jouees
  * @var int    $nb_scen
- * @var int[]  $mj_ids
  */
 
 use MurderManager\Front\Pages;
@@ -26,6 +25,7 @@ $onglets = array(
 );
 ?>
 <div class="mm mm-espace">
+	<?php echo \MurderManager\Mj\Router::volets( 'joue' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 	<?php echo Templates::flash_html(); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 	<?php do_action( 'mm_espace_top', $user_id ); ?>
 
@@ -34,23 +34,6 @@ $onglets = array(
 		<div class="mm-stat"><strong><?php echo (int) $nb_jouees; ?></strong> partie(s) jouée(s)</div>
 		<div class="mm-stat"><strong><?php echo (int) $nb_scen; ?></strong> scénario(s) découvert(s)</div>
 	</div>
-
-	<?php if ( $mj_ids ) : ?>
-		<section class="mm-section">
-			<h2>Mes parties en tant que MJ</h2>
-			<ul class="mm-list">
-				<?php foreach ( $mj_ids as $pid ) : ?>
-					<li class="mm-list-item">
-						<div>
-							<h3><?php echo esc_html( get_the_title( $pid ) ); ?></h3>
-							<span class="mm-badge mm-statut-<?php echo esc_attr( Partie::statut( $pid ) ); ?>"><?php echo esc_html( Partie::statut_label( $pid ) ); ?></span>
-						</div>
-						<a class="mm-button" href="<?php echo esc_url( admin_url( 'admin.php?page=mm-candidatures&partie=' . $pid ) ); ?>">Gérer</a>
-					</li>
-				<?php endforeach; ?>
-			</ul>
-		</section>
-	<?php endif; ?>
 
 	<nav class="mm-tabs" aria-label="Mes parties">
 		<?php foreach ( $onglets as $key => $label ) : ?>
@@ -109,4 +92,5 @@ $onglets = array(
 			<?php endforeach; ?>
 		</ul>
 	<?php endif; ?>
+	<p class="mm-muted"><a href="<?php echo esc_url( get_edit_profile_url( $user_id ) ); ?>">Modifier mon nom, mon e-mail ou mon mot de passe</a> · <a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">Me déconnecter</a></p>
 </div>

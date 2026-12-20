@@ -42,7 +42,7 @@ final class SeedCommand {
 		}
 
 		$users     = $this->users();
-		$scenarios = $this->scenarios();
+		$scenarios = $this->scenarios( $users );
 		$parties   = $this->parties( $users, $scenarios );
 		\MurderManager\Front\Pages::ensure();
 		WP_CLI::log( sprintf( '%d utilisateurs, %d scénarios, %d parties.', count( $users ), count( $scenarios ), count( $parties ) ) );
@@ -56,7 +56,7 @@ final class SeedCommand {
 		 */
 		do_action( 'mm_seed', $users, $scenarios, $parties );
 
-		WP_CLI::success( 'Données de test créées. Comptes : admin/admin, mj/mj, joueur1..joueur15 (mot de passe = login).' );
+		WP_CLI::success( 'Données de test créées. Comptes : admin/admin, joueur1..joueur15, et mj / mj2 (membres ordinaires qui organisent des parties) ; mot de passe = login.' );
 	}
 
 	private function reset(): void {
@@ -89,13 +89,14 @@ final class SeedCommand {
 				'user_login'   => 'mj',
 				'user_pass'    => 'mj',
 				'user_email'   => 'mj@localhost.test',
-				'display_name' => 'Morgane (MJ)',
-				'role'         => Roles::ROLE_MJ,
+				'display_name' => 'Morgane',
+				'role'         => Roles::ROLE_ADHERENT,
 			)
 		);
 		if ( ! is_wp_error( $mj ) ) {
 			update_user_meta( $mj, self::MARKER, 1 );
-			get_userdata( $mj )->add_role( Roles::ROLE_ADHERENT );
+			update_user_meta( $mj, 'mm_discord_id', '100000000000000099' );
+			update_user_meta( $mj, 'mm_discord_username', 'morgane_discord' );
 			$users['mj'] = $mj;
 		}
 
@@ -104,8 +105,8 @@ final class SeedCommand {
 				'user_login'   => 'mj2',
 				'user_pass'    => 'mj2',
 				'user_email'   => 'mj2@localhost.test',
-				'display_name' => 'Théo (MJ)',
-				'role'         => Roles::ROLE_MJ,
+				'display_name' => 'Théo',
+				'role'         => 'subscriber',
 			)
 		);
 		if ( ! is_wp_error( $mj2 ) ) {
@@ -143,10 +144,12 @@ final class SeedCommand {
 	}
 
 	/** @return array<string,array{id:int,personnages:int[]}> */
-	private function scenarios(): array {
+	private function scenarios( array $users ): array {
 		$data = array(
 			'theatre' => array(
 				'titre'   => 'Dernier acte au Théâtre des Lilas',
+				'par'     => 'mj',
+				'partage' => 'mj2',
 				'genre'   => 'Années folles',
 				'resume'  => "Paris, 1926. Le soir de la générale, la vedette du Théâtre des Lilas s'effondre en coulisses. Toute la troupe est retenue jusqu'à l'arrivée de la police : chacun a une bonne raison de se taire… et une meilleure encore d'accuser les autres.",
 				'min'     => 6,
@@ -167,6 +170,8 @@ final class SeedCommand {
 			),
 			'polaire' => array(
 				'titre'   => 'Silence sur Hélios-7',
+				'par'     => 'mj',
+				'partage' => 'mj2',
 				'genre'   => 'Science-fiction',
 				'resume'  => "Une station de recherche isolée sur une lune glacée. La tempête coupe les communications pour 72 heures, et la commandante vient d'être retrouvée sans vie dans le module serre. L'IA de bord, elle, refuse de dire ce qu'elle a vu.",
 				'min'     => 5,
@@ -186,6 +191,8 @@ final class SeedCommand {
 			),
 			'manoir'  => array(
 				'titre'   => 'Le testament du baron de Valcourt',
+				'par'     => 'mj',
+				'partage' => '',
 				'genre'   => 'Gothique',
 				'resume'  => "1893, un manoir battu par la pluie en Bretagne. Le vieux baron réunit sa famille pour lire son testament… et meurt avant la fin du dîner. Héritiers, domestiques et invités inattendus vont devoir démêler secrets de famille et faux-semblants.",
 				'min'     => 7,
@@ -214,12 +221,16 @@ final class SeedCommand {
 				array(
 					'post_type'    => Scenario::TYPE,
 					'post_status'  => 'publish',
+					'post_author'  => $users[ $s['par'] ],
 					'post_title'   => $s['titre'],
 					'post_content' => $s['resume'],
 					'post_excerpt' => wp_trim_words( $s['resume'], 25 ),
 				)
 			);
 			self::mark_post( $id );
+			if ( $s['partage'] ) {
+				update_post_meta( $id, 'partage_ids', array( $users[ $s['partage'] ] ) );
+			}
 			update_post_meta( $id, 'joueurs_min', $s['min'] );
 			update_post_meta( $id, 'joueurs_max', $s['max'] );
 			update_post_meta( $id, 'duree', $s['duree'] );
@@ -395,7 +406,7 @@ final class SeedCommand {
 	private function discord_messages( array $scenarios ): void {
 		$base = time();
 		$msgs = array(
-			array( '100000000000000001', 'Morgane', "**🔪 Murder : Le testament du baron de Valcourt**\nJe relance le manoir ! Samedi 14 mars à 19h30\n📍 Lieu : chez moi, 3 impasse des Ormes\n8 places, réagissez avec ✅ si vous êtes chauds !", 2 ),
+			array( '100000000000000099', 'Morgane', "**🔪 Murder : Le testament du baron de Valcourt**\nJe relance le manoir ! Samedi 14 mars à 19h30\n📍 Lieu : chez moi, 3 impasse des Ormes\n8 places, réagissez avec ✅ si vous êtes chauds !", 2 ),
 			array( '100000000000000004', 'dorian_discord', "Qui serait partant pour une murder SF le 21/02 ou le 28/02 vers 20h ? On pourrait faire Silence sur Hélios-7, il faut 6 joueurs.", 1 ),
 			array( '100000000000000002', 'bastien_discord', "Retour sur la session d'hier : merci à tous, c'était génial ! On remet ça au printemps 😄 (Dernier acte au Théâtre des Lilas le 12 octobre)", 120 ),
 		);

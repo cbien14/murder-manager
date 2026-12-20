@@ -55,6 +55,9 @@ final class Partie {
 		'discord_message_id'      => 'string',
 		'discord_channel_id'      => 'string',
 		'source'                  => 'string',
+		// Accord d'un administrateur avant l'ouverture de l'appel (si le réglage l'exige).
+		'validee'                 => 'boolean',
+		'validation_demandee'     => 'boolean',
 	);
 
 	public static function register(): void {
@@ -125,7 +128,7 @@ final class Partie {
 	public static function all_mj_ids( int $id ): array {
 		$ids  = self::mj_ids( $id );
 		$post = get_post( $id );
-		if ( $post && $post->post_author && user_can( (int) $post->post_author, 'mm_organize' ) ) {
+		if ( $post && $post->post_author ) {
 			array_unshift( $ids, (int) $post->post_author );
 		}
 		return array_values( array_unique( $ids ) );

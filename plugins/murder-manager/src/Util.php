@@ -48,6 +48,39 @@ final class Util {
 		return $user ? $user->display_name : __( '(utilisateur supprimé)', 'murder-manager' );
 	}
 
+	/**
+	 * Texte écrit par un membre et affiché par WordPress : HTML courant seulement, ni bloc ni shortcode exécutable.
+	 */
+	public static function texte( string $html ): string {
+		do {
+			$avant = $html;
+			$html  = (string) preg_replace( '/<!--.*?(?:-->|$)/s', '', $html );
+		} while ( $avant !== $html );
+		return str_replace( '[', '&#91;', trim( wp_kses_post( $html ) ) );
+	}
+
+	/** Inverse de texte(), pour réafficher dans un champ de saisie. */
+	public static function texte_input( string $html ): string {
+		return str_replace( '&#91;', '[', (string) preg_replace( '/<!--.*?-->\s*/s', '', $html ) );
+	}
+
+	/**
+	 * Retrouve un membre par son nom affiché exact, son identifiant ou son e-mail, sans jamais lister les membres.
+	 */
+	public static function find_member( string $saisie ): int|\WP_Error {
+		$saisie = trim( $saisie );
+		$user   = '' === $saisie ? false : ( get_user_by( 'email', $saisie ) ?: get_user_by( 'login', $saisie ) );
+		if ( $user ) {
+			return (int) $user->ID;
+		}
+		global $wpdb;
+		$ids = '' === $saisie ? array() : $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM $wpdb->users WHERE display_name = %s LIMIT 2", $saisie ) ); // phpcs:ignore WordPress.DB
+		if ( 1 === count( $ids ) ) {
+			return (int) $ids[0];
+		}
+		return new \WP_Error( 'mm_membre', $ids ? 'Plusieurs membres portent ce nom : utilise son adresse e-mail.' : 'Aucun membre trouvé : vérifie le nom exact ou l\'adresse e-mail.' );
+	}
+
 	/** Liste "a, b et c". */
 	public static function human_list( array $items ): string {
 		$items = array_values( array_filter( $items, 'strlen' ) );

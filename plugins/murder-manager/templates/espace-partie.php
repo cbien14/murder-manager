@@ -42,12 +42,13 @@ $mjs         = array_map( array( Util::class, 'user_name' ), Partie::all_mj_ids(
 			<?php endif; ?>
 		</div>
 		<dl class="mm-facts">
-			<?php if ( $scenario_id ) : ?><dt>Scénario</dt><dd><a href="<?php echo esc_url( get_permalink( $scenario_id ) ); ?>"><?php echo esc_html( get_the_title( $scenario_id ) ); ?></a></dd><?php endif; ?>
+			<?php if ( $scenario_id ) : ?><dt>Scénario</dt><dd><?php echo \MurderManager\PostTypes\Scenario::link( $scenario_id ); // phpcs:ignore WordPress.Security.EscapeOutput ?></dd><?php endif; ?>
 			<dt>Date</dt><dd><?php echo $retenue ? esc_html( Util::format_datetime( $retenue->debut ) ) : 'à fixer'; ?></dd>
 			<?php if ( Partie::lieu( $partie_id ) ) : ?><dt>Lieu</dt><dd><?php echo esc_html( Partie::lieu( $partie_id ) ); ?></dd><?php endif; ?>
 			<?php if ( $mjs ) : ?><dt>MJ</dt><dd><?php echo esc_html( Util::human_list( $mjs ) ); ?></dd><?php endif; ?>
 		</dl>
-		<p><a href="<?php echo esc_url( get_permalink( $partie_id ) ); ?>">Voir l'annonce de la partie</a></p>
+		<?php if ( 'publish' === get_post_status( $partie_id ) ) : ?><p><a href="<?php echo esc_url( get_permalink( $partie_id ) ); ?>">Voir l'annonce de la partie</a></p><?php endif; ?>
+		<?php if ( $is_mj ) : ?><p><a class="mm-button" href="<?php echo esc_url( \MurderManager\Mj\Router::partie_url( $partie_id ) ); ?>">Gérer la partie</a></p><?php endif; ?>
 	</div>
 
 	<?php if ( $perso ) : ?>

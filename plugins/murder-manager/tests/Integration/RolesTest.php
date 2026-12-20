@@ -17,16 +17,15 @@ class RolesTest extends TestCase {
 		}
 	}
 
-	public function test_mj_edits_only_own_or_co_mj_parties(): void {
+	public function test_mj_manages_only_own_or_co_mj_parties(): void {
 		[ $pid ] = $this->make_partie();
 		$author  = (int) get_post( $pid )->post_author;
 		$other   = $this->make_mj();
 
-		$this->assertTrue( user_can( $author, 'edit_post', $pid ) );
-		$this->assertFalse( user_can( $other, 'edit_post', $pid ) );
+		$this->assertTrue( Roles::can_manage_partie( $author, $pid ) );
+		$this->assertFalse( Roles::can_manage_partie( $other, $pid ) );
 
 		update_post_meta( $pid, 'mj_ids', array( $other ) );
-		$this->assertTrue( user_can( $other, 'edit_post', $pid ) );
 		$this->assertTrue( Roles::can_manage_partie( $other, $pid ) );
 		$this->assertContains( $other, Partie::all_mj_ids( $pid ) );
 	}

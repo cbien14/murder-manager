@@ -40,8 +40,8 @@ final class DiscordImportsPage {
 
 	public static function render(): void {
 		$imports   = Importer::pending();
-		$scenarios = get_posts( array( 'post_type' => Scenario::TYPE, 'posts_per_page' => -1, 'orderby' => 'title', 'order' => 'ASC' ) );
-		$mjs       = get_users( array( 'capability' => 'mm_organize', 'orderby' => 'display_name' ) );
+		$scenarios = Scenario::all();
+		$mjs       = get_users( array( 'orderby' => 'display_name' ) );
 		?>
 		<div class="wrap">
 			<h1>Imports Discord</h1>
@@ -116,9 +116,6 @@ final class DiscordImportsPage {
 			wp_die( 'Accès refusé.', 'Accès refusé', array( 'response' => 403 ) );
 		}
 		$mj = absint( $_POST['mj_id'] ?? 0 );
-		if ( ! current_user_can( 'mm_manage_all' ) ) {
-			$mj = get_current_user_id(); // Un MJ ne crée des parties que pour lui-même.
-		}
 		$result = Importer::convert(
 			$id,
 			array(

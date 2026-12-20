@@ -3,6 +3,7 @@ namespace MurderManager\Recruitment;
 
 use MurderManager\Membership;
 use MurderManager\PostTypes\Partie;
+use MurderManager\Roles;
 use MurderManager\Util;
 use WP_Error;
 
@@ -184,6 +185,72 @@ final class Service {
 		return true;
 	}
 
+	/** Le MJ ajoute lui-même un joueur, en le retenant directement ou non. */
+	public static function add_player( int $partie_id, int $user_id, bool $retenir ): bool|WP_Error {
+		if ( ! $user_id || ! get_userdata( $user_id ) ) {
+			return new WP_Error( 'mm_membre', 'Choisissez un membre.' );
+		}
+		if ( in_array( $user_id, Partie::all_mj_ids( $partie_id ), true ) ) {
+			return new WP_Error( 'mm_mj', 'Cette personne est MJ de la partie.' );
+		}
+		$c  = Repository::find( $partie_id, $user_id );
+		$id = $c ? (int) $c->id : Repository::insert( array( 'partie_id' => $partie_id, 'user_id' => $user_id, 'source' => 'mj' ) );
+		if ( $c && ! in_array( $c->statut, Repository::ACTIFS, true ) ) {
+			Repository::update( $id, array( 'statut' => Repository::STATUT_CANDIDAT ) );
+		}
+		return $retenir ? self::set_status( $id, Repository::STATUT_RETENU ) : true;
+	}
+
+	/**
+	 * Candidatures dans l'ordre utile au MJ : retenus, candidats, attente, puis le reste.
+	 *
+	 * @return object[]
+	 */
+	public static function pour_mj( int $partie_id ): array {
+		$cands = Repository::for_partie( $partie_id );
+		$order = array_flip( array( Repository::STATUT_RETENU, Repository::STATUT_CANDIDAT, Repository::STATUT_ATTENTE, Repository::STATUT_REFUSE, Repository::STATUT_DESISTE ) );
+		usort( $cands, static fn( $a, $b ) => ( $order[ $a->statut ] ?? 9 ) <=> ( $order[ $b->statut ] ?? 9 ) ?: strcmp( $a->created_at, $b->created_at ) );
+		return $cands;
+	}
+
+	/** @return array<string,string> statut => libellé du bouton */
+	public static function actions_possibles( object $c ): array {
+		if ( ! in_array( $c->statut, Repository::ACTIFS, true ) ) {
+			return array( Repository::STATUT_CANDIDAT => 'Réintégrer' );
+		}
+		$actions = array(
+			Repository::STATUT_RETENU  => 'Retenir',
+			Repository::STATUT_ATTENTE => 'Attente',
+			Repository::STATUT_REFUSE  => 'Refuser',
+		);
+		unset( $actions[ $c->statut ] );
+		return $actions;
+	}
+
+	/** @return string[] informations utiles au MJ sur un candidat (HTML) */
+	public static function infos( object $c ): array {
+		$partie_id = (int) $c->partie_id;
+		$scenario  = Partie::scenario_id( $partie_id );
+		$user_id   = (int) $c->user_id;
+		$infos     = array();
+		if ( $user_id && $scenario && Repository::has_played_scenario( $user_id, $scenario, $partie_id ) ) {
+			$infos[] = '<span class="mm-warn">⚠ a déjà joué ce scénario</span>';
+		}
+		if ( $user_id && $scenario && ! Roles::is_admin( $user_id ) && Roles::can_read_scenario( $user_id, $scenario ) ) {
+			$infos[] = '<span class="mm-warn">⚠ connaît ce scénario en tant que MJ</span>';
+		}
+		if ( $user_id && Partie::reservee_adherents( $partie_id ) && ! Membership::is_adherent( $user_id ) ) {
+			$infos[] = '<span class="mm-warn">non adhérent·e</span>';
+		}
+		if ( $c->commentaire ) {
+			$infos[] = '<em>« ' . esc_html( $c->commentaire ) . ' »</em>';
+		}
+		/**
+		 * Infos supplémentaires affichées au MJ pour une candidature (HTML).
+		 */
+		return (array) apply_filters( 'mm_candidature_admin_infos', $infos, $c );
+	}
+
 	/**
 	 * Le MJ fige la date : les candidats non disponibles ce jour-là passent en liste d'attente.
 	 */
@@ -193,7 +260,8 @@ final class Service {
 			return new WP_Error( 'mm_date', 'Date invalide.' );
 		}
 		update_post_meta( $partie_id, 'date_retenue_id', $date_id );
-		if ( in_array( Partie::statut( $partie_id ), array( Partie::STATUT_BROUILLON, Partie::STATUT_APPEL ), true ) ) {
+		// En préparation, fixer la date n'ouvre pas les candidatures : c'est l'ouverture de l'appel qui le fait.
+		if ( Partie::STATUT_APPEL === Partie::statut( $partie_id ) ) {
 			Partie::set_statut( $partie_id, Partie::STATUT_DATE_FIGEE );
 		}
 

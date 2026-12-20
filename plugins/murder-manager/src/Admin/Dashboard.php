@@ -1,6 +1,7 @@
 <?php
 namespace MurderManager\Admin;
 
+use MurderManager\Organisation\Parties;
 use MurderManager\PostTypes\Partie;
 use MurderManager\Recruitment\Repository;
 use MurderManager\Roles;
@@ -12,6 +13,43 @@ defined( 'ABSPATH' ) || exit;
  * Page d'accueil du menu Murders : les parties en cours de l'utilisateur.
  */
 final class Dashboard {
+
+	public static function register(): void {
+		add_action( 'admin_post_mm_validation', array( self::class, 'handle_validation' ) );
+		add_action( 'mm_dashboard_top', array( self::class, 'validations' ), 5 );
+	}
+
+	/** Parties dont l'ouverture attend l'accord d'un administrateur. */
+	public static function validations(): void {
+		$ids = Parties::a_valider();
+		if ( ! $ids ) {
+			return;
+		}
+		echo '<h2>À valider</h2><table class="widefat striped"><thead><tr><th>Partie</th><th>Proposée par</th><th>Réponse</th></tr></thead><tbody>';
+		foreach ( $ids as $id ) {
+			$lien = static fn( string $rep ) => esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=mm_validation&reponse=' . $rep . '&partie=' . $id ), 'mm_validation_' . $id ) );
+			printf(
+				'<tr><td><a href="%s"><strong>%s</strong></a></td><td>%s</td><td><a class="button button-primary" href="%s">Valider et ouvrir l\'appel</a> <a class="button" href="%s">Refuser</a></td></tr>',
+				esc_url( get_edit_post_link( $id ) ),
+				esc_html( get_the_title( $id ) ),
+				esc_html( Util::user_name( (int) get_post_field( 'post_author', $id ) ) ),
+				$lien( 'oui' ), // phpcs:ignore WordPress.Security.EscapeOutput
+				$lien( 'non' ) // phpcs:ignore WordPress.Security.EscapeOutput
+			);
+		}
+		echo '</tbody></table>';
+	}
+
+	public static function handle_validation(): void {
+		$id = absint( $_GET['partie'] ?? 0 );
+		check_admin_referer( 'mm_validation_' . $id );
+		if ( ! Roles::is_admin( get_current_user_id() ) ) {
+			wp_die( 'Accès refusé.', 'Accès refusé', array( 'response' => 403 ) );
+		}
+		Parties::repondre_validation( $id, 'oui' === ( $_GET['reponse'] ?? '' ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . Menu::SLUG ) );
+		exit;
+	}
 
 	public static function render(): void {
 		$user_id = get_current_user_id();

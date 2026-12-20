@@ -95,6 +95,27 @@ final class FormSchema {
 		);
 	}
 
+	/**
+	 * Choix fait dans le constructeur : hériter du modèle, formulaire propre, ou copie d'une autre partie.
+	 */
+	public static function save_mode( string $objet_type, int $objet_id, string $mode, string $json, int $copy_from = 0, int $user_id = 0 ): bool|\WP_Error {
+		if ( 'copy' === $mode && self::OBJET_PARTIE === $objet_type ) {
+			if ( ! \MurderManager\Roles::can_manage_partie( $user_id, $copy_from ) ) {
+				return new \WP_Error( 'mm_form', 'Choisis la partie dont tu veux copier le questionnaire.' );
+			}
+			self::save( $objet_type, $objet_id, self::for_partie( $copy_from ) );
+		} elseif ( 'custom' === $mode ) {
+			$schema = json_decode( $json, true );
+			if ( ! is_array( $schema ) ) {
+				return new \WP_Error( 'mm_form', 'Le questionnaire n\'a pas pu être lu, rien n\'a été modifié.' );
+			}
+			self::save( $objet_type, $objet_id, $schema );
+		} else {
+			self::delete( $objet_type, $objet_id );
+		}
+		return true;
+	}
+
 	public static function delete( string $objet_type, int $objet_id ): void {
 		global $wpdb;
 		$wpdb->delete( Schema::table( 'formulaires' ), array( 'objet_type' => $objet_type, 'objet_id' => $objet_id ) );

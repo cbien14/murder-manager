@@ -91,7 +91,7 @@ final class CastingPage {
 				<?php if ( $publie ) : ?><span class="mm-badge mm-statut-casting">Casting publié</span><?php endif; ?>
 			</p>
 			<?php
-			$sans_reponse = array_filter( $retenus, static fn( $c ) => ! Questionnaire::is_filled( (int) $c->id ) );
+			$sans_reponse = Casting::sans_reponse( $partie_id );
 			if ( $sans_reponse && ! $publie ) :
 				?>
 				<div class="notice notice-warning inline"><p>
@@ -225,18 +225,7 @@ final class CastingPage {
 		if ( ! Roles::can_manage_partie( get_current_user_id(), $partie_id ) ) {
 			wp_die( 'Accès refusé.', 'Accès refusé', array( 'response' => 403 ) );
 		}
-		$users = array();
-		foreach ( Repository::for_partie( $partie_id, array( Repository::STATUT_RETENU ) ) as $c ) {
-			if ( $c->user_id && ! Questionnaire::is_filled( (int) $c->id ) ) {
-				$users[] = (int) $c->user_id;
-			}
-		}
-		$n = \MurderManager\Mail::to_users(
-			$users,
-			'Rappel : ton questionnaire de casting pour ' . get_the_title( $partie_id ),
-			sprintf( '<p>Les MJ de <em>%s</em> préparent le casting : il leur manque tes réponses au questionnaire.</p>', esc_html( get_the_title( $partie_id ) ) )
-				. \MurderManager\Mail::link( \MurderManager\Front\Pages::espace_url( $partie_id ) . '#mm-questionnaire', 'Remplir le questionnaire' )
-		);
+		$n = Casting::rappeler( $partie_id );
 		wp_safe_redirect( self::url( $partie_id, array( 'mm_ok' => sprintf( 'Rappel envoyé à %d joueur(s).', $n ) ) ) );
 		exit;
 	}

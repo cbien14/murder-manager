@@ -80,18 +80,13 @@ final class FormBuilder {
 		self::builder( $own ?? FormSchema::default_schema() );
 	}
 
-	private static function builder( array $schema ): void {
+	/** Champs du constructeur (aussi utilisé par l'espace « J'organise »). */
+	public static function builder( array $schema ): void {
 		printf(
 			'<div class="mm-form-builder" data-schema="%s"><div class="mm-fb-fields"></div><div class="mm-fb-add"></div></div><input type="hidden" name="mm_form_schema" class="mm-fb-input" value="%s">',
 			esc_attr( wp_json_encode( $schema ) ),
 			esc_attr( wp_json_encode( $schema ) )
 		);
-	}
-
-	private static function posted_schema(): array {
-		$json   = wp_unslash( $_POST['mm_form_schema'] ?? '' ); // phpcs:ignore WordPress.Security
-		$schema = json_decode( (string) $json, true );
-		return is_array( $schema ) ? $schema : array();
 	}
 
 	private static function verify( int $post_id ): bool {
@@ -102,30 +97,23 @@ final class FormBuilder {
 	}
 
 	public static function save_partie( int $post_id ): void {
-		if ( ! self::verify( $post_id ) ) {
-			return;
-		}
-		$mode = sanitize_key( $_POST['mm_form_mode'] ?? 'inherit' );
-		if ( 'copy' === $mode ) {
-			$from = absint( $_POST['mm_form_copy_from'] ?? 0 );
-			if ( $from && Partie::TYPE === get_post_type( $from ) ) {
-				FormSchema::save( FormSchema::OBJET_PARTIE, $post_id, FormSchema::for_partie( $from ) );
-			}
-		} elseif ( 'custom' === $mode ) {
-			FormSchema::save( FormSchema::OBJET_PARTIE, $post_id, self::posted_schema() );
-		} else {
-			FormSchema::delete( FormSchema::OBJET_PARTIE, $post_id );
-		}
+		self::save( FormSchema::OBJET_PARTIE, $post_id );
 	}
 
 	public static function save_scenario( int $post_id ): void {
-		if ( ! self::verify( $post_id ) ) {
-			return;
-		}
-		if ( 'custom' === sanitize_key( $_POST['mm_form_mode'] ?? '' ) ) {
-			FormSchema::save( FormSchema::OBJET_SCENARIO, $post_id, self::posted_schema() );
-		} else {
-			FormSchema::delete( FormSchema::OBJET_SCENARIO, $post_id );
+		self::save( FormSchema::OBJET_SCENARIO, $post_id );
+	}
+
+	private static function save( string $objet, int $post_id ): void {
+		if ( self::verify( $post_id ) ) {
+			FormSchema::save_mode(
+				$objet,
+				$post_id,
+				sanitize_key( $_POST['mm_form_mode'] ?? 'inherit' ),
+				(string) wp_unslash( $_POST['mm_form_schema'] ?? '' ), // phpcs:ignore WordPress.Security -- nettoyé par FormSchema::sanitize
+				absint( $_POST['mm_form_copy_from'] ?? 0 ),
+				get_current_user_id()
+			);
 		}
 	}
 }

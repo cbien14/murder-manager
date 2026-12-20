@@ -15,7 +15,7 @@ Développement du plugin WordPress **Murder Manager** (organisation des parties 
 | phpMyAdmin | http://localhost:8091 |
 | Mailpit (tous les e-mails envoyés) | http://localhost:8025 |
 
-Comptes de test : `mj` / `mj` (MJ), `mj2` / `mj2`, `joueur1` … `joueur15` (mot de passe = identifiant ; 1 à 10 adhérents).
+Comptes de test : `joueur1` … `joueur15` (1 à 10 adhérents), `mj` et `mj2` (membres ordinaires qui organisent déjà des parties). Mot de passe = identifiant.
 
 ## Commandes
 
@@ -36,17 +36,24 @@ Copier `plugins/murder-manager` sans les fichiers listés dans `.distignore` (te
 
 ## Fonctionnalités du plugin
 
+**Il n'y a pas de rôle MJ.** Tout membre peut proposer une partie et en devient le MJ, pour cette partie seulement. Il peut être simple joueur dans celle d'un autre.
+
 | Pour qui | Où | Quoi |
 |---|---|---|
-| MJ | Admin › Murders › Parties | Organiser une partie : scénario, co-MJ, lieu, places, réservée aux adhérents, dates proposées, formulaire de casting |
-| MJ | Partie › Candidatures | Grille joueurs × dates, meilleure date, fixer la date, retenir / attente / refuser |
-| MJ | Partie › Casting | Réponses au questionnaire, vœux, attribution des personnages (proposition auto), publication |
-| MJ | Partie › Documents | Fiches personnage, fiches de jeu, univers ; distribution aux joueurs |
-| Joueurs | Page « Appels à joueurs » | `[mm_appels]` : parties ouvertes |
-| Joueurs | Page d'une partie | Candidater avec dispos + questionnaire, se désister |
-| Joueurs | Page « Mon espace » | `[mm_mon_espace]` : à venir, candidatures, historique, fiches et documents |
-| Admin | Murders › Réglages | Adhérents, pages, Discord |
-| MJ | Murders › Imports Discord | Annonces trouvées sur Discord à relire puis transformer en parties |
+| Tous | Page « Appels à joueurs » | `[mm_appels]` : parties ouvertes |
+| Joueurs | Page d'une partie | Candidater avec ses disponibilités, se désister |
+| Joueurs | Mon espace › Je joue | `[mm_mon_espace]` : à venir, candidatures, historique, questionnaire (une fois retenu), fiches et documents |
+| MJ | Mon espace › J'organise | Proposer une partie, puis la gérer : organisation et co-MJ, candidatures et date, questionnaire, casting, documents |
+| MJ | Mon espace › J'organise | Ses scénarios et personnages, partage avec d'autres MJ, ses annonces Discord à transformer en parties |
+| Admin | Admin WordPress › Murders | Toutes les parties et tous les scénarios, imports Discord, parties à valider, réglages |
+
+Qui voit quoi :
+
+- **Partie en préparation** : ses MJ, et les joueurs qu'ils ont retenus à la main.
+- **Personnages et questionnaire modèle d'un scénario** : son auteur, les personnes avec qui il le partage, les MJ des parties qui l'utilisent (lecture seule), les administrateurs.
+- **Personnages d'une partie, pour les joueurs** : masqués par défaut ; le MJ choisit.
+
+Les simples membres sont redirigés de l'admin WordPress vers « Mon espace » (sauf leur page de profil). Réglages › « Organisation des parties » : réserver la proposition aux adhérents, exiger l'accord d'un administrateur avant l'ouverture d'un appel, limiter les documents.
 
 ## Discord
 

@@ -1,6 +1,7 @@
 <?php
 namespace MurderManager\Admin;
 
+use MurderManager\Organisation\Parties;
 use MurderManager\PostTypes\Partie;
 use MurderManager\PostTypes\Scenario;
 use MurderManager\Recruitment\Repository;
@@ -59,8 +60,8 @@ final class PartieMetabox {
 	public static function render_reglages( \WP_Post $post ): void {
 		wp_nonce_field( 'mm_save_partie', 'mm_partie_nonce' );
 		$scenario_id = Partie::scenario_id( $post->ID );
-		$scenarios   = get_posts( array( 'post_type' => Scenario::TYPE, 'posts_per_page' => -1, 'orderby' => 'title', 'order' => 'ASC' ) );
-		$mjs         = get_users( array( 'capability' => 'mm_organize', 'orderby' => 'display_name' ) );
+		$scenarios   = Scenario::all();
+		$mjs         = get_users( array( 'orderby' => 'display_name' ) );
 		$mj_ids      = Partie::mj_ids( $post->ID );
 		?>
 		<table class="form-table mm-form-table">
@@ -139,16 +140,17 @@ final class PartieMetabox {
 		<?php
 	}
 
-	private static function date_row( string $i, ?object $d, ?array $t, bool $retenue ): void {
+	/** Ligne de date (aussi utilisée par l'espace « J'organise »). */
+	public static function date_row( string $i, ?object $d, ?array $t, bool $retenue ): void {
 		?>
 		<tr<?php echo $retenue ? ' class="mm-retenue"' : ''; ?>>
-			<td>
+			<td data-label="Début">
 				<input type="hidden" name="mm_dates[<?php echo esc_attr( $i ); ?>][id]" value="<?php echo $d ? (int) $d->id : ''; ?>">
 				<input type="datetime-local" name="mm_dates[<?php echo esc_attr( $i ); ?>][debut]" value="<?php echo esc_attr( Util::mysql_to_input( $d->debut ?? null ) ); ?>">
 				<?php echo $retenue ? ' <strong>✔ date retenue</strong>' : ''; ?>
 			</td>
-			<td><input type="datetime-local" name="mm_dates[<?php echo esc_attr( $i ); ?>][fin]" value="<?php echo esc_attr( Util::mysql_to_input( $d->fin ?? null ) ); ?>"></td>
-			<td><?php echo $t ? esc_html( $t['oui'] . ' / ' . $t['peut_etre'] ) : '—'; ?></td>
+			<td data-label="Fin"><input type="datetime-local" name="mm_dates[<?php echo esc_attr( $i ); ?>][fin]" value="<?php echo esc_attr( Util::mysql_to_input( $d->fin ?? null ) ); ?>"></td>
+			<td data-label="Dispos"><?php echo $t ? esc_html( $t['oui'] . ' / ' . $t['peut_etre'] ) : '—'; ?></td>
 			<td><button type="button" class="button-link mm-remove-date" aria-label="Supprimer">✕</button></td>
 		</tr>
 		<?php
@@ -181,33 +183,13 @@ final class PartieMetabox {
 		}
 		$data = isset( $_POST['mm_data'] ) ? wp_unslash( (array) $_POST['mm_data'] ) : array();
 
-		update_post_meta( $post_id, 'scenario_id', absint( $data['scenario_id'] ?? 0 ) );
-		update_post_meta( $post_id, 'lieu', sanitize_text_field( $data['lieu'] ?? '' ) );
-		update_post_meta( $post_id, 'places_max', absint( $data['places_max'] ?? 0 ) ?: '' );
-		$visibilite = sanitize_key( $data['persos_visibilite'] ?? '' );
-		update_post_meta( $post_id, 'persos_visibilite', isset( Partie::PERSOS_VISIBILITES[ $visibilite ] ) ? $visibilite : Partie::PERSOS_MASQUES );
-		update_post_meta( $post_id, 'distribution_visible', empty( $data['distribution_visible'] ) ? 0 : 1 );
-		update_post_meta( $post_id, 'reservee_adherents', empty( $data['reservee_adherents'] ) ? 0 : 1 );
-		update_post_meta( $post_id, 'date_limite_candidature', Util::input_to_mysql( $data['date_limite_candidature'] ?? '' ) ?? '' );
+		Parties::save_reglages( $post_id, $data );
 
 		$mj_ids = array_map( 'absint', (array) ( $data['mj_ids'] ?? array() ) );
-		$mj_ids = array_values( array_filter( $mj_ids, static fn( $id ) => $id && user_can( $id, 'mm_organize' ) ) );
+		$mj_ids = array_values( array_filter( $mj_ids, static fn( $id ) => $id && get_userdata( $id ) ) );
 		update_post_meta( $post_id, 'mj_ids', $mj_ids );
 
-		if ( ! get_post_meta( $post_id, 'source', true ) ) {
-			update_post_meta( $post_id, 'source', 'site' );
-		}
-
-		$dates = array();
-		foreach ( (array) ( $_POST['mm_dates'] ?? array() ) as $row ) {
-			$row = wp_unslash( (array) $row );
-			$dates[] = array(
-				'id'    => absint( $row['id'] ?? 0 ),
-				'debut' => Util::input_to_mysql( $row['debut'] ?? '' ),
-				'fin'   => Util::input_to_mysql( $row['fin'] ?? '' ),
-			);
-		}
-		Partie::save_dates( $post_id, $dates );
+		Partie::save_dates( $post_id, Parties::parse_dates( (array) wp_unslash( $_POST['mm_dates'] ?? array() ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 
 		if ( isset( $data['statut'] ) ) {
 			Partie::set_statut( $post_id, sanitize_key( $data['statut'] ) );
@@ -221,13 +203,7 @@ final class PartieMetabox {
 		}
 		$sid = absint( $_POST['mm_data']['scenario_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
 		if ( $sid ) {
-			$data['post_title'] = get_the_title( $sid );
-			$first              = $_POST['mm_dates'] ?? array(); // phpcs:ignore WordPress.Security.NonceVerification
-			$first              = is_array( $first ) ? reset( $first ) : null;
-			if ( $first && ! empty( $first['debut'] ) ) {
-				$mysql               = Util::input_to_mysql( sanitize_text_field( $first['debut'] ) );
-				$data['post_title'] .= ' — ' . Util::format_datetime( $mysql, 'j F Y' );
-			}
+			$data['post_title'] = wp_slash( Parties::titre_auto( $sid, Parties::parse_dates( (array) wp_unslash( $_POST['mm_dates'] ?? array() ) ) ) ); // phpcs:ignore WordPress.Security
 		}
 		return $data;
 	}

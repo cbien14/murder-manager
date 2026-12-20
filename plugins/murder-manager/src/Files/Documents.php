@@ -5,6 +5,7 @@ use MurderManager\PostTypes\Partie;
 use MurderManager\Recruitment\Repository;
 use MurderManager\Roles;
 use MurderManager\Schema;
+use MurderManager\Settings;
 use MurderManager\Util;
 use WP_Error;
 
@@ -57,6 +58,16 @@ final class Documents {
 			}
 		} else {
 			$personnage_id = null;
+		}
+		if ( $is_upload && ! Roles::is_admin( get_current_user_id() ) ) {
+			$max_mo = max( 1, (int) Settings::get( 'doc_max_mo' ) );
+			$max_nb = max( 1, (int) Settings::get( 'doc_max_nombre' ) );
+			if ( count( self::for_partie( $partie_id ) ) >= $max_nb ) {
+				return new WP_Error( 'mm_doc', sprintf( 'Cette partie a déjà %d documents, le maximum autorisé.', $max_nb ) );
+			}
+			if ( (int) ( $file['size'] ?? 0 ) > $max_mo * MB_IN_BYTES ) {
+				return new WP_Error( 'mm_doc', sprintf( 'Fichier trop lourd (%d Mo maximum).', $max_mo ) );
+			}
 		}
 		$stored = ProtectedStorage::store( $file, $is_upload );
 		if ( is_wp_error( $stored ) ) {

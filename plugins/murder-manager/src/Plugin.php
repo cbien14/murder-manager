@@ -16,6 +16,10 @@ final class Plugin {
 		Admin\CandidaturesPage::class,
 		Recruitment\Notifications::class,
 		Front\Pages::class,
+		Front\AdminAccess::class,
+		Mj\Router::class,
+		Mj\Actions::class,
+		Admin\Dashboard::class,
 		Front\PartieView::class,
 		Front\FormHandler::class,
 		Front\Shortcodes::class,
@@ -52,6 +56,7 @@ final class Plugin {
 		PostTypes\Partie::register_type();
 		Front\Pages::ensure();
 		Front\Pages::endpoint();
+		Mj\Router::endpoint();
 		Lifecycle::schedule();
 		flush_rewrite_rules();
 	}

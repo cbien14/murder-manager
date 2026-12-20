@@ -83,15 +83,7 @@ final class Personnage {
 			$scenario_id = absint( $_GET['scenario_id'] );
 		}
 		$genre     = (string) get_post_meta( $post->ID, 'genre', true );
-		$scenarios = get_posts(
-			array(
-				'post_type'      => Scenario::TYPE,
-				'post_status'    => array( 'publish', 'draft', 'private' ),
-				'posts_per_page' => -1,
-				'orderby'        => 'title',
-				'order'          => 'ASC',
-			)
-		);
+		$scenarios = Scenario::all();
 		echo '<p><label for="mm_scenario_id"><strong>Scénario</strong></label><br><select id="mm_scenario_id" name="mm_data[scenario_id]" class="widefat" required><option value="">—</option>';
 		foreach ( $scenarios as $s ) {
 			printf( '<option value="%d" %s>%s</option>', (int) $s->ID, selected( $scenario_id, $s->ID, false ), esc_html( get_the_title( $s ) ) );
@@ -144,7 +136,7 @@ final class Personnage {
 		}
 		$current = isset( $_GET['mm_scenario'] ) ? absint( $_GET['mm_scenario'] ) : 0;
 		echo '<select name="mm_scenario"><option value="">Tous les scénarios</option>';
-		foreach ( get_posts( array( 'post_type' => Scenario::TYPE, 'posts_per_page' => -1, 'orderby' => 'title', 'order' => 'ASC' ) ) as $s ) {
+		foreach ( Scenario::all() as $s ) {
 			printf( '<option value="%d" %s>%s</option>', (int) $s->ID, selected( $current, $s->ID, false ), esc_html( get_the_title( $s ) ) );
 		}
 		echo '</select>';

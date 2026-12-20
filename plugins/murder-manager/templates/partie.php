@@ -50,7 +50,7 @@ $dates_form   = $retenue ? array( $retenue ) : $dates;
 		</div>
 		<dl class="mm-facts">
 			<?php if ( $scenario_id ) : ?>
-				<dt>Scénario</dt><dd><a href="<?php echo esc_url( get_permalink( $scenario_id ) ); ?>"><?php echo esc_html( get_the_title( $scenario_id ) ); ?></a>
+				<dt>Scénario</dt><dd><?php echo Scenario::link( $scenario_id ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 				<?php if ( Scenario::get( $scenario_id, 'auteur' ) ) : ?> <small>par <?php echo esc_html( Scenario::get( $scenario_id, 'auteur' ) ); ?></small><?php endif; ?></dd>
 			<?php endif; ?>
 			<?php if ( $mjs ) : ?>
@@ -122,7 +122,7 @@ $dates_form   = $retenue ? array( $retenue ) : $dates;
 		<h2>Participer</h2>
 
 		<?php if ( $is_mj ) : ?>
-			<p>Vous êtes MJ de cette partie. <a class="mm-button" href="<?php echo esc_url( admin_url( 'admin.php?page=mm-candidatures&partie=' . $partie_id ) ); ?>">Gérer les candidatures</a></p>
+			<p>Tu gères cette partie. <a class="mm-button" href="<?php echo esc_url( \MurderManager\Mj\Router::partie_url( $partie_id, 'candidatures' ) ); ?>">Gérer les candidatures</a></p>
 
 		<?php elseif ( ! $user_id ) : ?>
 			<p>Connecte-toi pour candidater et indiquer tes disponibilités.</p>

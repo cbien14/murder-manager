@@ -36,7 +36,7 @@ final class Notifications {
 			Partie::all_mj_ids( $partie_id ),
 			'Nouvelle candidature : ' . self::titre( $partie_id ),
 			sprintf( '<p><strong>%s</strong> a candidaté pour <em>%s</em>.</p>', esc_html( Util::user_name( (int) $c->user_id ) ), esc_html( self::titre( $partie_id ) ) )
-				. Mail::link( admin_url( 'admin.php?page=mm-candidatures&partie=' . $partie_id ), 'Voir les candidatures' )
+				. Mail::link( \MurderManager\Mj\Router::partie_url( $partie_id, 'candidatures' ), 'Voir les candidatures' )
 		);
 		Mail::to_users(
 			(int) $c->user_id,

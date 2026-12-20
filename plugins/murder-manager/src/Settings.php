@@ -15,6 +15,11 @@ final class Settings {
 			'adherent_role'          => Roles::ROLE_ADHERENT,
 			'adherent_meta_key'      => '',
 			'adherent_meta_value'    => '',
+			// 'membres' ou 'adherents' ; accord d'un administrateur avant l'ouverture de l'appel ; limites des documents.
+			'proposer_partie'        => 'membres',
+			'validation_requise'     => 0,
+			'doc_max_mo'             => 20,
+			'doc_max_nombre'         => 60,
 			'page_espace'            => 0,
 			'page_appels'            => 0,
 			'discord_client_id'      => '',

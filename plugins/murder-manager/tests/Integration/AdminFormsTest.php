@@ -23,10 +23,10 @@ class AdminFormsTest extends TestCase {
 		$this->assertDoesNotMatchRegularExpression( '/name="mm[\["]/', $html );
 	}
 
-	public function test_mj_has_creation_entries(): void {
+	public function test_admin_has_creation_entries(): void {
 		global $submenu;
 		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-		wp_set_current_user( $this->make_mj() );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$submenu = array();
 		Menu::creation_entries();
 		foreach ( array( Partie::TYPE, Scenario::TYPE, Personnage::TYPE ) as $type ) {
