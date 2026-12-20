@@ -67,7 +67,7 @@ final class PartieMetabox {
 			<tr>
 				<th><label for="mm_scenario_id">Scénario</label></th>
 				<td>
-					<select id="mm_scenario_id" name="mm[scenario_id]" required>
+					<select id="mm_scenario_id" name="mm_data[scenario_id]" required>
 						<option value="">— Choisir —</option>
 						<?php foreach ( $scenarios as $s ) : ?>
 							<option value="<?php echo (int) $s->ID; ?>" data-max="<?php echo (int) Scenario::get( $s->ID, 'joueurs_max' ); ?>" <?php selected( $scenario_id, $s->ID ); ?>><?php echo esc_html( get_the_title( $s ) ); ?></option>
@@ -78,7 +78,7 @@ final class PartieMetabox {
 			<tr>
 				<th><label for="mm_mj_ids">Co-MJ</label></th>
 				<td>
-					<select id="mm_mj_ids" name="mm[mj_ids][]" multiple size="4" style="min-width:250px">
+					<select id="mm_mj_ids" name="mm_data[mj_ids][]" multiple size="4" style="min-width:250px">
 						<?php foreach ( $mjs as $u ) : ?>
 							<option value="<?php echo (int) $u->ID; ?>" <?php selected( in_array( (int) $u->ID, $mj_ids, true ) ); ?>><?php echo esc_html( $u->display_name ); ?></option>
 						<?php endforeach; ?>
@@ -88,19 +88,32 @@ final class PartieMetabox {
 			</tr>
 			<tr>
 				<th><label for="mm_lieu">Lieu</label></th>
-				<td><input type="text" id="mm_lieu" name="mm[lieu]" value="<?php echo esc_attr( Partie::lieu( $post->ID ) ); ?>" class="regular-text"></td>
+				<td><input type="text" id="mm_lieu" name="mm_data[lieu]" value="<?php echo esc_attr( Partie::lieu( $post->ID ) ); ?>" class="regular-text"></td>
 			</tr>
 			<tr>
 				<th><label for="mm_places_max">Places</label></th>
-				<td><input type="number" min="1" id="mm_places_max" name="mm[places_max]" value="<?php echo esc_attr( (string) get_post_meta( $post->ID, 'places_max', true ) ); ?>" class="small-text"> <span class="description">vide = nombre max. de joueurs du scénario</span></td>
+				<td><input type="number" min="1" id="mm_places_max" name="mm_data[places_max]" value="<?php echo esc_attr( (string) get_post_meta( $post->ID, 'places_max', true ) ); ?>" class="small-text"> <span class="description">vide = nombre max. de joueurs du scénario</span></td>
 			</tr>
 			<tr>
 				<th>Accès</th>
-				<td><label><input type="checkbox" name="mm[reservee_adherents]" value="1" <?php checked( Partie::reservee_adherents( $post->ID ) ); ?>> Réservée aux adhérent·es</label></td>
+				<td><label><input type="checkbox" name="mm_data[reservee_adherents]" value="1" <?php checked( Partie::reservee_adherents( $post->ID ) ); ?>> Réservée aux adhérent·es</label></td>
+			</tr>
+			<tr>
+				<th><label for="mm_persos_visibilite">Personnages</label></th>
+				<td>
+					<select id="mm_persos_visibilite" name="mm_data[persos_visibilite]">
+						<?php foreach ( Partie::PERSOS_VISIBILITES as $value => $label ) : ?>
+							<option value="<?php echo esc_attr( $value ); ?>" <?php selected( Partie::persos_visibilite( $post->ID ), $value ); ?>><?php echo esc_html( $label ); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<p class="description">Si les personnages sont masqués, la question « vœux de personnages » est retirée du questionnaire des joueurs.</p>
+					<label><input type="checkbox" name="mm_data[distribution_visible]" value="1" <?php checked( Partie::distribution_visible( $post->ID ) ); ?>> Une fois le casting publié, montrer aux joueurs qui joue quel personnage</label>
+					<p class="description">Sinon, chaque joueur ne voit que son propre personnage.</p>
+				</td>
 			</tr>
 			<tr>
 				<th><label for="mm_date_limite">Date limite de candidature</label></th>
-				<td><input type="datetime-local" id="mm_date_limite" name="mm[date_limite_candidature]" value="<?php echo esc_attr( Util::mysql_to_input( Partie::date_limite( $post->ID ) ) ); ?>"></td>
+				<td><input type="datetime-local" id="mm_date_limite" name="mm_data[date_limite_candidature]" value="<?php echo esc_attr( Util::mysql_to_input( Partie::date_limite( $post->ID ) ) ); ?>"></td>
 			</tr>
 		</table>
 		<p class="description">Le texte principal de la partie est l'annonce visible par les joueurs (ambiance, infos pratiques, costumes…).</p>
@@ -143,7 +156,7 @@ final class PartieMetabox {
 
 	public static function render_statut( \WP_Post $post ): void {
 		$statut = Partie::statut( $post->ID );
-		echo '<p><select name="mm[statut]" class="widefat">';
+		echo '<p><select name="mm_data[statut]" class="widefat">';
 		foreach ( Partie::STATUTS as $value => $label ) {
 			printf( '<option value="%s" %s>%s</option>', esc_attr( $value ), selected( $statut, $value, false ), esc_html( $label ) );
 		}
@@ -166,11 +179,14 @@ final class PartieMetabox {
 		if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
 			return;
 		}
-		$data = isset( $_POST['mm'] ) ? wp_unslash( (array) $_POST['mm'] ) : array();
+		$data = isset( $_POST['mm_data'] ) ? wp_unslash( (array) $_POST['mm_data'] ) : array();
 
 		update_post_meta( $post_id, 'scenario_id', absint( $data['scenario_id'] ?? 0 ) );
 		update_post_meta( $post_id, 'lieu', sanitize_text_field( $data['lieu'] ?? '' ) );
 		update_post_meta( $post_id, 'places_max', absint( $data['places_max'] ?? 0 ) ?: '' );
+		$visibilite = sanitize_key( $data['persos_visibilite'] ?? '' );
+		update_post_meta( $post_id, 'persos_visibilite', isset( Partie::PERSOS_VISIBILITES[ $visibilite ] ) ? $visibilite : Partie::PERSOS_MASQUES );
+		update_post_meta( $post_id, 'distribution_visible', empty( $data['distribution_visible'] ) ? 0 : 1 );
 		update_post_meta( $post_id, 'reservee_adherents', empty( $data['reservee_adherents'] ) ? 0 : 1 );
 		update_post_meta( $post_id, 'date_limite_candidature', Util::input_to_mysql( $data['date_limite_candidature'] ?? '' ) ?? '' );
 
@@ -203,7 +219,7 @@ final class PartieMetabox {
 		if ( Partie::TYPE !== $data['post_type'] || '' !== trim( $data['post_title'] ) ) {
 			return $data;
 		}
-		$sid = absint( $_POST['mm']['scenario_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+		$sid = absint( $_POST['mm_data']['scenario_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
 		if ( $sid ) {
 			$data['post_title'] = get_the_title( $sid );
 			$first              = $_POST['mm_dates'] ?? array(); // phpcs:ignore WordPress.Security.NonceVerification

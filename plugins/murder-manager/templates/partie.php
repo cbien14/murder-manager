@@ -173,7 +173,7 @@ $dates_form   = $retenue ? array( $retenue ) : $dates;
 					 */
 					do_action( 'mm_candidature_form_fields', $partie_id, $actif ? $candidature : null );
 					?>
-					<p class="mm-muted">Si les MJ te retiennent, tu rempliras ensuite un questionnaire de casting pour choisir tes personnages préférés.</p>
+					<p class="mm-muted">Si les MJ te retiennent, tu rempliras ensuite un questionnaire de casting pour les aider à te trouver un rôle.</p>
 
 					<p>
 						<label for="mm-commentaire">Un mot pour les MJ (contraintes, envies…)</label>

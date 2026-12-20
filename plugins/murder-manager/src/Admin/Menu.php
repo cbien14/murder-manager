@@ -1,6 +1,10 @@
 <?php
 namespace MurderManager\Admin;
 
+use MurderManager\PostTypes\Partie;
+use MurderManager\PostTypes\Personnage;
+use MurderManager\PostTypes\Scenario;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -12,8 +16,34 @@ final class Menu {
 
 	public static function register(): void {
 		add_action( 'admin_menu', array( self::class, 'menu' ), 9 );
+		add_action( 'admin_menu', array( self::class, 'creation_entries' ), 11 );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'assets' ) );
 		add_action( 'admin_init', array( self::class, 'guard_partie_pages' ) );
+	}
+
+	/**
+	 * Entrées « Ajouter » des types de contenu. Sans elles, WordPress refuse post-new.php aux MJ :
+	 * un type rangé dans un menu personnalisé retombe sur les droits des articles classiques.
+	 */
+	public static function creation_entries(): void {
+		$hidden = array();
+		foreach ( array( Partie::TYPE, Scenario::TYPE, Personnage::TYPE ) as $type ) {
+			$object = get_post_type_object( $type );
+			$slug   = 'post-new.php?post_type=' . $type;
+			add_submenu_page( self::SLUG, $object->labels->add_new_item, $object->labels->add_new_item, $object->cap->create_posts, $slug );
+			if ( Partie::TYPE !== $type ) {
+				$hidden[] = $slug;
+			}
+		}
+		// Seule « Organiser une partie » reste affichée ; le contrôle d'accès a déjà eu lieu à ce stade.
+		add_action(
+			'admin_head',
+			static function () use ( $hidden ) {
+				foreach ( $hidden as $slug ) {
+					remove_submenu_page( self::SLUG, $slug );
+				}
+			}
+		);
 	}
 
 	/**

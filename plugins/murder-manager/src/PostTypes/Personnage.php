@@ -43,7 +43,8 @@ final class Personnage {
 				'public'       => false,
 				'show_ui'      => true,
 				'show_in_menu' => 'mm',
-				'show_in_rest' => true,
+				// Pas d'API REST : elle exposerait la liste des personnages à tout visiteur.
+				'show_in_rest' => false,
 				'supports'     => array( 'title', 'editor', 'thumbnail', 'page-attributes' ),
 				'map_meta_cap' => false,
 				'capabilities' => Scenario::caps(),
@@ -91,12 +92,12 @@ final class Personnage {
 				'order'          => 'ASC',
 			)
 		);
-		echo '<p><label for="mm_scenario_id"><strong>Scénario</strong></label><br><select id="mm_scenario_id" name="mm[scenario_id]" class="widefat" required><option value="">—</option>';
+		echo '<p><label for="mm_scenario_id"><strong>Scénario</strong></label><br><select id="mm_scenario_id" name="mm_data[scenario_id]" class="widefat" required><option value="">—</option>';
 		foreach ( $scenarios as $s ) {
 			printf( '<option value="%d" %s>%s</option>', (int) $s->ID, selected( $scenario_id, $s->ID, false ), esc_html( get_the_title( $s ) ) );
 		}
 		echo '</select></p>';
-		echo '<p><label for="mm_genre"><strong>Genre du personnage</strong></label><br><select id="mm_genre" name="mm[genre]" class="widefat">';
+		echo '<p><label for="mm_genre"><strong>Genre du personnage</strong></label><br><select id="mm_genre" name="mm_data[genre]" class="widefat">';
 		foreach ( self::GENRES as $value => $label ) {
 			printf( '<option value="%s" %s>%s</option>', esc_attr( $value ), selected( $genre, $value, false ), esc_html( $label ) );
 		}
@@ -111,7 +112,7 @@ final class Personnage {
 		if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || ! current_user_can( 'edit_post', $post_id ) ) {
 			return;
 		}
-		$data = isset( $_POST['mm'] ) ? wp_unslash( (array) $_POST['mm'] ) : array();
+		$data = isset( $_POST['mm_data'] ) ? wp_unslash( (array) $_POST['mm_data'] ) : array();
 		if ( isset( $data['scenario_id'] ) ) {
 			update_post_meta( $post_id, 'scenario_id', absint( $data['scenario_id'] ) );
 		}

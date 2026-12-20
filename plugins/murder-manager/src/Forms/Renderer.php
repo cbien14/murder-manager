@@ -13,7 +13,7 @@ final class Renderer {
 
 	/** Formulaire complet, soumis à admin-post.php?action=mm_questionnaire. */
 	public static function form( int $partie_id, object $candidature, string $redirect ): void {
-		$schema = FormSchema::for_partie( $partie_id );
+		$schema = Questionnaire::schema( $partie_id );
 		if ( ! $schema ) {
 			return;
 		}

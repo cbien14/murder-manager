@@ -26,6 +26,7 @@ $scenario_id = Partie::scenario_id( $partie_id );
 $retenue     = Partie::date_retenue( $partie_id );
 $retenu      = $candidature && Repository::STATUT_RETENU === $candidature->statut;
 $perso       = $retenu && $candidature->personnage_id && Partie::casting_publie( $partie_id ) ? (int) $candidature->personnage_id : 0;
+$voir_persos = $is_mj || Partie::distribution_visible( $partie_id );
 $mjs         = array_map( array( Util::class, 'user_name' ), Partie::all_mj_ids( $partie_id ) );
 ?>
 <div class="mm mm-espace-partie">
@@ -91,13 +92,15 @@ $mjs         = array_map( array( Util::class, 'user_name' ), Partie::all_mj_ids(
 		<section class="mm-section">
 			<h3>La table</h3>
 			<table class="mm-table">
-				<thead><tr><th>Joueur·se</th><th>Personnage</th><th>Présentation</th></tr></thead>
+				<thead><tr><th>Joueur·se</th><?php if ( $voir_persos ) : ?><th>Personnage</th><th>Présentation</th><?php endif; ?></tr></thead>
 				<tbody>
 				<?php foreach ( $table as $r ) : ?>
 					<tr class="<?php echo (int) $r->user_id === $user_id ? 'mm-moi' : ''; ?>">
 						<td><?php echo esc_html( Repository::display_name( $r ) ); ?></td>
+						<?php if ( $voir_persos ) : ?>
 						<td><?php echo $r->personnage_id ? esc_html( get_the_title( (int) $r->personnage_id ) ) : '—'; ?></td>
 						<td class="mm-muted"><?php echo $r->personnage_id ? esc_html( wp_trim_words( wp_strip_all_tags( get_post_field( 'post_content', (int) $r->personnage_id ) ), 18 ) ) : ''; ?></td>
+						<?php endif; ?>
 					</tr>
 				<?php endforeach; ?>
 				</tbody>
@@ -107,7 +110,7 @@ $mjs         = array_map( array( Util::class, 'user_name' ), Partie::all_mj_ids(
 
 	<?php if ( $candidature ) : ?>
 		<?php
-		$schema  = FormSchema::for_partie( $partie_id );
+		$schema  = \MurderManager\Forms\Questionnaire::schema( $partie_id );
 		$reps    = FormSchema::responses( (int) $candidature->id );
 		$dispos  = Repository::dispos( (int) $candidature->id );
 		$ouverte = in_array( Partie::statut( $partie_id ), Service::STATUTS_CANDIDATURE, true ) && in_array( $candidature->statut, Repository::ACTIFS, true );

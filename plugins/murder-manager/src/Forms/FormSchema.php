@@ -40,6 +40,12 @@ final class FormSchema {
 				'nb_choix' => 3,
 			),
 			array(
+				'id'    => 'envies',
+				'type'  => 'textarea',
+				'label' => 'Le type de rôle que tu aimerais jouer',
+				'help'  => 'Caractère, genre, place dans l\'intrigue… et ce que tu préfères éviter.',
+			),
+			array(
 				'id'       => 'experience',
 				'type'     => 'choice',
 				'label'    => 'Ton expérience des murders',

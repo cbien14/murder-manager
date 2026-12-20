@@ -30,6 +30,16 @@ final class Partie {
 		self::STATUT_ANNULEE    => 'Annulée',
 	);
 
+	/** Qui peut voir la liste des personnages avant le casting. Choix des MJ, masquée par défaut. */
+	public const PERSOS_MASQUES  = 'masques';
+	public const PERSOS_RETENUS  = 'retenus';
+	public const PERSOS_PUBLICS  = 'publics';
+	public const PERSOS_VISIBILITES = array(
+		self::PERSOS_MASQUES => 'Masqués : seuls les MJ les voient',
+		self::PERSOS_RETENUS => 'Visibles par les joueurs retenus, dans leur questionnaire',
+		self::PERSOS_PUBLICS => 'Publics : affichés sur la page de l\'appel',
+	);
+
 	public const META = array(
 		'scenario_id'             => 'integer',
 		'mj_ids'                  => 'array',
@@ -40,6 +50,8 @@ final class Partie {
 		'statut'                  => 'string',
 		'date_retenue_id'         => 'integer',
 		'casting_publie'          => 'boolean',
+		'persos_visibilite'       => 'string',
+		'distribution_visible'    => 'boolean',
 		'discord_message_id'      => 'string',
 		'discord_channel_id'      => 'string',
 		'source'                  => 'string',
@@ -125,6 +137,16 @@ final class Partie {
 			$places = Scenario::get( self::scenario_id( $id ), 'joueurs_max' );
 		}
 		return $places;
+	}
+
+	public static function persos_visibilite( int $id ): string {
+		$v = (string) get_post_meta( $id, 'persos_visibilite', true );
+		return isset( self::PERSOS_VISIBILITES[ $v ] ) ? $v : self::PERSOS_MASQUES;
+	}
+
+	/** Après publication du casting, les joueurs voient-ils qui joue quel personnage ? */
+	public static function distribution_visible( int $id ): bool {
+		return (bool) get_post_meta( $id, 'distribution_visible', true );
 	}
 
 	public static function reservee_adherents( int $id ): bool {

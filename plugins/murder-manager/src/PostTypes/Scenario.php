@@ -135,7 +135,7 @@ final class Scenario {
 		echo '<div class="mm-fields">';
 		foreach ( $fields as $key => [ $label, $type ] ) {
 			printf(
-				'<p><label for="mm_%1$s"><strong>%2$s</strong></label><br><input type="%3$s" id="mm_%1$s" name="mm[%1$s]" value="%4$s" class="widefat" %5$s></p>',
+				'<p><label for="mm_%1$s"><strong>%2$s</strong></label><br><input type="%3$s" id="mm_%1$s" name="mm_data[%1$s]" value="%4$s" class="widefat" %5$s></p>',
 				esc_attr( $key ),
 				esc_html( $label ),
 				esc_attr( $type ),
@@ -180,7 +180,7 @@ final class Scenario {
 		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE || ! current_user_can( 'edit_post', $post_id ) ) {
 			return;
 		}
-		$data = isset( $_POST['mm'] ) ? wp_unslash( (array) $_POST['mm'] ) : array();
+		$data = isset( $_POST['mm_data'] ) ? wp_unslash( (array) $_POST['mm_data'] ) : array();
 		foreach ( self::META as $key => $type ) {
 			if ( ! array_key_exists( $key, $data ) ) {
 				continue;

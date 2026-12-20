@@ -48,7 +48,7 @@ final class PartieView {
 				'partie_id'    => $partie_id,
 				'annonce'      => $annonce,
 				'scenario_id'  => $scenario_id,
-				'personnages'  => $scenario_id ? Scenario::personnages( $scenario_id ) : array(),
+				'personnages'  => $scenario_id && Partie::PERSOS_PUBLICS === Partie::persos_visibilite( $partie_id ) ? Scenario::personnages( $scenario_id ) : array(),
 				'dates'        => Partie::dates( $partie_id ),
 				'retenue'      => Partie::date_retenue( $partie_id ),
 				'places_max'   => Partie::places_max( $partie_id ),

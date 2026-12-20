@@ -13,6 +13,17 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Questionnaire {
 
+	/**
+	 * Questions posées au joueur. Les vœux, qui listent les personnages, sont retirés si les MJ les gardent masqués.
+	 */
+	public static function schema( int $partie_id ): array {
+		$schema = FormSchema::for_partie( $partie_id );
+		if ( Partie::PERSOS_MASQUES === Partie::persos_visibilite( $partie_id ) ) {
+			$schema = array_filter( $schema, static fn( $f ) => 'voeux' !== $f['type'] );
+		}
+		return array_values( $schema );
+	}
+
 	public static function can_fill( int $partie_id, int $user_id ): bool|WP_Error {
 		$c = $user_id ? Repository::find( $partie_id, $user_id ) : null;
 		if ( ! $c || Repository::STATUT_RETENU !== $c->statut ) {
@@ -21,11 +32,19 @@ final class Questionnaire {
 		if ( Partie::casting_publie( $partie_id ) || in_array( Partie::statut( $partie_id ), array( Partie::STATUT_JOUEE, Partie::STATUT_ANNULEE ), true ) ) {
 			return new WP_Error( 'mm_questionnaire', 'Le casting est déjà fait : le questionnaire n\'est plus modifiable.' );
 		}
+		if ( ! self::schema( $partie_id ) ) {
+			return new WP_Error( 'mm_questionnaire', 'Il n\'y a pas de questionnaire pour cette partie.' );
+		}
 		return true;
 	}
 
+	/** Rempli, ou rien à remplir. */
 	public static function is_filled( int $candidature_id ): bool {
-		return (bool) FormSchema::responses( $candidature_id );
+		if ( FormSchema::responses( $candidature_id ) ) {
+			return true;
+		}
+		$c = Repository::get( $candidature_id );
+		return $c && ! self::schema( (int) $c->partie_id );
 	}
 
 	/**
@@ -38,12 +57,13 @@ final class Questionnaire {
 		if ( is_wp_error( $check ) ) {
 			return $check;
 		}
-		$clean = Validator::validate( FormSchema::for_partie( $partie_id ), $input, $partie_id );
+		$clean = Validator::validate( self::schema( $partie_id ), $input, $partie_id );
 		if ( is_wp_error( $clean ) ) {
 			return $clean;
 		}
 		$c = Repository::find( $partie_id, $user_id );
-		FormSchema::save_responses( (int) $c->id, $clean );
+		// Conserve les réponses aux questions qui ne sont plus posées (ex. vœux masqués entre-temps).
+		FormSchema::save_responses( (int) $c->id, $clean + FormSchema::responses( (int) $c->id ) );
 		/**
 		 * Questionnaire de casting enregistré.
 		 */

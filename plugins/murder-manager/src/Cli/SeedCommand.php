@@ -291,6 +291,7 @@ final class SeedCommand {
 			array(
 				'statut' => Partie::STATUT_DATE_FIGEE,
 				'mj_ids' => array( $users['mj'] ),
+				'persos' => Partie::PERSOS_RETENUS,
 				'lieu'   => 'Salle des fêtes de Saint-Aubin',
 				'dates'  => array( '+9 days 20:00', '+10 days 20:00' ),
 				'fixe'   => 0,
@@ -336,6 +337,7 @@ final class SeedCommand {
 			array(
 				'statut'    => Partie::STATUT_APPEL,
 				'adherents' => true,
+				'persos'    => Partie::PERSOS_PUBLICS,
 				'lieu'      => 'Local de l\'asso',
 				'annonce'   => 'Session réservée aux adhérent·es à jour de cotisation.',
 				'dates'     => array( '+40 days 19:30', '+47 days 19:30' ),
@@ -367,6 +369,7 @@ final class SeedCommand {
 			array(
 				'statut' => Partie::STATUT_JOUEE,
 				'lieu'   => 'Bar Le Chat Noir (salle du fond)',
+				'distribution' => true,
 				'dates'  => array( '-180 days 19:00' ),
 				'fixe'   => 0,
 				'publie' => true,
@@ -508,6 +511,8 @@ final class SeedCommand {
 		update_post_meta( $id, 'scenario_id', $scenario_id );
 		update_post_meta( $id, 'mj_ids', $o['mj_ids'] );
 		update_post_meta( $id, 'lieu', $o['lieu'] );
+		update_post_meta( $id, 'persos_visibilite', $o['persos'] ?? Partie::PERSOS_MASQUES );
+		update_post_meta( $id, 'distribution_visible', empty( $o['distribution'] ) ? 0 : 1 );
 		update_post_meta( $id, 'reservee_adherents', $o['adherents'] ? 1 : 0 );
 		update_post_meta( $id, 'statut', $o['statut'] );
 		update_post_meta( $id, 'source', 'site' );
