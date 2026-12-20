@@ -35,6 +35,9 @@ final class Plugin {
 		Discord\Importer::class,
 		Admin\SettingsPage::class,
 		Admin\DiscordImportsPage::class,
+		HelloAsso\Adhesions::class,
+		HelloAsso\Contributions::class,
+		Admin\HelloAssoAdmin::class,
 	);
 
 	public static function boot(): void {

@@ -32,6 +32,15 @@ final class Settings {
 			'discord_adherent_role_id' => '',
 			'discord_import_enabled'   => 0,
 			'discord_publish_enabled'  => 0,
+			'helloasso_client_id'      => '',
+			'helloasso_client_secret'  => '',
+			'helloasso_org'            => '',
+			// Mode test (sandbox HelloAsso) activé par défaut : aucun vrai paiement tant qu'on ne le décoche pas.
+			'helloasso_sandbox'        => 1,
+			'helloasso_forms_adhesion' => '',
+			'helloasso_saison_debut'   => '01/09',
+			'helloasso_grace_jours'    => 30,
+			'helloasso_page_adhesion'  => '',
 		);
 	}
 
@@ -43,7 +52,7 @@ final class Settings {
 	public static function get( string $key ) {
 		// Les réglages Discord peuvent être fixés dans wp-config.php (ex. MM_DISCORD_BOT_TOKEN) : recommandé en production.
 		$constant = 'MM_' . strtoupper( $key );
-		if ( str_starts_with( $key, 'discord_' ) && defined( $constant ) ) {
+		if ( ( str_starts_with( $key, 'discord_' ) || str_starts_with( $key, 'helloasso_' ) ) && defined( $constant ) ) {
 			return constant( $constant );
 		}
 		$all = self::all();

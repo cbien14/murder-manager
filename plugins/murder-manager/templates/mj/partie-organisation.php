@@ -9,6 +9,7 @@
 
 use MurderManager\Admin\PartieMetabox;
 use MurderManager\Front\Templates;
+use MurderManager\HelloAsso\Contributions;
 use MurderManager\Mj\Router;
 use MurderManager\Organisation\Parties;
 use MurderManager\PostTypes\Partie;
@@ -127,6 +128,24 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 			<input type="datetime-local" id="mm_date_limite" name="mm_data[date_limite_candidature]" value="<?php echo esc_attr( Router::old( 'date_limite_candidature', $partie_id ? Util::mysql_to_input( Partie::date_limite( $partie_id ) ) : '' ) ); ?>">
 		</p>
 		<p class="mm-case"><label><input type="checkbox" name="mm_data[reservee_adherents]" value="1" <?php checked( (bool) Router::old( 'reservee_adherents', $partie_id && Partie::reservee_adherents( $partie_id ) ) ); ?>> Réservée aux adhérent·es</label></p>
+	</fieldset>
+
+	<fieldset class="mm-fieldset">
+		<legend>Contribution</legend>
+		<?php $prix = $partie_id ? Contributions::montant( $partie_id ) : 0; ?>
+		<p>
+			<label for="mm_contribution">Montant demandé à chaque joueur (€)</label>
+			<input type="text" inputmode="decimal" id="mm_contribution" name="mm_data[contribution]" placeholder="Gratuit" value="<?php echo esc_attr( Router::old( 'contribution', $prix ? str_replace( '.', ',', (string) ( $prix / 100 ) ) : '' ) ); ?>">
+			<span class="mm-help">Vide = partie gratuite. Le joueur paie sur HelloAsso<?php echo \MurderManager\HelloAsso\Client::is_configured() ? '' : ' (pas encore configuré par les admins : tu pourras noter les paiements reçus en main propre)'; ?>.</span>
+		</p>
+		<p>
+			<label for="mm_contribution_moment">À payer</label>
+			<select id="mm_contribution_moment" name="mm_data[contribution_moment]">
+				<?php foreach ( Contributions::MOMENTS as $value => $label ) : ?>
+					<option value="<?php echo esc_attr( $value ); ?>" <?php selected( (string) Router::old( 'contribution_moment', $partie_id ? Contributions::moment( $partie_id ) : 'retenu' ), $value ); ?>><?php echo esc_html( $label ); ?></option>
+				<?php endforeach; ?>
+			</select>
+		</p>
 	</fieldset>
 
 	<fieldset class="mm-fieldset">

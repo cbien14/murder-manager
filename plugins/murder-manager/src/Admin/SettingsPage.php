@@ -16,7 +16,7 @@ final class SettingsPage {
 
 	public const SLUG = 'mm-reglages';
 
-	private const SECRETS = array( 'discord_client_secret', 'discord_bot_token' );
+	private const SECRETS = array( 'discord_client_secret', 'discord_bot_token', 'helloasso_client_secret' );
 
 	public static function register(): void {
 		add_action( 'admin_menu', array( self::class, 'menu' ), 20 );
@@ -29,8 +29,9 @@ final class SettingsPage {
 		add_submenu_page( Menu::SLUG, 'Réglages', 'Réglages', 'mm_manage_all', self::SLUG, array( self::class, 'render' ) );
 	}
 
-	private static function url( array $args = array() ): string {
-		return add_query_arg( array_merge( array( 'page' => self::SLUG ), $args ), admin_url( 'admin.php' ) );
+	public static function url( array $args = array() ): string {
+		// Valeurs encodées : sinon la redirection retire apostrophes et accents des messages.
+		return add_query_arg( array_map( 'rawurlencode', array_merge( array( 'page' => self::SLUG ), $args ) ), admin_url( 'admin.php' ) );
 	}
 
 	private static function locked( string $key ): bool {
@@ -115,6 +116,22 @@ final class SettingsPage {
 					?>
 				</table>
 
+				<h2>HelloAsso</h2>
+				<p>Dans HelloAsso › Mon compte › Intégrations et API : créez une clé d'API, et déclarez l'adresse de notification ci-dessous. Gardez le <strong>mode test</strong> tant que vous utilisez un compte de la sandbox HelloAsso (aucun vrai paiement).</p>
+				<p>Adresse de notification : <code><?php echo esc_html( \MurderManager\HelloAsso\Contributions::webhook_url() ); ?></code></p>
+				<table class="form-table">
+					<?php
+					self::field( 'helloasso_sandbox', 'Mode test', 'Utiliser la sandbox HelloAsso (api.helloasso-sandbox.com)', 'checkbox' );
+					self::field( 'helloasso_client_id', 'Identifiant de l\'API (client id)' );
+					self::field( 'helloasso_client_secret', 'Secret de l\'API', 'Laisser vide pour conserver la valeur enregistrée. En production, préférez la constante MM_HELLOASSO_CLIENT_SECRET dans wp-config.php.' );
+					self::field( 'helloasso_org', 'Organisation', 'Nom court de l\'association dans ses adresses HelloAsso : helloasso.com/associations/<strong>nom-court</strong>.' );
+					self::field( 'helloasso_forms_adhesion', 'Formulaires d\'adhésion', 'Nom(s) court(s) des campagnes d\'adhésion, séparés par des virgules : …/adhesions/<strong>nom-court</strong>. Vide = pas de détection des adhérents.' );
+					self::field( 'helloasso_saison_debut', 'Début de saison', 'Jour/mois où les adhésions repartent (ex. 01/09). Une adhésion vaut jusqu\'à la veille de la saison suivante.' );
+					self::field( 'helloasso_grace_jours', 'Délai de grâce (jours)', 'Après la fin de saison, le statut adhérent est gardé ce nombre de jours avant d\'être retiré.' );
+					self::field( 'helloasso_page_adhesion', 'Page d\'adhésion', 'Adresse de la page HelloAsso où adhérer, proposée dans Mon espace aux non-adhérents.' );
+					?>
+				</table>
+
 				<h2>Pages</h2>
 				<table class="form-table">
 					<?php foreach ( array( 'page_appels' => 'Page « Appels à joueurs »', 'page_espace' => 'Page « Mon espace »' ) as $key => $label ) : ?>
@@ -143,6 +160,17 @@ final class SettingsPage {
 				</table>
 				<?php submit_button( 'Enregistrer' ); ?>
 			</form>
+
+			<h2>Outils HelloAsso</h2>
+			<p>
+				<?php foreach ( array( 'test' => 'Tester la connexion', 'adhesions' => 'Lire les adhésions maintenant', 'paiements' => 'Vérifier les paiements en attente' ) as $outil => $label ) : ?>
+					<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=mm_helloasso&outil=' . $outil ), 'mm_helloasso_' . $outil ) ); ?>"><?php echo esc_html( $label ); ?></a>
+				<?php endforeach; ?>
+			</p>
+			<?php $sync = get_option( 'mm_helloasso_last_sync' ); ?>
+			<?php if ( $sync ) : ?>
+				<p class="description">Dernière lecture des adhésions : <?php echo esc_html( \MurderManager\Util::format_datetime( $sync['date'] ) . ' — ' . $sync['report']['lues'] . ' adhésion(s), ' . $sync['report']['reliees'] . ' compte(s) adhérent(s)' ); ?></p>
+			<?php endif; ?>
 
 			<h2>Outils Discord</h2>
 			<p>
@@ -188,6 +216,9 @@ final class SettingsPage {
 		}
 		update_option( Settings::OPTION, $clean );
 		Importer::schedule();
+		\MurderManager\HelloAsso\Client::forget_token();
+		\MurderManager\HelloAsso\Adhesions::schedule();
+		\MurderManager\HelloAsso\Contributions::schedule();
 		wp_safe_redirect( self::url( array( 'mm_ok' => 'Réglages enregistrés.' ) ) );
 		exit;
 	}

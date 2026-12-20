@@ -66,11 +66,15 @@ final class SeedCommand {
 				wp_delete_post( $id, true );
 			}
 		}
+		global $wpdb;
+		$seed_users = array_map( 'intval', get_users( array( 'meta_key' => self::MARKER, 'fields' => 'ID' ) ) );
+		if ( $seed_users ) {
+			$wpdb->query( 'DELETE FROM ' . \MurderManager\Schema::table( 'paiements' ) . ' WHERE user_id IN (' . implode( ',', $seed_users ) . ')' ); // phpcs:ignore WordPress.DB
+		}
 		require_once ABSPATH . 'wp-admin/includes/user.php';
 		foreach ( get_users( array( 'meta_key' => self::MARKER, 'fields' => 'ID' ) ) as $uid ) {
 			wp_delete_user( (int) $uid );
 		}
-		global $wpdb;
 		$wpdb->query( 'DELETE FROM ' . \MurderManager\Schema::table( 'discord_imports' ) . " WHERE channel_id = '999000000000000001'" ); // phpcs:ignore WordPress.DB
 		do_action( 'mm_seed_reset' );
 		WP_CLI::log( 'Anciennes données de test supprimées.' );
@@ -398,8 +402,36 @@ final class SeedCommand {
 		$this->documents( $p['jouee1'] );
 		$this->documents( $p['jouee2'] );
 		$this->discord_messages( $scenarios );
+		$this->contributions( $p );
 
 		return $p;
+	}
+
+	/** Contributions : 8 € sur la partie à date fixée (deux payées), 15 € après le casting sur la partie castée. */
+	private function contributions( array $p ): void {
+		global $wpdb;
+		update_post_meta( $p['date_figee'], 'contribution', 800 );
+		update_post_meta( $p['date_figee'], 'contribution_moment', 'retenu' );
+		update_post_meta( $p['casting'], 'contribution', 1500 );
+		update_post_meta( $p['casting'], 'contribution_moment', 'casting' );
+		$retenus = Repository::for_partie( $p['date_figee'], array( Repository::STATUT_RETENU ) );
+		foreach ( array_slice( $retenus, 0, 2 ) as $n => $c ) {
+			$wpdb->insert(
+				\MurderManager\Schema::table( 'paiements' ),
+				array(
+					'partie_id'      => $p['date_figee'],
+					'candidature_id' => (int) $c->id,
+					'user_id'        => (int) $c->user_id,
+					'montant'        => 800,
+					'statut'         => 'paye',
+					'moyen'          => $n ? 'liquide' : 'helloasso',
+					'order_id'       => $n ? null : 'TEST-' . (int) $c->id,
+					'note'           => 'Données de test',
+					'created_at'     => \MurderManager\Util::now(),
+					'paye_le'        => \MurderManager\Util::now(),
+				)
+			);
+		}
 	}
 
 	/** Faux messages Discord « à valider », comme s'ils venaient du salon d'annonces. */

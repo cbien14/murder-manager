@@ -8,7 +8,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	public const DB_VERSION = '1';
+	public const DB_VERSION = '2';
 
 	/** Noms courts des tables (sans préfixe). */
 	public const TABLES = array(
@@ -20,6 +20,8 @@ final class Schema {
 		'documents',
 		'telechargements',
 		'discord_imports',
+		'adhesions',
+		'paiements',
 	);
 
 	public static function table( string $name ): string {
@@ -136,6 +138,44 @@ final class Schema {
   created_at datetime NOT NULL,
   PRIMARY KEY  (id),
   UNIQUE KEY message_id (message_id),
+  KEY statut (statut)
+) $charset;";
+
+		// Adhésions lues sur HelloAsso (une ligne par adhésion payée).
+		$sql[] = "CREATE TABLE {$t['adhesions']} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  item_id varchar(32) NOT NULL,
+  form_slug varchar(150) NOT NULL,
+  email varchar(190) NOT NULL,
+  nom varchar(150) NOT NULL DEFAULT '',
+  tarif varchar(150) NOT NULL DEFAULT '',
+  date_adhesion datetime NOT NULL,
+  fin datetime NOT NULL,
+  user_id bigint(20) unsigned NULL,
+  updated_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY item_id (item_id),
+  KEY email (email),
+  KEY fin (fin)
+) $charset;";
+
+		// Contributions des joueurs aux parties (montants en centimes).
+		$sql[] = "CREATE TABLE {$t['paiements']} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  partie_id bigint(20) unsigned NOT NULL,
+  candidature_id bigint(20) unsigned NOT NULL,
+  user_id bigint(20) unsigned NULL,
+  montant int(10) unsigned NOT NULL,
+  statut varchar(20) NOT NULL,
+  moyen varchar(20) NOT NULL DEFAULT 'helloasso',
+  checkout_id varchar(32) NULL,
+  order_id varchar(32) NULL,
+  note varchar(255) NULL,
+  created_at datetime NOT NULL,
+  paye_le datetime NULL,
+  PRIMARY KEY  (id),
+  KEY candidature_id (candidature_id),
+  KEY partie_id (partie_id),
   KEY statut (statut)
 ) $charset;";
 

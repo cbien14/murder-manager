@@ -61,6 +61,8 @@ $mjs         = array_map( array( Util::class, 'user_name' ), Partie::all_mj_ids(
 		<p class="mm-notice">Tu es retenu·e ! Ton personnage te sera communiqué à la publication du casting.</p>
 	<?php endif; ?>
 
+	<?php echo \MurderManager\Front\Templates::render( 'contribution', array( 'candidature' => $candidature ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+
 	<?php if ( $retenu && true === \MurderManager\Forms\Questionnaire::can_fill( $partie_id, $user_id ) ) : ?>
 		<section class="mm-section" id="mm-questionnaire">
 			<h3>Questionnaire de casting</h3>

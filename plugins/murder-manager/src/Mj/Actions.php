@@ -5,6 +5,7 @@ use MurderManager\Casting\Service as Casting;
 use MurderManager\Discord\Importer;
 use MurderManager\Files\Documents;
 use MurderManager\Forms\FormSchema;
+use MurderManager\HelloAsso\Contributions;
 use MurderManager\Front\Templates;
 use MurderManager\Organisation\Parties;
 use MurderManager\Organisation\Scenarios;
@@ -42,6 +43,9 @@ final class Actions {
 		'doc_ajouter',
 		'doc_supprimer',
 		'doc_distribuer',
+		'paiement_liquide',
+		'paiement_relance',
+		'paiement_rembourse',
 	);
 
 	/** Autres actions : chacune vérifie ses droits (souvent dans le service). */
@@ -177,6 +181,32 @@ final class Actions {
 		$membre = Util::find_member( self::champ( 'membre' ) );
 		$r      = is_wp_error( $membre ) ? $membre : Service::add_player( $id, $membre, ! empty( $_POST['retenir'] ) ); // phpcs:ignore WordPress.Security
 		return array( $r, 'Joueur ajouté.', Router::partie_url( $id, 'candidatures' ) );
+	}
+
+	/* ---- Contributions ---- */
+
+	/** Candidature de cette partie désignée par le champ « cand ». */
+	private static function cand_de( int $partie_id ): ?object {
+		$c = Repository::get( absint( self::champ( 'cand' ) ) );
+		return $c && (int) $c->partie_id === $partie_id ? $c : null;
+	}
+
+	private static function paiement_liquide( int $id ): array {
+		$c = self::cand_de( $id );
+		$r = $c ? Contributions::marquer_liquide( (int) $c->id ) : new WP_Error( 'mm_cand', 'Candidature introuvable.' );
+		return array( $r, 'Contribution notée comme payée.', Router::partie_url( $id, 'candidatures' ) );
+	}
+
+	private static function paiement_relance( int $id ): array {
+		$c = self::cand_de( $id );
+		$r = $c ? Contributions::relancer( (int) $c->id ) : new WP_Error( 'mm_cand', 'Candidature introuvable.' );
+		return array( $r, 'Rappel envoyé.', Router::partie_url( $id, 'candidatures' ) );
+	}
+
+	private static function paiement_rembourse( int $id, int $user_id ): array {
+		$p = Contributions::get( absint( self::champ( 'paiement' ) ) );
+		$r = $p && (int) $p->partie_id === $id ? Contributions::marquer_rembourse( (int) $p->id, $user_id ) : new WP_Error( 'mm_paiement', 'Paiement introuvable.' );
+		return array( $r, 'Remboursement noté.', Router::partie_url( $id, 'candidatures' ) );
 	}
 
 	/* ---- Questionnaire ---- */

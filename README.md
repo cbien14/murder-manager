@@ -55,6 +55,20 @@ Qui voit quoi :
 
 Les simples membres sont redirigés de l'admin WordPress vers « Mon espace » (sauf leur page de profil). Réglages › « Organisation des parties » : réserver la proposition aux adhérents, exiger l'accord d'un administrateur avant l'ouverture d'un appel, limiter les documents.
 
+## HelloAsso
+
+Le site lit HelloAsso pour savoir qui est adhérent, et peut faire payer une contribution aux joueurs d'une partie.
+En dev, gardez le **mode test** : il utilise la sandbox HelloAsso (https://www.helloasso-sandbox.com), sans vrai paiement.
+
+1. Créer un compte d'association sur la sandbox HelloAsso, puis une campagne d'adhésion de test.
+2. HelloAsso › Mon compte › Intégrations et API : créer une clé d'API (client id et secret).
+3. Dans *Murders › Réglages › HelloAsso* : identifiant, secret, nom court de l'association, nom court de la campagne d'adhésion, début de saison.
+4. *Tester la connexion*, puis *Lire les adhésions maintenant*.
+
+- **Adhérents** : rapprochement par e-mail (champ « e-mail » du formulaire, sinon celui du payeur), toutes les heures. Le rôle adhérent donné par HelloAsso est retiré après la fin de saison et le délai de grâce ; un adhérent déclaré à la main n'est jamais retiré. Le plugin `helloadherents` peut continuer à créer les comptes.
+- **Contributions** : le MJ fixe un montant dans l'onglet Organisation. Le joueur retenu paie sur HelloAsso depuis Mon espace ; le site ne considère le paiement fait qu'après l'avoir relu chez HelloAsso. Le MJ peut noter un paiement en main propre. Désistement ou annulation : la contribution passe « à rembourser » au tableau de bord ; le remboursement se fait dans HelloAsso.
+- **Notifications** : déclarer dans HelloAsso l'adresse affichée dans les réglages (`/wp-json/mm/v1/helloasso`). Elle doit être joignable depuis internet : en local, les paiements sont quand même confirmés au retour du joueur, puis toutes les heures.
+
 ## Discord
 
 1. Créer une application de **test** sur https://discord.com/developers/applications (ne pas utiliser celle de la prod en dev), ajouter un bot, activer l'intent *Message Content*.

@@ -81,6 +81,9 @@ $onglets = array(
 						<?php if ( 'a_venir' === $tab && ! Partie::casting_publie( $pid ) && ! \MurderManager\Forms\Questionnaire::is_filled( (int) $c->id ) && true === \MurderManager\Forms\Questionnaire::can_fill( $pid, $user_id ) ) : ?>
 							<div><span class="mm-badge mm-badge-adherents">Questionnaire de casting à remplir</span></div>
 						<?php endif; ?>
+						<?php if ( \MurderManager\HelloAsso\Contributions::doit_payer( $c ) ) : ?>
+							<div><span class="mm-badge mm-badge-adherents">Contribution à payer</span></div>
+						<?php endif; ?>
 						<?php if ( $c->personnage_id && Partie::casting_publie( $pid ) ) : ?>
 							<div>Personnage : <strong><?php echo esc_html( get_the_title( (int) $c->personnage_id ) ); ?></strong></div>
 						<?php elseif ( 'recrutement' === $tab ) : ?>

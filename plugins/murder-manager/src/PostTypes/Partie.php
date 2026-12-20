@@ -245,6 +245,8 @@ final class Partie {
 		}
 		$wpdb->delete( $cands, array( 'partie_id' => $post_id ) );
 		$wpdb->delete( Schema::table( 'dates' ), array( 'partie_id' => $post_id ) );
+		// Les paiements reçus ou à rendre restent, comme trace comptable ; seuls les paiements jamais aboutis partent.
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . Schema::table( 'paiements' ) . " WHERE partie_id = %d AND statut IN ('en_cours', 'abandonne')", $post_id ) ); // phpcs:ignore WordPress.DB
 		$wpdb->delete( Schema::table( 'formulaires' ), array( 'objet_type' => 'partie', 'objet_id' => $post_id ) );
 		if ( class_exists( \MurderManager\Files\Documents::class ) ) {
 			\MurderManager\Files\Documents::delete_for_partie( $post_id );
