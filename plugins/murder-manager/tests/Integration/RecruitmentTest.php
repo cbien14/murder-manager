@@ -124,6 +124,37 @@ class RecruitmentTest extends TestCase {
 		$this->assertSame( $u, (int) Repository::get( $discord_cand )->user_id );
 	}
 
+	public function test_active_player_can_update_dispos_after_call_closes(): void {
+		[ $pid, $dates ] = $this->make_partie();
+		$retenu          = $this->make_joueur();
+		Service::add_player( $pid, $retenu, true );
+		$discord = $this->make_joueur();
+		update_user_meta( $discord, 'mm_discord_id', '777' );
+		$reaction = Repository::insert( array( 'partie_id' => $pid, 'discord_id' => '777', 'statut' => Repository::STATUT_RETENU, 'source' => 'discord' ) );
+		Partie::set_statut( $pid, Partie::STATUT_CASTING ); // Casting lancé sans date fixée.
+
+		$this->assertWPError( Service::apply( $pid, $this->make_joueur(), array( $dates[0] => 'oui' ) ), 'pas de nouvelle candidature' );
+		$id = Service::apply( $pid, $retenu, array( $dates[0] => 'oui', $dates[1] => 'peut_etre' ) );
+		$this->assertIsInt( $id );
+		$this->assertSame( Repository::STATUT_RETENU, Repository::get( $id )->statut, 'reste retenu' );
+		$this->assertSame( $reaction, Service::apply( $pid, $discord, array( $dates[1] => 'oui' ) ), 'réaction Discord sans compte relié' );
+		$this->assertSame( 'oui', Repository::dispos( $reaction )[ $dates[1] ] );
+
+		Partie::set_statut( $pid, Partie::STATUT_JOUEE );
+		$this->assertWPError( Service::apply( $pid, $retenu, array( $dates[0] => 'oui' ) ), 'partie finie' );
+	}
+
+	public function test_admin_can_play_a_partie_they_do_not_run(): void {
+		[ $pid, $dates ] = $this->make_partie();
+		$admin           = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$this->assertIsInt( Service::apply( $pid, $admin, array( $dates[0] => 'oui' ) ) );
+		wp_set_current_user( $admin );
+		$html = \MurderManager\Front\PartieView::render( $pid );
+		$this->assertStringContainsString( 'Mettre à jour ma candidature', $html );
+		$this->assertStringContainsString( 'gérer cette partie', $html );
+		$this->assertStringNotContainsString( 'Tu gères cette partie', $html );
+	}
+
 	public function test_has_played_scenario(): void {
 		[ $pid, $dates ] = $this->make_partie();
 		$u               = $this->make_joueur();

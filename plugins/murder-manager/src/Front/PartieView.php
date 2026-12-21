@@ -56,7 +56,9 @@ final class PartieView {
 				'candidature'  => $candidature,
 				'dispos'       => $candidature ? Repository::dispos( (int) $candidature->id ) : array(),
 				'can_apply'    => $can_apply,
-				'is_mj'        => Roles::can_manage_partie( $user_id, $partie_id ),
+				// MJ de la partie ; un admin qui n'en est pas MJ peut y jouer, avec un lien pour la gérer.
+				'is_mj'        => $user_id && in_array( $user_id, Partie::all_mj_ids( $partie_id ), true ),
+				'gere'         => Roles::can_manage_partie( $user_id, $partie_id ),
 				'user_id'      => $user_id,
 			)
 		);

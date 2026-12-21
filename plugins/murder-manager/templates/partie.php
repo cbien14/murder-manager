@@ -15,6 +15,7 @@
  * @var array         $dispos
  * @var true|WP_Error $can_apply
  * @var bool          $is_mj
+ * @var bool          $gere   l'utilisateur peut gérer la partie (MJ ou admin)
  * @var int           $user_id
  */
 
@@ -132,6 +133,9 @@ $dates_form   = $retenue ? array( $retenue ) : $dates;
 			</p>
 
 		<?php else : ?>
+			<?php if ( $gere ) : ?>
+				<p class="mm-muted">Tu peux aussi <a href="<?php echo esc_url( \MurderManager\Mj\Router::partie_url( $partie_id, 'candidatures' ) ); ?>">gérer cette partie</a> en tant qu'admin.</p>
+			<?php endif; ?>
 			<?php if ( $actif ) : ?>
 				<p class="mm-statut-cand">Ta candidature : <strong><?php echo esc_html( Repository::STATUTS[ $candidature->statut ] ); ?></strong></p>
 			<?php elseif ( $candidature && Repository::STATUT_DESISTE === $candidature->statut ) : ?>

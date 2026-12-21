@@ -116,7 +116,7 @@ $mjs         = array_map( array( Util::class, 'user_name' ), Partie::all_mj_ids(
 		$schema  = \MurderManager\Forms\Questionnaire::schema( $partie_id );
 		$reps    = FormSchema::responses( (int) $candidature->id );
 		$dispos  = Repository::dispos( (int) $candidature->id );
-		$ouverte = in_array( Partie::statut( $partie_id ), Service::STATUTS_CANDIDATURE, true ) && in_array( $candidature->statut, Repository::ACTIFS, true );
+		$ouverte = in_array( $candidature->statut, Repository::ACTIFS, true ) && true === Service::can_apply( $partie_id, $user_id );
 		?>
 		<section class="mm-section">
 			<h3>Ma candidature</h3>
@@ -137,8 +137,12 @@ $mjs         = array_map( array( Util::class, 'user_name' ), Partie::all_mj_ids(
 					<?php endforeach; ?>
 				</dl>
 			<?php endif; ?>
+			<?php $sans_dispos = ! $dispos && Partie::dates( $partie_id ); ?>
+			<?php if ( $ouverte && $sans_dispos ) : ?>
+				<p class="mm-notice">Tu n'as pas encore donné tes disponibilités.</p>
+			<?php endif; ?>
 			<?php if ( $ouverte ) : ?>
-				<p><a class="mm-button" href="<?php echo esc_url( get_permalink( $partie_id ) . '#mm-candidature' ); ?>">Modifier ma candidature</a></p>
+				<p><a class="mm-button" href="<?php echo esc_url( get_permalink( $partie_id ) . '#mm-candidature' ); ?>"><?php echo $sans_dispos ? 'Donner mes disponibilités' : 'Modifier ma candidature'; ?></a></p>
 			<?php endif; ?>
 		</section>
 	<?php endif; ?>

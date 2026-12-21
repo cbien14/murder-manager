@@ -40,6 +40,17 @@ final class Service {
 		if ( Partie::TYPE !== get_post_type( $partie_id ) || 'publish' !== get_post_status( $partie_id ) ) {
 			return new WP_Error( 'mm_partie', 'Partie introuvable.' );
 		}
+		if ( in_array( $user_id, Partie::all_mj_ids( $partie_id ), true ) ) {
+			return new WP_Error( 'mm_mj', 'Vous êtes MJ de cette partie.' );
+		}
+		// Un joueur déjà candidat ou retenu peut mettre à jour ses disponibilités jusqu'à la partie,
+		// même si les MJ ont avancé (casting…) sans fixer la date.
+		$discord   = (string) get_user_meta( $user_id, 'mm_discord_id', true );
+		$existante = Repository::find( $partie_id, $user_id ) ?: ( $discord ? Repository::find_by_discord( $partie_id, $discord ) : null );
+		if ( $existante && in_array( $existante->statut, Repository::ACTIFS, true )
+			&& ! in_array( Partie::statut( $partie_id ), array( Partie::STATUT_JOUEE, Partie::STATUT_ANNULEE ), true ) ) {
+			return true;
+		}
 		if ( ! in_array( Partie::statut( $partie_id ), self::STATUTS_CANDIDATURE, true ) ) {
 			return new WP_Error( 'mm_ferme', 'Les candidatures sont fermées pour cette partie.' );
 		}
@@ -49,9 +60,6 @@ final class Service {
 		}
 		if ( Partie::reservee_adherents( $partie_id ) && ! Membership::is_adherent( $user_id ) ) {
 			return new WP_Error( 'mm_adherent', 'Cette partie est réservée aux adhérent·es de l\'association.' );
-		}
-		if ( in_array( $user_id, Partie::all_mj_ids( $partie_id ), true ) ) {
-			return new WP_Error( 'mm_mj', 'Vous êtes MJ de cette partie.' );
 		}
 		return true;
 	}
