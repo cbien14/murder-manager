@@ -37,6 +37,8 @@ final class Plugin {
 		Admin\DiscordImportsPage::class,
 		HelloAsso\Adhesions::class,
 		HelloAsso\Contributions::class,
+		HelloAsso\Billetterie::class,
+		Admin\BilletterieAdmin::class,
 		Admin\HelloAssoAdmin::class,
 	);
 

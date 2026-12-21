@@ -407,13 +407,18 @@ final class SeedCommand {
 		return $p;
 	}
 
-	/** Contributions : 8 € sur la partie à date fixée (deux payées), 15 € après le casting sur la partie castée. */
+	/**
+	 * Billetteries : partie à date fixée à 10 / 8 / 5 € avec une fausse billetterie (deux billets pris),
+	 * partie castée à 15 / 12 / 8 € à payer après le casting, billetterie encore à créer.
+	 */
 	private function contributions( array $p ): void {
 		global $wpdb;
-		update_post_meta( $p['date_figee'], 'contribution', 800 );
-		update_post_meta( $p['date_figee'], 'contribution_moment', 'retenu' );
-		update_post_meta( $p['casting'], 'contribution', 1500 );
-		update_post_meta( $p['casting'], 'contribution_moment', 'casting' );
+		update_post_meta( $p['date_figee'], 'billet_prix', array( 'non_adherent' => 1000, 'adherent' => 800, 'mj_adherent' => 500 ) );
+		update_post_meta( $p['date_figee'], 'billet_moment', 'retenu' );
+		update_post_meta( $p['date_figee'], 'billet_slug', 'seed-billetterie-test' );
+		update_post_meta( $p['date_figee'], 'billet_url', 'https://www.helloasso-sandbox.com/associations/seed/evenements/seed-billetterie-test' );
+		update_post_meta( $p['casting'], 'billet_prix', array( 'non_adherent' => 1500, 'adherent' => 1200, 'mj_adherent' => 800 ) );
+		update_post_meta( $p['casting'], 'billet_moment', 'casting' );
 		$retenus = Repository::for_partie( $p['date_figee'], array( Repository::STATUT_RETENU ) );
 		foreach ( array_slice( $retenus, 0, 2 ) as $n => $c ) {
 			$wpdb->insert(
@@ -422,10 +427,13 @@ final class SeedCommand {
 					'partie_id'      => $p['date_figee'],
 					'candidature_id' => (int) $c->id,
 					'user_id'        => (int) $c->user_id,
-					'montant'        => 800,
+					'montant'        => $n ? 1000 : 500,
 					'statut'         => 'paye',
-					'moyen'          => $n ? 'liquide' : 'helloasso',
+					'moyen'          => $n ? 'liquide' : 'billetterie',
 					'order_id'       => $n ? null : 'TEST-' . (int) $c->id,
+					'item_id'        => $n ? null : 'TEST-' . (int) $c->id,
+					'tarif'          => $n ? null : 'MJ adhérent',
+					'tarif_attendu'  => $n ? '' : \MurderManager\HelloAsso\Billetterie::tarif_joueur( (int) $c->user_id ),
 					'note'           => 'Données de test',
 					'created_at'     => \MurderManager\Util::now(),
 					'paye_le'        => \MurderManager\Util::now(),

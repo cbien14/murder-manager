@@ -41,8 +41,11 @@ final class Settings {
 			'helloasso_saison_debut'   => '01/09',
 			'helloasso_grace_jours'    => 30,
 			'helloasso_page_adhesion'  => '',
-			// Adresse https publique du site, si elle diffère de l'adresse WordPress (ex. tunnel en local).
-			'helloasso_url_publique'   => '',
+			// Prix par défaut des billetteries (euros saisis), proposés pour chaque nouvelle partie.
+			'billet_prix_non_adherent' => '',
+			'billet_prix_adherent'     => '',
+			'billet_prix_mj_adherent'  => '',
+			'billet_apres_casting'     => 0,
 		);
 	}
 

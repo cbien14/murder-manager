@@ -191,10 +191,10 @@ final class Actions {
 		return $c && (int) $c->partie_id === $partie_id ? $c : null;
 	}
 
-	private static function paiement_liquide( int $id ): array {
+	private static function paiement_liquide( int $id, int $user_id ): array {
 		$c = self::cand_de( $id );
-		$r = $c ? Contributions::marquer_liquide( (int) $c->id ) : new WP_Error( 'mm_cand', 'Candidature introuvable.' );
-		return array( $r, 'Contribution notée comme payée.', Router::partie_url( $id, 'candidatures' ) );
+		$r = $c ? Contributions::marquer_liquide( (int) $c->id, $user_id ) : new WP_Error( 'mm_cand', 'Candidature introuvable.' );
+		return array( $r, 'Paiement noté.', Router::partie_url( $id, 'candidatures' ) );
 	}
 
 	private static function paiement_relance( int $id ): array {

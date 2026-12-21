@@ -9,6 +9,7 @@
 
 use MurderManager\Admin\PartieMetabox;
 use MurderManager\Front\Templates;
+use MurderManager\HelloAsso\Billetterie;
 use MurderManager\HelloAsso\Contributions;
 use MurderManager\Mj\Router;
 use MurderManager\Organisation\Parties;
@@ -130,23 +131,24 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 		<p class="mm-case"><label><input type="checkbox" name="mm_data[reservee_adherents]" value="1" <?php checked( (bool) Router::old( 'reservee_adherents', $partie_id && Partie::reservee_adherents( $partie_id ) ) ); ?>> Réservée aux adhérent·es</label></p>
 	</fieldset>
 
-	<fieldset class="mm-fieldset">
-		<legend>Contribution</legend>
-		<?php $prix = $partie_id ? Contributions::montant( $partie_id ) : 0; ?>
-		<p>
-			<label for="mm_contribution">Montant demandé à chaque joueur (€)</label>
-			<input type="text" inputmode="decimal" id="mm_contribution" name="mm_data[contribution]" placeholder="Gratuit" value="<?php echo esc_attr( Router::old( 'contribution', $prix ? str_replace( '.', ',', (string) ( $prix / 100 ) ) : '' ) ); ?>">
-			<span class="mm-help">Vide = partie gratuite. Le joueur paie sur HelloAsso<?php echo \MurderManager\HelloAsso\Client::is_configured() ? '' : ' (pas encore configuré par les admins : tu pourras noter les paiements reçus en main propre)'; ?>.</span>
-		</p>
-		<p>
-			<label for="mm_contribution_moment">À payer</label>
-			<select id="mm_contribution_moment" name="mm_data[contribution_moment]">
-				<?php foreach ( Contributions::MOMENTS as $value => $label ) : ?>
-					<option value="<?php echo esc_attr( $value ); ?>" <?php selected( (string) Router::old( 'contribution_moment', $partie_id ? Contributions::moment( $partie_id ) : 'retenu' ), $value ); ?>><?php echo esc_html( $label ); ?></option>
-				<?php endforeach; ?>
-			</select>
-		</p>
-	</fieldset>
+	<?php if ( $partie_id ) : ?>
+		<fieldset class="mm-fieldset">
+			<legend>Billetterie</legend>
+			<?php $prix = Billetterie::prix( $partie_id ); ?>
+			<?php if ( null === $prix ) : ?>
+				<p class="mm-muted">Les admins fixent les prix de la partie (non adhérent, adhérent, MJ adhérent) et créent sa billetterie HelloAsso.</p>
+			<?php elseif ( ! max( $prix ) ) : ?>
+				<p>Partie gratuite.</p>
+			<?php else : ?>
+				<p>
+					<?php foreach ( Billetterie::TARIFS as $tarif => $label ) : ?>
+						<?php echo esc_html( $label . ' : ' . Contributions::euros( $prix[ $tarif ] ) ); ?><br>
+					<?php endforeach; ?>
+				</p>
+				<p class="mm-muted"><?php echo esc_html( Billetterie::ETATS[ Billetterie::etat( $partie_id ) ] . ' — à payer ' . mb_strtolower( Billetterie::MOMENTS[ Billetterie::moment( $partie_id ) ] ) ); ?>. Prix fixés par les admins.</p>
+			<?php endif; ?>
+		</fieldset>
+	<?php endif; ?>
 
 	<fieldset class="mm-fieldset">
 		<legend>Ce que voient les joueurs</legend>

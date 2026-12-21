@@ -129,7 +129,17 @@ final class SettingsPage {
 					self::field( 'helloasso_saison_debut', 'Début de saison', 'Jour/mois où les adhésions repartent (ex. 01/09). Une adhésion vaut jusqu\'à la veille de la saison suivante.' );
 					self::field( 'helloasso_grace_jours', 'Délai de grâce (jours)', 'Après la fin de saison, le statut adhérent est gardé ce nombre de jours avant d\'être retiré.' );
 					self::field( 'helloasso_page_adhesion', 'Page d\'adhésion', 'Adresse de la page HelloAsso où adhérer, proposée dans Mon espace aux non-adhérents.' );
-					self::field( 'helloasso_url_publique', 'Adresse publique du site', 'Facultatif. HelloAsso ne renvoie les joueurs que vers une adresse https publique. À remplir seulement si le site n\'en a pas (ex. en local : l\'adresse https d\'un tunnel vers http://localhost:8090). Vide = adresse du site.' );
+					?>
+				</table>
+
+				<h2>Billetteries des parties</h2>
+				<p>Chaque partie payante a sa billetterie HelloAsso, avec trois tarifs fixés par les admins dans Murders › Billetteries. Ces prix par défaut y sont proposés.</p>
+				<table class="form-table">
+					<?php
+					self::field( 'billet_prix_non_adherent', 'Prix non adhérent (€)' );
+					self::field( 'billet_prix_adherent', 'Prix adhérent (€)' );
+					self::field( 'billet_prix_mj_adherent', 'Prix MJ adhérent (€)', 'Adhérent ayant mené au moins une partie jouée depuis le début de la saison.' );
+					self::field( 'billet_apres_casting', 'Moment du paiement', 'Par défaut, faire payer après la publication du casting (sinon dès que le joueur est retenu)', 'checkbox' );
 					?>
 				</table>
 
@@ -164,7 +174,7 @@ final class SettingsPage {
 
 			<h2>Outils HelloAsso</h2>
 			<p>
-				<?php foreach ( array( 'test' => 'Tester la connexion', 'adhesions' => 'Lire les adhésions maintenant', 'paiements' => 'Vérifier les paiements en attente' ) as $outil => $label ) : ?>
+				<?php foreach ( array( 'test' => 'Tester la connexion', 'adhesions' => 'Lire les adhésions maintenant', 'billets' => 'Relire les billetteries' ) as $outil => $label ) : ?>
 					<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=mm_helloasso&outil=' . $outil ), 'mm_helloasso_' . $outil ) ); ?>"><?php echo esc_html( $label ); ?></a>
 				<?php endforeach; ?>
 			</p>
@@ -210,8 +220,8 @@ final class SettingsPage {
 				continue;
 			}
 			$value = trim( sanitize_text_field( (string) $input[ $key ] ) );
-			if ( 'helloasso_url_publique' === $key ) {
-				$value = untrailingslashit( esc_url_raw( $value, array( 'https' ) ) );
+			if ( str_starts_with( $key, 'billet_prix_' ) && null === \MurderManager\HelloAsso\Contributions::parse_euros( $value ) ) {
+				continue; // Prix illisible : on garde l'ancien.
 			}
 			if ( in_array( $key, self::SECRETS, true ) && '' === $value ) {
 				continue; // Secret laissé vide : on garde l'ancien.
@@ -222,7 +232,7 @@ final class SettingsPage {
 		Importer::schedule();
 		\MurderManager\HelloAsso\Client::forget_token();
 		\MurderManager\HelloAsso\Adhesions::schedule();
-		\MurderManager\HelloAsso\Contributions::schedule();
+		\MurderManager\HelloAsso\Billetterie::schedule();
 		wp_safe_redirect( self::url( array( 'mm_ok' => 'Réglages enregistrés.' ) ) );
 		exit;
 	}

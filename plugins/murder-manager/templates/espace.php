@@ -82,7 +82,7 @@ $onglets = array(
 							<div><span class="mm-badge mm-badge-adherents">Questionnaire de casting à remplir</span></div>
 						<?php endif; ?>
 						<?php if ( \MurderManager\HelloAsso\Contributions::doit_payer( $c ) ) : ?>
-							<div><span class="mm-badge mm-badge-adherents">Contribution à payer</span></div>
+							<div><span class="mm-badge mm-badge-adherents">Billet à prendre</span></div>
 						<?php endif; ?>
 						<?php if ( $c->personnage_id && Partie::casting_publie( $pid ) ) : ?>
 							<div>Personnage : <strong><?php echo esc_html( get_the_title( (int) $c->personnage_id ) ); ?></strong></div>

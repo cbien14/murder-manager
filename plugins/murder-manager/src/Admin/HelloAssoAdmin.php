@@ -2,6 +2,7 @@
 namespace MurderManager\Admin;
 
 use MurderManager\HelloAsso\Adhesions;
+use MurderManager\HelloAsso\Billetterie;
 use MurderManager\HelloAsso\Client;
 use MurderManager\HelloAsso\Contributions;
 use MurderManager\Recruitment\Repository;
@@ -34,15 +35,12 @@ final class HelloAssoAdmin {
 		if ( 'test' === $outil ) {
 			$r   = Client::is_configured() ? Client::test() : new \WP_Error( 'mm', 'Renseigne l\'identifiant, le secret et l\'organisation.' );
 			$arg = is_wp_error( $r ) ? array( 'mm_err' => $r->get_error_message() ) : array( 'mm_ok' => 'Connecté à HelloAsso : ' . $r . ( Client::sandbox() ? ' (mode test).' : ' (mode réel).' ) );
-			if ( ! is_wp_error( $r ) && '' !== Client::probleme_retour() ) {
-				$arg = array( 'mm_err' => 'Connecté à HelloAsso : ' . $r . '. Mais les paiements ne marcheront pas : ' . Client::probleme_retour() );
-			}
 		} elseif ( 'adhesions' === $outil ) {
 			$r   = Adhesions::sync();
 			$msg = sprintf( '%d adhésion(s) lue(s), %d compte(s) adhérent(s) grâce à HelloAsso.', $r['lues'], $r['reliees'] );
 			$arg = $r['erreurs'] ? array( 'mm_err' => $msg . ' Erreurs : ' . implode( ' | ', $r['erreurs'] ) ) : array( 'mm_ok' => $msg );
 		} else {
-			$arg = array( 'mm_ok' => sprintf( '%d paiement(s) confirmé(s). %d encore en attente.', Contributions::verifier_en_attente(), Contributions::nb_en_cours() ) );
+			$arg = array( 'mm_ok' => sprintf( '%d billetterie(s) relue(s).', Billetterie::relire_toutes() ) );
 		}
 		wp_safe_redirect( SettingsPage::url( $arg ) );
 		exit;
@@ -63,7 +61,7 @@ final class HelloAssoAdmin {
 		}
 		$rembourser = Contributions::a_rembourser();
 		if ( $rembourser ) {
-			echo '<h2>Contributions à rembourser</h2><p>Remboursez dans HelloAsso (Paiements › la commande › Rembourser), puis notez-le ici. Les paiements en main propre sont rendus par les MJ.</p>';
+			echo '<h2>Billets à rembourser</h2><p>Remboursez dans HelloAsso (Paiements › la commande › Rembourser), puis notez-le ici. Un billet remboursé dans HelloAsso est aussi noté tout seul à la relecture de la billetterie.</p>';
 			echo '<table class="widefat striped"><thead><tr><th>Joueur·se</th><th>Partie</th><th>Montant</th><th>Raison</th><th></th></tr></thead><tbody>';
 			foreach ( $rembourser as $p ) {
 				$c = Repository::get( (int) $p->candidature_id );
@@ -72,16 +70,49 @@ final class HelloAssoAdmin {
 					esc_html( $c ? Repository::display_name( $c ) : Util::user_name( (int) $p->user_id ) ),
 					esc_url( Contributions::url_partie( (int) $p->partie_id ) ),
 					esc_html( get_the_title( (int) $p->partie_id ) ?: 'Partie supprimée' ),
-					esc_html( Contributions::euros( (int) $p->montant ) . ( Contributions::MOYEN_LIQUIDE === $p->moyen ? ' (main propre)' : ' — commande ' . $p->order_id ) ),
+					esc_html( Contributions::euros( (int) $p->montant ) . ( Contributions::MOYEN_LIQUIDE === $p->moyen ? ' (hors billetterie)' : ' — commande ' . $p->order_id ) ),
 					esc_html( (string) $p->note ),
 					esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=mm_helloasso_rembourse&paiement=' . (int) $p->id ), 'mm_helloasso_rembourse_' . (int) $p->id ) )
 				);
 			}
 			echo '</tbody></table>';
 		}
-		$en_cours = Contributions::nb_en_cours();
-		if ( $en_cours ) {
-			printf( '<p>%d paiement(s) HelloAsso en attente de confirmation (vérifiés toutes les heures). <a href="%s">Vérifier maintenant</a></p>', (int) $en_cours, esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=mm_helloasso&outil=paiements' ), 'mm_helloasso_paiements' ) ) );
+		$preparer = Billetterie::a_preparer();
+		if ( $preparer ) {
+			printf( '<p><strong>%d partie(s)</strong> attendent leur billetterie (prix à définir ou billetterie à créer). <a href="%s">Voir les billetteries</a></p>', count( $preparer ), esc_url( BilletterieAdmin::url() ) );
+		}
+		$verifier = Billetterie::tarifs_a_verifier();
+		if ( $verifier ) {
+			echo '<h2>Tarifs à vérifier</h2><p>Ces joueurs ont pris un billet moins cher que leur tarif. Demandez-leur le complément, ou acceptez le tarif.</p>';
+			echo '<table class="widefat striped"><thead><tr><th>Joueur·se</th><th>Partie</th><th>Billet pris</th><th>Tarif attendu</th><th></th></tr></thead><tbody>';
+			foreach ( $verifier as $p ) {
+				$prix = Billetterie::prix( (int) $p->partie_id );
+				printf(
+					'<tr><td>%s</td><td><a href="%s">%s</a></td><td>%s</td><td>%s</td><td><a class="button" href="%s">Accepter ce tarif</a></td></tr>',
+					esc_html( Util::user_name( (int) $p->user_id ) ),
+					esc_url( BilletterieAdmin::url( (int) $p->partie_id ) ),
+					esc_html( get_the_title( (int) $p->partie_id ) ),
+					esc_html( trim( $p->tarif . ' — ' . Contributions::euros( (int) $p->montant ), ' —' ) ),
+					esc_html( Billetterie::TARIFS[ $p->tarif_attendu ] . ' — ' . Contributions::euros( (int) $prix[ $p->tarif_attendu ] ) ),
+					esc_url( Billetterie::lien( 'accepter', (int) $p->id ) )
+				);
+			}
+			echo '</tbody></table>';
+		}
+		$orphelins = Billetterie::orphelins();
+		if ( $orphelins ) {
+			echo '<h2>Billets sans joueur</h2><p>Billets vendus que le site n\'a pas pu relier à un joueur de la partie (adresse e-mail différente de celle du compte, ou personne sans candidature). Corrigez l\'e-mail du compte ou la candidature puis relisez la billetterie, ou retirez le billet de la liste.</p><ul>';
+			foreach ( $orphelins as $p ) {
+				printf(
+					'<li><a href="%s">%s</a> : %s, %s <a href="%s">Retirer de la liste</a></li>',
+					esc_url( BilletterieAdmin::url( (int) $p->partie_id ) ),
+					esc_html( get_the_title( (int) $p->partie_id ) ?: 'Partie supprimée' ),
+					esc_html( (string) $p->note ),
+					esc_html( trim( $p->tarif . ' ' . Contributions::euros( (int) $p->montant ) ) ),
+					esc_url( Billetterie::lien( 'ignorer', (int) $p->id ) )
+				);
+			}
+			echo '</ul>';
 		}
 		$seuls = Adhesions::non_reliees();
 		if ( $seuls ) {

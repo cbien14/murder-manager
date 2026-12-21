@@ -57,7 +57,7 @@ Les simples membres sont redirigés de l'admin WordPress vers « Mon espace » (
 
 ## HelloAsso
 
-Le site lit HelloAsso pour savoir qui est adhérent, et peut faire payer une contribution aux joueurs d'une partie.
+Le site lit HelloAsso pour savoir qui est adhérent, et gère la billetterie HelloAsso de chaque partie.
 En dev, gardez le **mode test** : il utilise la sandbox HelloAsso (https://www.helloasso-sandbox.com), sans vrai paiement.
 
 1. Créer un compte d'association sur la sandbox HelloAsso, puis une campagne d'adhésion de test.
@@ -66,8 +66,9 @@ En dev, gardez le **mode test** : il utilise la sandbox HelloAsso (https://www.h
 4. *Tester la connexion*, puis *Lire les adhésions maintenant*.
 
 - **Adhérents** : rapprochement par e-mail (champ « e-mail » du formulaire, sinon celui du payeur), toutes les heures. Le rôle adhérent donné par HelloAsso est retiré après la fin de saison et le délai de grâce ; un adhérent déclaré à la main n'est jamais retiré. Le plugin `helloadherents` peut continuer à créer les comptes.
-- **Contributions** : le MJ fixe un montant dans l'onglet Organisation. Le joueur retenu paie sur HelloAsso depuis Mon espace ; le site ne considère le paiement fait qu'après l'avoir relu chez HelloAsso. Le MJ peut noter un paiement en main propre. Désistement ou annulation : la contribution passe « à rembourser » au tableau de bord ; le remboursement se fait dans HelloAsso.
-- **Notifications** : déclarer dans HelloAsso l'adresse affichée dans les réglages (`/wp-json/mm/v1/helloasso`). Elle doit être joignable depuis internet : en local, les paiements sont quand même confirmés au retour du joueur, puis toutes les heures.
+- **Billetteries** : les admins fixent trois prix par partie dans *Murders › Billetteries* (non adhérent, adhérent, MJ adhérent = adhérent ayant mené une partie jouée cette saison), puis cliquent « Créer la billetterie HelloAsso ». La création passe par l'API (`forms/Event/action/quick-create`) et demande que HelloAsso ait accordé le privilège **FormAdministration** à la clé ; sinon, créer l'événement dans HelloAsso et coller son adresse publique. L'API ne modifie pas les tarifs : toute retouche se fait aussi dans HelloAsso. Les MJ voient les prix sans pouvoir les changer.
+- **Billets** : le joueur retenu voit son tarif et le lien vers la billetterie dans Mon espace. Le site relit les billets vendus (toutes les heures, sur notification, ou bouton « Relire les billets ») et les relie aux joueurs par e-mail. Au tableau de bord : billets moins chers que le tarif du joueur (« tarifs à vérifier »), billets sans joueur, billets à rembourser (désistement, annulation, doublon). Un admin peut noter un paiement hors billetterie.
+- **Notifications** : déclarer dans HelloAsso l'adresse affichée dans les réglages (`/wp-json/mm/v1/helloasso`). Elle doit être joignable depuis internet : en local, les billets sont relus toutes les heures ou à la demande.
 
 ## Discord
 

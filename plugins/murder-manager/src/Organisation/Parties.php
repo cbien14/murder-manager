@@ -10,7 +10,6 @@ use MurderManager\Recruitment\Service;
 use MurderManager\Roles;
 use MurderManager\Settings;
 use MurderManager\Util;
-use MurderManager\HelloAsso\Contributions;
 use WP_Error;
 
 defined( 'ABSPATH' ) || exit;
@@ -34,9 +33,6 @@ final class Parties {
 			return new WP_Error( 'mm_droit', $partie_id ? 'Tu n\'es pas MJ de cette partie.' : 'Tu ne peux pas proposer de partie.' );
 		}
 
-		if ( array_key_exists( 'contribution', $data ) && null === Contributions::parse_euros( (string) $data['contribution'] ) ) {
-			return new WP_Error( 'mm_contribution', 'Montant de la contribution illisible : écris par exemple 8 ou 8,50.' );
-		}
 		$scenario_id = absint( $data['scenario_id'] ?? 0 );
 		$nouveau     = sanitize_text_field( $data['nouveau_scenario'] ?? '' );
 		$actuel      = $partie_id ? Partie::scenario_id( $partie_id ) : 0;
@@ -93,10 +89,6 @@ final class Parties {
 		update_post_meta( $partie_id, 'distribution_visible', empty( $data['distribution_visible'] ) ? 0 : 1 );
 		update_post_meta( $partie_id, 'reservee_adherents', empty( $data['reservee_adherents'] ) ? 0 : 1 );
 		update_post_meta( $partie_id, 'date_limite_candidature', Util::input_to_mysql( sanitize_text_field( $data['date_limite_candidature'] ?? '' ) ) ?? '' );
-		// L'écran d'admin n'a pas ces champs : ne pas effacer la contribution en l'enregistrant.
-		if ( array_key_exists( 'contribution', $data ) ) {
-			Contributions::save_reglages( $partie_id, $data );
-		}
 		if ( ! get_post_meta( $partie_id, 'source', true ) ) {
 			update_post_meta( $partie_id, 'source', 'site' );
 		}

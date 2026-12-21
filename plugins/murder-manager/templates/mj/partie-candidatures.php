@@ -11,6 +11,7 @@
  */
 
 use MurderManager\Front\Templates;
+use MurderManager\HelloAsso\Billetterie;
 use MurderManager\HelloAsso\Contributions;
 use MurderManager\Mj\Router;
 use MurderManager\PostTypes\Partie;
@@ -21,7 +22,8 @@ use MurderManager\Util;
 defined( 'ABSPATH' ) || exit;
 
 $retenue = (int) get_post_meta( $partie_id, 'date_retenue_id', true );
-$prix    = Contributions::montant( $partie_id );
+$prix    = in_array( Billetterie::etat( $partie_id ), array( 'prete', 'ouverte' ), true );
+$admin   = \MurderManager\Roles::is_admin( get_current_user_id() );
 $finie   = in_array( Partie::statut( $partie_id ), array( Partie::STATUT_JOUEE, Partie::STATUT_ANNULEE ), true );
 echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 ?>
@@ -53,7 +55,7 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 	<h3>Joueurs</h3>
 	<?php if ( $prix ) : ?>
 		<?php $retenus = array_filter( $cands, static fn( $c ) => Repository::STATUT_RETENU === $c->statut ); ?>
-		<p>Contribution de <?php echo esc_html( Contributions::euros( $prix ) ); ?> : <?php echo count( array_filter( $retenus, static fn( $c ) => Contributions::est_paye( (int) $c->id ) ) ); ?> / <?php echo count( $retenus ); ?> joueur(s) retenu(s) ont payé.</p>
+		<p>Billetterie : <?php echo count( array_filter( $retenus, static fn( $c ) => Contributions::est_paye( (int) $c->id ) ) ); ?> / <?php echo count( $retenus ); ?> joueur(s) retenu(s) ont payé.</p>
 	<?php endif; ?>
 	<?php if ( ! $cands ) : ?>
 		<p class="mm-muted">Aucune candidature pour l'instant.</p>
@@ -64,7 +66,7 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 				<tr>
 					<th>Joueur·se</th><th>Statut</th>
 					<?php foreach ( $dates as $d ) : ?><th><?php echo esc_html( Util::format_datetime( $d->debut, 'D j M' ) ); ?></th><?php endforeach; ?>
-					<th>Infos</th><?php if ( $prix ) : ?><th>Contribution</th><?php endif; ?><th>Actions</th>
+					<th>Infos</th><?php if ( $prix ) : ?><th>Billet</th><?php endif; ?><th>Actions</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -80,18 +82,18 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 					<td data-label="Infos"><?php echo wp_kses_post( implode( '<br>', Service::infos( $c ) ) ?: '—' ); ?></td>
 					<?php if ( $prix ) : ?>
 						<?php $paie = Contributions::pour( (int) $c->id ); ?>
-						<td data-label="Contribution">
+						<td data-label="Billet">
 							<?php if ( Repository::STATUT_RETENU === $c->statut || $paie ) : ?>
 								<?php echo esc_html( Contributions::libelle( $paie ) ); ?>
 								<?php if ( Contributions::doit_payer( $c ) ) : ?>
 									<div class="mm-actions">
-										<?php Router::bouton( 'paiement_liquide', $partie_id, 'Payé en main propre', array( 'cand' => $c->id ), 'mm-button-small mm-button-light', 'Noter que ce joueur a payé sa contribution en main propre ?' ); ?>
+										<?php if ( $admin ) : ?><?php Router::bouton( 'paiement_liquide', $partie_id, 'Payé hors billetterie', array( 'cand' => $c->id ), 'mm-button-small mm-button-light', 'Noter que ce joueur a payé autrement que par la billetterie ?' ); ?><?php endif; ?>
 										<?php if ( $c->user_id ) : ?><?php Router::bouton( 'paiement_relance', $partie_id, 'Relancer', array( 'cand' => $c->id ), 'mm-button-small mm-button-light' ); ?><?php endif; ?>
 									</div>
-								<?php elseif ( $paie && Contributions::A_REMBOURSER === $paie->statut && Contributions::MOYEN_LIQUIDE === $paie->moyen ) : ?>
+								<?php elseif ( $admin && $paie && Contributions::A_REMBOURSER === $paie->statut ) : ?>
 									<?php Router::bouton( 'paiement_rembourse', $partie_id, 'Remboursé', array( 'paiement' => $paie->id ), 'mm-button-small mm-button-light' ); ?>
 								<?php elseif ( $paie && Contributions::A_REMBOURSER === $paie->statut ) : ?>
-									<div class="mm-muted">Un admin le rembourse sur HelloAsso.</div>
+									<div class="mm-muted">Un admin le rembourse.</div>
 								<?php endif; ?>
 							<?php else : ?>—<?php endif; ?>
 						</td>
