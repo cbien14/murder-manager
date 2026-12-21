@@ -65,11 +65,11 @@ $mjs         = array_map( array( Util::class, 'user_name' ), Partie::all_mj_ids(
 
 	<?php echo \MurderManager\Front\Templates::render( 'contribution', array( 'candidature' => $candidature ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 
-	<?php if ( $retenu && true === \MurderManager\Forms\Questionnaire::can_fill( $partie_id, $user_id ) ) : ?>
+	<?php if ( $candidature && true === \MurderManager\Forms\Questionnaire::can_fill( $partie_id, $user_id ) ) : ?>
 		<section class="mm-section" id="mm-questionnaire">
 			<h3>Questionnaire de casting</h3>
 			<?php if ( ! \MurderManager\Forms\Questionnaire::is_filled( (int) $candidature->id ) ) : ?>
-				<p class="mm-notice">Tu es retenu·e ! Aide les MJ à te trouver le bon personnage en remplissant ce questionnaire.</p>
+				<p class="mm-notice"><?php echo $retenu ? 'Tu es retenu·e ! Aide les MJ à te trouver le bon personnage en remplissant ce questionnaire.' : 'Les MJ choisissent les joueureuses aussi d\'après ce questionnaire : remplis-le pour que ta candidature soit complète.'; ?></p>
 			<?php else : ?>
 				<p class="mm-muted">Tes réponses sont enregistrées. Tu peux les modifier jusqu'à la publication du casting.</p>
 			<?php endif; ?>
@@ -115,7 +115,7 @@ $mjs         = array_map( array( Util::class, 'user_name' ), Partie::all_mj_ids(
 
 	<?php if ( $candidature ) : ?>
 		<?php
-		$schema  = \MurderManager\Forms\Questionnaire::schema( $partie_id );
+		$schema  = \MurderManager\Forms\Questionnaire::schema( $partie_id, $candidature );
 		$reps    = FormSchema::responses( (int) $candidature->id );
 		$dispos  = Repository::dispos( (int) $candidature->id );
 		$ouverte = in_array( $candidature->statut, Repository::ACTIFS, true ) && true === Service::can_apply( $partie_id, $user_id );

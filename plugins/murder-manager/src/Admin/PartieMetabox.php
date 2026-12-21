@@ -104,6 +104,16 @@ final class PartieMetabox {
 				<td><label><input type="checkbox" name="mm_data[reservee_adherents]" value="1" <?php checked( Partie::reservee_adherents( $post->ID ) ); ?>> Réservée aux adhérent·es</label></td>
 			</tr>
 			<tr>
+				<th><label for="mm_questionnaire_moment">Questionnaire de casting</label></th>
+				<td>
+					<select id="mm_questionnaire_moment" name="mm_data[questionnaire_moment]">
+						<?php foreach ( Partie::QUESTIONNAIRE_MOMENTS as $value => $label ) : ?>
+							<option value="<?php echo esc_attr( $value ); ?>" <?php selected( Partie::questionnaire_moment( $post->ID ), $value ); ?>><?php echo esc_html( $label ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</td>
+			</tr>
+			<tr>
 				<th><label for="mm_persos_visibilite">Personnages</label></th>
 				<td>
 					<select id="mm_persos_visibilite" name="mm_data[persos_visibilite]">

@@ -182,7 +182,13 @@ $dates_form   = $retenue ? array( $retenue ) : $dates;
 					 */
 					do_action( 'mm_candidature_form_fields', $partie_id, $actif ? $candidature : null );
 					?>
-					<p class="mm-muted">Si les MJ te retiennent, tu rempliras ensuite un questionnaire de casting pour les aider à te trouver un rôle.</p>
+					<?php $questions = \MurderManager\Forms\Questionnaire::schema_candidature( $partie_id, $actif ? $candidature : null ); ?>
+					<?php if ( $questions ) : ?>
+						<?php \MurderManager\Forms\Renderer::fieldset( $partie_id, $questions, $actif ? \MurderManager\Forms\FormSchema::responses( (int) $candidature->id ) : array() ); ?>
+						<p class="mm-muted">Les MJ choisissent les joueureuses aussi d'après ce questionnaire.</p>
+					<?php elseif ( ! Partie::questionnaire_a_la_candidature( $partie_id ) ) : ?>
+						<p class="mm-muted">Si les MJ te retiennent, tu rempliras ensuite un questionnaire de casting pour les aider à te trouver un rôle.</p>
+					<?php endif; ?>
 
 					<p>
 						<label for="mm-commentaire">Un mot pour les MJ (contraintes, envies…)</label>

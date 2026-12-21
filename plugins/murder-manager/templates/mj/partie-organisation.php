@@ -162,6 +162,16 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 	<fieldset class="mm-fieldset">
 		<legend>Ce que voient les joueureuses</legend>
 		<p>
+			<label for="mm_questionnaire_moment">Questionnaire de casting</label>
+			<select id="mm_questionnaire_moment" name="mm_data[questionnaire_moment]">
+				<?php $moment = (string) Router::old( 'questionnaire_moment', $partie_id ? Partie::questionnaire_moment( $partie_id ) : Partie::QUESTIONNAIRE_RETENU ); ?>
+				<?php foreach ( Partie::QUESTIONNAIRE_MOMENTS as $value => $label ) : ?>
+					<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $moment, $value ); ?>><?php echo esc_html( $label ); ?></option>
+				<?php endforeach; ?>
+			</select>
+			<span class="mm-help">Dès la candidature : ses questions obligatoires le sont pour candidater, et tu vois les réponses dans l'onglet Candidatures.</span>
+		</p>
+		<p>
 			<label for="mm_persos_visibilite">Liste des personnages, avant le casting</label>
 			<select id="mm_persos_visibilite" name="mm_data[persos_visibilite]">
 				<?php foreach ( Partie::PERSOS_VISIBILITES as $value => $label ) : ?>

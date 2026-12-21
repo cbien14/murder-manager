@@ -40,6 +40,14 @@ final class Partie {
 		self::PERSOS_PUBLICS => 'Publics : affichés sur la page de l\'appel',
 	);
 
+	/** Quand le questionnaire de casting est rempli. Choix des MJ, après la sélection par défaut. */
+	public const QUESTIONNAIRE_RETENU      = 'retenu';
+	public const QUESTIONNAIRE_CANDIDATURE = 'candidature';
+	public const QUESTIONNAIRE_MOMENTS     = array(
+		self::QUESTIONNAIRE_RETENU      => 'Après la sélection : seul·es les joueureuses retenu·es le remplissent',
+		self::QUESTIONNAIRE_CANDIDATURE => 'Dès la candidature : il fait partie du formulaire, les MJ sélectionnent avec les réponses',
+	);
+
 	public const META = array(
 		'scenario_id'             => 'integer',
 		'mj_ids'                  => 'array',
@@ -52,6 +60,7 @@ final class Partie {
 		'date_retenue_id'         => 'integer',
 		'casting_publie'          => 'boolean',
 		'persos_visibilite'       => 'string',
+		'questionnaire_moment'    => 'string',
 		'distribution_visible'    => 'boolean',
 		'discord_message_id'      => 'string',
 		'discord_channel_id'      => 'string',
@@ -150,6 +159,16 @@ final class Partie {
 	}
 
 	/** Après publication du casting, les joueurs voient-ils qui joue quel personnage ? */
+	public static function questionnaire_moment( int $id ): string {
+		$m = (string) get_post_meta( $id, 'questionnaire_moment', true );
+		return isset( self::QUESTIONNAIRE_MOMENTS[ $m ] ) ? $m : self::QUESTIONNAIRE_RETENU;
+	}
+
+	/** Le questionnaire fait-il partie de la candidature ? */
+	public static function questionnaire_a_la_candidature( int $id ): bool {
+		return self::QUESTIONNAIRE_CANDIDATURE === self::questionnaire_moment( $id );
+	}
+
 	public static function distribution_visible( int $id ): bool {
 		return (bool) get_post_meta( $id, 'distribution_visible', true );
 	}

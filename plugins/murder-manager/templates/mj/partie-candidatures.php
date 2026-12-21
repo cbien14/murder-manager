@@ -8,8 +8,12 @@
  * @var object[] $dates
  * @var array    $totals
  * @var int|null $best
+ * @var array    $schema questionnaire, si les MJ le demandent dès la candidature
  */
 
+use MurderManager\Forms\FormSchema;
+use MurderManager\Forms\Questionnaire;
+use MurderManager\Forms\Validator;
 use MurderManager\Front\Templates;
 use MurderManager\HelloAsso\Billetterie;
 use MurderManager\HelloAsso\Contributions;
@@ -79,7 +83,26 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 						<?php $r = $dispos[ (int) $d->id ] ?? ''; ?>
 						<td data-label="<?php echo esc_attr( Util::format_datetime( $d->debut, 'D j M' ) ); ?>" class="mm-dispo-<?php echo esc_attr( $r ?: 'vide' ); ?>"><?php echo esc_html( $r ? Repository::DISPOS[ $r ] : '?' ); ?></td>
 					<?php endforeach; ?>
-					<td data-label="Infos"><?php echo wp_kses_post( implode( '<br>', Service::infos( $c ) ) ?: '—' ); ?></td>
+					<td data-label="Infos">
+						<?php echo wp_kses_post( implode( '<br>', Service::infos( $c ) ) ?: ( $schema ? '' : '—' ) ); ?>
+						<?php if ( $schema ) : ?>
+							<?php $rep = FormSchema::responses( (int) $c->id ); ?>
+							<?php if ( ! $rep && ! Questionnaire::is_filled( (int) $c->id ) ) : ?>
+								<div class="mm-warn">Questionnaire non rempli</div>
+							<?php elseif ( $rep ) : ?>
+								<details class="mm-reponses">
+									<summary>Ses réponses</summary>
+									<dl class="mm-facts">
+										<?php foreach ( $schema as $f ) : ?>
+											<?php if ( isset( $rep[ $f['id'] ] ) ) : ?>
+												<dt><?php echo esc_html( $f['label'] ); ?></dt><dd><?php echo esc_html( Validator::format( $f, $rep[ $f['id'] ] ) ); ?></dd>
+											<?php endif; ?>
+										<?php endforeach; ?>
+									</dl>
+								</details>
+							<?php endif; ?>
+						<?php endif; ?>
+					</td>
 					<?php if ( $prix ) : ?>
 						<?php $paie = Contributions::pour( (int) $c->id ); ?>
 						<td data-label="PAF">

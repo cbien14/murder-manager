@@ -181,6 +181,7 @@ final class Router {
 				$vars['dates']  = Partie::dates( $partie_id );
 				$vars['totals'] = Repository::dispo_totals( $partie_id );
 				$vars['best']   = Repository::best_date( $partie_id );
+				$vars['schema'] = Partie::questionnaire_a_la_candidature( $partie_id ) ? FormSchema::for_partie( $partie_id ) : array();
 				break;
 			case 'questionnaire':
 				$vars['propre']  = FormSchema::get( FormSchema::OBJET_PARTIE, $partie_id );

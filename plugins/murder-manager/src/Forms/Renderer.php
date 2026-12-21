@@ -7,13 +7,13 @@ use MurderManager\PostTypes\Scenario;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Affichage du questionnaire de casting (joueurs retenus uniquement, voir Questionnaire).
+ * Affichage du questionnaire de casting (qui peut le remplir : voir Questionnaire).
  */
 final class Renderer {
 
 	/** Formulaire complet, soumis à admin-post.php?action=mm_questionnaire. */
 	public static function form( int $partie_id, object $candidature, string $redirect ): void {
-		$schema = Questionnaire::schema( $partie_id );
+		$schema = Questionnaire::schema( $partie_id, $candidature );
 		if ( ! $schema ) {
 			return;
 		}
@@ -23,6 +23,12 @@ final class Renderer {
 		echo '<input type="hidden" name="action" value="mm_questionnaire">';
 		echo '<input type="hidden" name="partie" value="' . (int) $partie_id . '">';
 		echo '<input type="hidden" name="redirect" value="' . esc_attr( $redirect ) . '">';
+		self::fieldset( $partie_id, $schema, $values );
+		printf( '<p><button type="submit" class="mm-button">%s</button></p></form>', $values ? 'Mettre à jour mes réponses' : 'Envoyer mes réponses' );
+	}
+
+	/** Questions du questionnaire, sans le formulaire autour (réutilisées dans le formulaire de candidature). */
+	public static function fieldset( int $partie_id, array $schema, array $values ): void {
 		echo '<fieldset class="mm-fieldset mm-casting-form"><legend>Questionnaire de casting</legend>';
 		printf(
 			'<p class="mm-help mm-muted">Tes réponses ne sont lues que par les MJ de la partie. Ne partage que ce que tu veux qu\'iels sachent (par exemple sur ta santé) : elles sont effacées %d mois après la partie.</p>',
@@ -32,7 +38,6 @@ final class Renderer {
 			self::field( $f, $values[ $f['id'] ] ?? null, $partie_id );
 		}
 		echo '</fieldset>';
-		printf( '<p><button type="submit" class="mm-button">%s</button></p></form>', $values ? 'Mettre à jour mes réponses' : 'Envoyer mes réponses' );
 	}
 
 	private static function field( array $f, $value, int $partie_id ): void {

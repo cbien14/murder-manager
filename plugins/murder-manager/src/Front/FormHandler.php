@@ -41,7 +41,7 @@ final class FormHandler {
 		$commentaire = sanitize_textarea_field( wp_unslash( $_POST['commentaire'] ?? '' ) );
 
 		$existing = Repository::find( $partie_id, $user_id );
-		$result   = Service::apply( $partie_id, $user_id, $dispos, $commentaire );
+		$result   = \MurderManager\Forms\Questionnaire::candidater( $partie_id, $user_id, $dispos, $commentaire, (array) wp_unslash( $_POST['mm_form'] ?? array() ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- validé par le schéma
 		if ( is_wp_error( $result ) ) {
 			Templates::flash( $result->get_error_message(), 'error' );
 		} else {

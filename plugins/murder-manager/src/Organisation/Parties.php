@@ -88,6 +88,10 @@ final class Parties {
 		update_post_meta( $partie_id, 'places_max', absint( $data['places_max'] ?? 0 ) ?: '' );
 		update_post_meta( $partie_id, 'persos_visibilite', isset( Partie::PERSOS_VISIBILITES[ $visibilite ] ) ? $visibilite : Partie::PERSOS_MASQUES );
 		update_post_meta( $partie_id, 'distribution_visible', empty( $data['distribution_visible'] ) ? 0 : 1 );
+		if ( array_key_exists( 'questionnaire_moment', $data ) ) {
+			$moment = sanitize_key( $data['questionnaire_moment'] );
+			update_post_meta( $partie_id, 'questionnaire_moment', isset( Partie::QUESTIONNAIRE_MOMENTS[ $moment ] ) ? $moment : Partie::QUESTIONNAIRE_RETENU );
+		}
 		update_post_meta( $partie_id, 'reservee_adherents', empty( $data['reservee_adherents'] ) ? 0 : 1 );
 		update_post_meta( $partie_id, 'date_limite_candidature', Util::input_to_mysql( sanitize_text_field( $data['date_limite_candidature'] ?? '' ) ) ?? '' );
 		if ( ! get_post_meta( $partie_id, 'source', true ) ) {

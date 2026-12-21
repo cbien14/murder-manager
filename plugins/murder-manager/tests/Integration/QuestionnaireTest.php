@@ -144,4 +144,53 @@ class QuestionnaireTest extends TestCase {
 	public function test_characters_not_in_rest_api(): void {
 		$this->assertSame( 404, rest_do_request( new \WP_REST_Request( 'GET', '/wp/v2/mm_personnage' ) )->get_status() );
 	}
+
+	/** Questionnaire dès la candidature : il fait partie du formulaire, et les MJ voient les réponses avant de sélectionner. */
+	public function test_questionnaire_des_la_candidature(): void {
+		[ $pid, $dates, $persos ] = $this->make_partie();
+		update_post_meta( $pid, 'questionnaire_moment', Partie::QUESTIONNAIRE_CANDIDATURE );
+		update_post_meta( $pid, 'persos_visibilite', Partie::PERSOS_RETENUS );
+		$u = $this->make_joueur();
+
+		// Vœux réservés aux retenu·es : pas demandés à la candidature.
+		$this->assertNotContains( 'voeux', array_column( Questionnaire::schema_candidature( $pid ), 'type' ) );
+
+		// Question obligatoire manquante : la candidature n'est pas enregistrée.
+		$this->assertWPError( Questionnaire::candidater( $pid, $u, array( $dates[0] => 'oui' ), '', array() ) );
+		$this->assertNull( Repository::find( $pid, $u ) );
+
+		$cid = Questionnaire::candidater( $pid, $u, array( $dates[0] => 'oui' ), '', array( 'experience' => 'Première fois', 'envies' => 'Un rôle discret' ) );
+		$this->assertIsInt( $cid );
+		$this->assertSame( 'Un rôle discret', FormSchema::responses( $cid )['envies'] );
+		$this->assertTrue( Questionnaire::is_filled( $cid ) );
+		$this->assertTrue( Questionnaire::can_fill( $pid, $u ), 'modifiable dans Mon espace' );
+
+		// Les MJ voient les réponses dans l'onglet Candidatures.
+		$mj = (int) get_post_field( 'post_author', $pid );
+		wp_set_current_user( $mj );
+		$vue = \MurderManager\Mj\Router::resolve( $pid . '/candidatures', $mj );
+		$this->assertIsArray( $vue );
+		$vue = \MurderManager\Front\Templates::render( 'mj/' . $vue[0], $vue[1] );
+		$this->assertStringContainsString( 'Un rôle discret', $vue );
+
+		// Retenu·e : les vœux sont maintenant demandés, le questionnaire est à compléter.
+		Service::set_status( $cid, Repository::STATUT_RETENU );
+		$this->assertFalse( Questionnaire::is_filled( $cid ) );
+		// Le formulaire de Mon espace est pré-rempli avec les réponses de la candidature.
+		$this->assertTrue( Questionnaire::save( $pid, $u, array( 'voeux' => array( 'choix' => array( $persos[0] ) ) ) + FormSchema::responses( $cid ) ) );
+		$this->assertTrue( Questionnaire::is_filled( $cid ) );
+		$this->assertSame( 'Un rôle discret', FormSchema::responses( $cid )['envies'], 'réponses de la candidature gardées' );
+	}
+
+	/** Par défaut, rien ne change : questionnaire après la sélection. */
+	public function test_questionnaire_apres_selection_par_defaut(): void {
+		[ $pid, $dates ] = $this->make_partie();
+		$u               = $this->make_joueur();
+		$this->assertSame( Partie::QUESTIONNAIRE_RETENU, Partie::questionnaire_moment( $pid ) );
+		$this->assertSame( array(), Questionnaire::schema_candidature( $pid ) );
+		$cid = Questionnaire::candidater( $pid, $u, array( $dates[0] => 'oui' ), '', array( 'experience' => 'Première fois' ) );
+		$this->assertIsInt( $cid );
+		$this->assertSame( array(), FormSchema::responses( $cid ), 'rien enregistré avant la sélection' );
+		$this->assertWPError( Questionnaire::can_fill( $pid, $u ) );
+	}
 }
