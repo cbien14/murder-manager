@@ -94,7 +94,7 @@ final class Personnage {
 			printf( '<option value="%s" %s>%s</option>', esc_attr( $value ), selected( $genre, $value, false ), esc_html( $label ) );
 		}
 		echo '</select></p>';
-		echo '<p class="description">Le texte principal est la <strong>présentation publique</strong>, visible par les candidats. La fiche secrète se téléverse dans les documents de la partie.</p>';
+		echo '<p class="description">Le texte principal est la <strong>présentation publique</strong>, visible par les candidat·es. La fiche secrète se téléverse dans les documents de la partie.</p>';
 	}
 
 	public static function save( int $post_id ): void {

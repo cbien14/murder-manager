@@ -201,7 +201,7 @@ final class OAuth {
 		if ( '' === $discord_id ) {
 			return new WP_Error( 'mm_oauth', 'Identité Discord invalide.' );
 		}
-		$name     = (string) ( $me['global_name'] ?? '' ) ?: (string) ( $me['username'] ?? 'joueur' );
+		$name     = (string) ( $me['global_name'] ?? '' ) ?: (string) ( $me['username'] ?? 'joueureuse' );
 		$existing = get_users( array( 'meta_key' => 'mm_discord_id', 'meta_value' => $discord_id, 'number' => 1, 'fields' => 'ID' ) );
 		$existing = $existing ? (int) $existing[0] : 0;
 

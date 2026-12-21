@@ -140,7 +140,7 @@ final class CandidaturesPage {
 								<?php if ( (int) $d->id === $retenue ) : ?>
 									<strong>✔ Date retenue</strong>
 								<?php else : ?>
-									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('Fixer cette date ? Les candidats indisponibles passeront en liste d\'attente et tout le monde sera prévenu.');">
+									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('Fixer cette date ? Les candidat·es indisponibles passeront en liste d\'attente et tout le monde sera prévenu.');">
 										<?php wp_nonce_field( 'mm_fix_date_' . $partie_id ); ?>
 										<input type="hidden" name="action" value="mm_fix_date">
 										<input type="hidden" name="partie" value="<?php echo (int) $partie_id; ?>">
@@ -156,7 +156,7 @@ final class CandidaturesPage {
 				<?php endif; ?>
 			</table>
 
-			<h2>Ajouter un joueur manuellement</h2>
+			<h2>Ajouter un·e joueureuse manuellement</h2>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="mm-inline-form">
 				<?php wp_nonce_field( 'mm_cand_add_' . $partie_id ); ?>
 				<input type="hidden" name="action" value="mm_cand_add">
@@ -196,7 +196,7 @@ final class CandidaturesPage {
 		$partie_id = absint( $_POST['partie'] ?? 0 );
 		check_admin_referer( 'mm_fix_date_' . $partie_id );
 		self::guard( $partie_id );
-		self::back( $partie_id, Service::fix_date( $partie_id, absint( $_POST['date'] ?? 0 ) ), 'Date fixée, les candidats ont été prévenus.' );
+		self::back( $partie_id, Service::fix_date( $partie_id, absint( $_POST['date'] ?? 0 ) ), 'Date fixée, les candidat·es ont été prévenu·es.' );
 	}
 
 	public static function handle_status(): void {
@@ -214,6 +214,6 @@ final class CandidaturesPage {
 		$partie_id = absint( $_POST['partie'] ?? 0 );
 		check_admin_referer( 'mm_cand_add_' . $partie_id );
 		self::guard( $partie_id );
-		self::back( $partie_id, Service::add_player( $partie_id, absint( $_POST['user'] ?? 0 ), ! empty( $_POST['retenir'] ) ), 'Joueur ajouté.' );
+		self::back( $partie_id, Service::add_player( $partie_id, absint( $_POST['user'] ?? 0 ), ! empty( $_POST['retenir'] ) ), 'Joueureuse ajouté·e.' );
 	}
 }

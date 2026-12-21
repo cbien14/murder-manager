@@ -30,7 +30,7 @@ $genre = (string) Router::old( 'genre', $personnage_id ? get_post_meta( $personn
 	<p>
 		<label for="mm_p_pres">Présentation</label>
 		<textarea id="mm_p_pres" name="mm_data[presentation]" rows="6"><?php echo esc_textarea( Router::old( 'presentation', Util::texte_input( $post->post_content ?? '' ) ) ); ?></textarea>
-		<span class="mm-help">Montrée aux joueurs selon les réglages de chaque partie : n'y mets aucun secret. La fiche secrète s'ajoute dans les documents de la partie.</span>
+		<span class="mm-help">Montrée aux joueureuses selon les réglages de chaque partie : n'y mets aucun secret. La fiche secrète s'ajoute dans les documents de la partie.</span>
 	</p>
 	<p><label for="mm_p_ordre">Position dans la liste</label><input type="number" min="0" max="999" id="mm_p_ordre" name="mm_data[ordre]" value="<?php echo esc_attr( (string) Router::old( 'ordre', $post ? $post->menu_order : count( Scenario::personnages( $scenario_id ) ) ) ); ?>"></p>
 	<p>

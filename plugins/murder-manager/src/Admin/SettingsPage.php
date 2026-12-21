@@ -86,7 +86,7 @@ final class SettingsPage {
 
 				<h2>Adhérent·es</h2>
 				<table class="form-table">
-					<tr><th><label for="mm-adherent_role">Rôle WordPress adhérent</label></th><td>
+					<tr><th><label for="mm-adherent_role">Rôle WordPress adhérent·e</label></th><td>
 						<select id="mm-adherent_role" name="mm_settings[adherent_role]">
 							<option value="">— aucun —</option>
 							<?php foreach ( $roles as $slug => $name ) : ?>
@@ -103,14 +103,14 @@ final class SettingsPage {
 				<table class="form-table">
 					<tr><th><label for="mm-proposer_partie">Qui peut proposer une partie</label></th><td>
 						<select id="mm-proposer_partie" name="mm_settings[proposer_partie]">
-							<?php foreach ( array( 'membres' => 'Tous les membres connectés', 'adherents' => 'Les adhérent·es seulement' ) as $value => $label ) : ?>
+							<?php foreach ( array( 'membres' => 'Les membres connecté·es', 'adherents' => 'Les adhérent·es seulement' ) as $value => $label ) : ?>
 								<option value="<?php echo esc_attr( $value ); ?>" <?php selected( Settings::get( 'proposer_partie' ), $value ); ?>><?php echo esc_html( $label ); ?></option>
 							<?php endforeach; ?>
 						</select>
 						<p class="description">La personne qui propose une partie en devient le MJ, pour cette partie seulement.</p>
 					</td></tr>
 					<?php
-					self::field( 'validation_requise', 'Validation', 'Demander l\'accord d\'un administrateur avant d\'ouvrir un appel à joueurs', 'checkbox' );
+					self::field( 'validation_requise', 'Validation', 'Demander l\'accord d\'un·e admin avant d\'ouvrir un appel à joueureuses', 'checkbox' );
 					self::field( 'doc_max_mo', 'Taille maximum d\'un document (Mo)', 'La limite du serveur s\'applique aussi : ' . esc_html( size_format( wp_max_upload_size() ) ) . '.' );
 					self::field( 'doc_max_nombre', 'Documents maximum par partie' );
 					?>
@@ -125,24 +125,24 @@ final class SettingsPage {
 					self::field( 'helloasso_client_id', 'Identifiant de l\'API (client id)' );
 					self::field( 'helloasso_client_secret', 'Secret de l\'API', 'Laisser vide pour conserver la valeur enregistrée. En production, préférez la constante MM_HELLOASSO_CLIENT_SECRET dans wp-config.php.' );
 					self::field( 'helloasso_org', 'Organisation', 'Nom court de l\'association dans ses adresses HelloAsso : helloasso.com/associations/<strong>nom-court</strong>.' );
-					self::field( 'helloasso_forms_adhesion', 'Formulaires d\'adhésion', 'Nom(s) court(s) des campagnes d\'adhésion, séparés par des virgules : …/adhesions/<strong>nom-court</strong>. Vide = pas de détection des adhérents.' );
+					self::field( 'helloasso_forms_adhesion', 'Formulaires d\'adhésion', 'Nom(s) court(s) des campagnes d\'adhésion, séparés par des virgules : …/adhesions/<strong>nom-court</strong>. Vide = pas de détection des adhérent·es.' );
 					self::field( 'helloasso_saison_debut', 'Début de saison', 'Jour/mois où les adhésions repartent (ex. 01/09). Une adhésion vaut jusqu\'à la veille de la saison suivante.' );
-					self::field( 'helloasso_grace_jours', 'Délai de grâce (jours)', 'Après la fin de saison, le statut adhérent est gardé ce nombre de jours avant d\'être retiré.' );
-					self::field( 'helloasso_page_adhesion', 'Page d\'adhésion', 'Adresse de la page HelloAsso où adhérer, proposée dans Mon espace aux non-adhérents.' );
+					self::field( 'helloasso_grace_jours', 'Délai de grâce (jours)', 'Après la fin de saison, le statut adhérent·e est gardé ce nombre de jours avant d\'être retiré.' );
+					self::field( 'helloasso_page_adhesion', 'Page d\'adhésion', 'Adresse de la page HelloAsso où adhérer, proposée dans Mon espace aux non-adhérent·es.' );
 					?>
 				</table>
 
 				<h2>Billetteries des parties</h2>
-				<p>Chaque partie payante a sa billetterie, créée dans HelloAsso avec les tarifs « Non adhérent », « Adhérent » et « MJ adhérent » (adhérent ayant mené une partie jouée cette saison), puis liée à la partie dans Murders › Billetteries.</p>
+				<p>Chaque partie payante a sa billetterie, créée dans HelloAsso avec les tarifs « Non adhérent·e », « Adhérent·e » et « MJ adhérent·e » (adhérent·e ayant mené une partie jouée cette saison), puis liée à la partie dans Murders › Billetteries.</p>
 				<table class="form-table">
 					<?php
-					self::field( 'billet_apres_casting', 'Moment du paiement', 'Par défaut, faire payer après la publication du casting (sinon dès que le joueur est retenu)', 'checkbox' );
+					self::field( 'billet_apres_casting', 'Moment du paiement', 'Par défaut, faire payer après la publication du casting (sinon dès que la personne est retenue)', 'checkbox' );
 					?>
 				</table>
 
 				<h2>Pages</h2>
 				<table class="form-table">
-					<?php foreach ( array( 'page_appels' => 'Page « Appels à joueurs »', 'page_espace' => 'Page « Mon espace »' ) as $key => $label ) : ?>
+					<?php foreach ( array( 'page_appels' => 'Page « Appels à joueureuses »', 'page_espace' => 'Page « Mon espace »' ) as $key => $label ) : ?>
 						<tr><th><?php echo esc_html( $label ); ?></th><td>
 							<?php wp_dropdown_pages( array( 'name' => 'mm_settings[' . $key . ']', 'selected' => (int) Settings::get( $key ), 'show_option_none' => '—', 'option_none_value' => 0 ) ); ?>
 						</td></tr>
@@ -158,11 +158,11 @@ final class SettingsPage {
 					self::field( 'discord_client_secret', 'Client secret', 'Laisser vide pour conserver la valeur enregistrée.' );
 					self::field( 'discord_bot_token', 'Jeton du bot', 'Laisser vide pour conserver la valeur enregistrée. En production, préférez la constante MM_DISCORD_BOT_TOKEN dans wp-config.php.' );
 					self::field( 'discord_guild_id', 'ID du serveur', 'Clic droit sur le serveur → « Copier l\'identifiant » (mode développeur activé).' );
-					self::field( 'discord_announce_channel', 'Salon d\'annonces', 'ID du salon où le site publie les appels à joueurs.' );
+					self::field( 'discord_announce_channel', 'Salon d\'annonces', 'ID du salon où le site publie les appels à joueureuses.' );
 					self::field( 'discord_import_channels', 'Salons à lire', 'IDs séparés par des virgules. Vide = salon d\'annonces.' );
 					self::field( 'discord_signup_emoji', 'Emoji d\'inscription', 'Réaction qui vaut manifestation d\'intérêt (ex. ✅).' );
-					self::field( 'discord_adherent_role_id', 'ID du rôle Discord « adhérent »', 'Optionnel : à la connexion avec Discord, ce rôle donne le rôle adhérent sur le site.' );
-					self::field( 'discord_publish_enabled', 'Publication', 'Publier les appels à joueurs sur Discord', 'checkbox' );
+					self::field( 'discord_adherent_role_id', 'ID du rôle Discord « adhérent·e »', 'Optionnel : à la connexion avec Discord, ce rôle donne le rôle adhérent·e sur le site.' );
+					self::field( 'discord_publish_enabled', 'Publication', 'Publier les appels à joueureuses sur Discord', 'checkbox' );
 					self::field( 'discord_import_enabled', 'Import', 'Lire les salons toutes les 15 minutes (annonces et réactions)', 'checkbox' );
 					?>
 				</table>
@@ -177,7 +177,7 @@ final class SettingsPage {
 			</p>
 			<?php $sync = get_option( 'mm_helloasso_last_sync' ); ?>
 			<?php if ( $sync ) : ?>
-				<p class="description">Dernière lecture des adhésions : <?php echo esc_html( \MurderManager\Util::format_datetime( $sync['date'] ) . ' — ' . $sync['report']['lues'] . ' adhésion(s), ' . $sync['report']['reliees'] . ' compte(s) adhérent(s)' ); ?></p>
+				<p class="description">Dernière lecture des adhésions : <?php echo esc_html( \MurderManager\Util::format_datetime( $sync['date'] ) . ' — ' . $sync['report']['lues'] . ' adhésion(s), ' . $sync['report']['reliees'] . ' compte(s) adhérent·e(s)' ); ?></p>
 			<?php endif; ?>
 
 			<h2>Outils Discord</h2>

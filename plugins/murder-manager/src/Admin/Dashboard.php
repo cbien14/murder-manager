@@ -101,7 +101,7 @@ final class Dashboard {
 		foreach ( $ids as $id ) {
 			$ref = Partie::date_reference( $id );
 			printf(
-				'<div class="mm-card"><h3><a href="%s">%s</a></h3><p><span class="mm-badge mm-statut-%s">%s</span></p><p>%s<br>%d / %d retenus · %d candidature(s)</p><p><a class="button button-small" href="%s">Candidatures</a> %s</p></div>',
+				'<div class="mm-card"><h3><a href="%s">%s</a></h3><p><span class="mm-badge mm-statut-%s">%s</span></p><p>%s<br>%d / %d retenu·es · %d candidature(s)</p><p><a class="button button-small" href="%s">Candidatures</a> %s</p></div>',
 				esc_url( get_edit_post_link( $id ) ),
 				esc_html( get_the_title( $id ) ),
 				esc_attr( Partie::statut( $id ) ),

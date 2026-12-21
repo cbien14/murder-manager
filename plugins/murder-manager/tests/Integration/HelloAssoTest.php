@@ -222,6 +222,10 @@ class HelloAssoTest extends TestCase {
 			'Adhérent'               => 'adherent',
 			'Tarif adhérent·e'       => 'adherent',
 			'MJ adhérent'            => 'mj_adherent',
+			'Non adhérent·e'         => 'non_adherent',
+			'Adhérent·e'             => 'adherent',
+			'MJ adhérent·e'          => 'mj_adherent',
+			'Adhérente'              => 'adherent',
 			'Adhérent MJ'            => 'mj_adherent',
 			'Place'                  => null,
 		);
@@ -250,7 +254,7 @@ class HelloAssoTest extends TestCase {
 		$this->assertWPError( Billetterie::save_reglages( $pid, array( 'billet_url' => 'https://www.helloasso.com/associations/autre-asso/evenements/x' ) ) );
 		$r = Billetterie::save_reglages( $pid, array( 'billet_url' => 'https://www.helloasso-sandbox.com/beta/associations/mon-asso/evenements/ma-partie?utm=1', 'billet_moment' => 'casting' ) );
 		$this->assertStringContainsString( 'Billetterie liée', $r );
-		$this->assertStringContainsString( '« MJ adhérent »', $r, 'tarif manquant signalé' );
+		$this->assertStringContainsString( '« MJ adhérent·e »', $r, 'tarif manquant signalé' );
 		$this->assertSame( 'ma-partie', Billetterie::slug( $pid ) );
 		$this->assertSame( 'https://www.helloasso-sandbox.com/beta/associations/mon-asso/evenements/ma-partie', Billetterie::url( $pid ) );
 		$this->assertSame( 'ouverte', Billetterie::etat( $pid ) );
@@ -296,7 +300,7 @@ class HelloAssoTest extends TestCase {
 		$this->assertNull( Contributions::a_payer( Repository::get( $cid ) ) );
 		$this->assertTrue( Contributions::doit_payer( Repository::get( $cid ) ), 'tarifs pas encore relus : le lien reste proposé' );
 		$rendu = \MurderManager\Front\Templates::render( 'contribution', array( 'candidature' => Repository::get( $cid ) ) );
-		$this->assertStringContainsString( 'Ton tarif : <strong>Adhérent</strong>', $rendu );
+		$this->assertStringContainsString( 'Ton tarif : <strong>Adhérent·e</strong>', $rendu );
 		$this->assertStringContainsString( 'Prendre mon billet sur HelloAsso', $rendu );
 
 		// Billet gratuit pour son tarif : rien à payer.
@@ -428,11 +432,27 @@ class HelloAssoTest extends TestCase {
 	public function test_player_page_shows_tariff_and_link(): void {
 		[ $pid, $joueur, $cid ] = $this->partie_payante();
 		$rendu = static fn() => \MurderManager\Front\Templates::render( 'contribution', array( 'candidature' => Repository::get( $cid ) ) );
-		$this->assertStringContainsString( 'Adhérent — 8 €', $rendu() );
+		$this->assertStringContainsString( 'Adhérent·e — 8 €', $rendu() );
 		$this->assertStringContainsString( 'Prendre mon billet sur HelloAsso', $rendu() );
 		Contributions::marquer_liquide( $cid, $this->admin() );
 		$this->assertStringContainsString( 'Tu as pris ton billet', $rendu() );
 		$this->assertNotNull( $joueur );
+	}
+
+	public function test_default_names_become_inclusive(): void {
+		$page = self::factory()->post->create( array( 'post_type' => 'page', 'post_title' => 'Appels à joueurs' ) );
+		Settings::set( 'page_appels', $page );
+		wp_roles()->add_role( 'adherent', 'Adhérent' );
+		$m = new \ReflectionMethod( \MurderManager\Schema::class, 'migrer_inclusif' );
+		$m->setAccessible( true );
+		$m->invoke( null );
+		$this->assertSame( 'Appels à joueureuses', get_the_title( $page ) );
+		$this->assertSame( 'Adhérent·e', wp_roles()->roles['adherent']['name'] );
+
+		// Un nom changé à la main n'est pas touché.
+		wp_update_post( array( 'ID' => $page, 'post_title' => 'Nos parties' ) );
+		$m->invoke( null );
+		$this->assertSame( 'Nos parties', get_the_title( $page ) );
 	}
 
 	public function test_old_prices_are_dropped_free_parties_stay_free(): void {

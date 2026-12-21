@@ -38,18 +38,18 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 	<?php echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 
 	<?php if ( $demandee ) : ?>
-		<p class="mm-notice">L'ouverture de l'appel attend l'accord d'un administrateur. Tu seras prévenu·e par e-mail.</p>
+		<p class="mm-notice">L'ouverture de l'appel attend l'accord d'un·e admin. Tu seras prévenu·e par e-mail.</p>
 	<?php elseif ( Partie::STATUT_BROUILLON === $statut ) : ?>
 		<div class="mm-notice">
-			<p>Cette partie est en préparation : personne d'autre que ses MJ ne la voit. Quand tout est prêt, ouvre l'appel à joueurs.</p>
+			<p>Cette partie est en préparation : personne d'autre que ses MJ ne la voit. Quand tout est prêt, ouvre l'appel à joueureuses.</p>
 			<?php
 			Router::bouton(
 				'partie_ouvrir',
 				$partie_id,
-				Parties::attend_validation( $partie_id, $user_id ) ? 'Demander l\'ouverture de l\'appel' : 'Ouvrir l\'appel à joueurs',
+				Parties::attend_validation( $partie_id, $user_id ) ? 'Demander l\'ouverture de l\'appel' : 'Ouvrir l\'appel à joueureuses',
 				array(),
 				'',
-				'As-tu enregistré tes dernières modifications ? L\'annonce sera visible par tous les membres' . ( Settings::get( 'discord_publish_enabled' ) ? ' et publiée sur Discord.' : '.' )
+				'As-tu enregistré tes dernières modifications ? L\'annonce sera visible par l\'ensemble des membres' . ( Settings::get( 'discord_publish_enabled' ) ? ' et publiée sur Discord.' : '.' )
 			);
 			?>
 		</div>
@@ -57,7 +57,7 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 <?php else : ?>
 	<p><a href="<?php echo esc_url( Router::url() ); ?>">← J'organise</a></p>
 	<h2>Proposer une partie</h2>
-	<p>Tu en seras le MJ. Elle reste en préparation, invisible des autres, jusqu'à ce que tu ouvres l'appel à joueurs.</p>
+	<p>Tu en seras le MJ. Elle reste en préparation, invisible des autres, jusqu'à ce que tu ouvres l'appel à joueureuses.</p>
 <?php endif; ?>
 
 <?php Router::form( 'partie_save', $partie_id ); ?>
@@ -72,10 +72,10 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 						<option value="<?php echo (int) $s->ID; ?>" data-max="<?php echo (int) Scenario::get( $s->ID, 'joueurs_max' ); ?>" <?php selected( $choisi, $s->ID ); ?>><?php echo esc_html( get_the_title( $s ) ); ?></option>
 					<?php endforeach; ?>
 				</select>
-				<span class="mm-help">La liste contient tes scénarios, ceux partagés avec toi et ceux que leur auteur a ouverts à tous. Il en manque un ? Demande à son auteur de le partager avec toi.</span>
+				<span class="mm-help">La liste contient tes scénarios, ceux partagés avec toi et ceux que leur auteur·ice a ouverts à tout le monde. Il en manque un ? Demande à son auteur·ice de le partager avec toi.</span>
 			</p>
 		<?php else : ?>
-			<p class="mm-notice">Tu n'as pas encore de scénario : donne un titre ci-dessous pour en créer un. Pour jouer un scénario existant, demande à son auteur de le partager avec toi (dans « Mes scénarios », rubrique « Partage ») ou de l'ouvrir à tous : tu pourras alors le choisir ici dans une liste.</p>
+			<p class="mm-notice">Tu n'as pas encore de scénario : donne un titre ci-dessous pour en créer un. Pour jouer un scénario existant, demande à son auteur·ice de le partager avec toi (dans « Mes scénarios », rubrique « Partage ») ou de l'ouvrir à tout le monde : tu pourras alors le choisir ici dans une liste.</p>
 		<?php endif; ?>
 		<p>
 			<label for="mm_nouveau_scenario"><?php echo $scenarios ? 'Ou titre d\'un nouveau scénario' : 'Titre de ton nouveau scénario'; ?></label>
@@ -88,7 +88,7 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 			<span class="mm-help">Laisse vide pour utiliser le scénario et la première date.</span>
 		</p>
 		<p>
-			<label for="mm_annonce">Annonce aux joueurs</label>
+			<label for="mm_annonce">Annonce aux joueureuses</label>
 			<textarea id="mm_annonce" name="mm_data[annonce]" rows="8"><?php echo esc_textarea( Router::old( 'annonce', $partie_id ? Util::texte_input( get_post_field( 'post_content', $partie_id, 'raw' ) ) : '' ) ); ?></textarea>
 			<span class="mm-help">Ambiance, infos pratiques, costumes… Ce texte est public.</span>
 		</p>
@@ -101,7 +101,7 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 
 	<fieldset class="mm-fieldset">
 		<legend>Dates proposées</legend>
-		<p class="mm-muted">Les joueurs indiquent leurs disponibilités en candidatant. Tu fixes ensuite la date dans l'onglet « Candidatures ».</p>
+		<p class="mm-muted">Les joueureuses indiquent leurs disponibilités en candidatant. Tu fixes ensuite la date dans l'onglet « Candidatures ».</p>
 		<table class="mm-table mm-empilable mm-dates">
 			<thead><tr><th>Début</th><th>Fin (facultatif)</th><th>Dispos (oui / peut-être)</th><th></th></tr></thead>
 			<tbody id="mm-dates-rows">
@@ -118,7 +118,7 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 	</fieldset>
 
 	<fieldset class="mm-fieldset">
-		<legend>Joueurs</legend>
+		<legend>Joueureuses</legend>
 		<p>
 			<label for="mm_places_max">Nombre de places</label>
 			<input type="number" min="1" max="200" id="mm_places_max" name="mm_data[places_max]" value="<?php echo esc_attr( Router::old( 'places_max', $partie_id ? get_post_meta( $partie_id, 'places_max', true ) : '' ) ); ?>">
@@ -139,7 +139,7 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 			<?php if ( 'gratuite' === $etat ) : ?>
 				<p>Partie gratuite.</p>
 			<?php elseif ( 'a_lier' === $etat ) : ?>
-				<p class="mm-muted">Les admins créent la billetterie HelloAsso de la partie et fixent ses prix (non adhérent, adhérent, MJ adhérent).</p>
+				<p class="mm-muted">Les admins créent la billetterie HelloAsso de la partie et fixent ses prix (non adhérent·e, adhérent·e, MJ adhérent·e).</p>
 			<?php else : ?>
 				<p><a href="<?php echo esc_url( Billetterie::url( $partie_id ) ); ?>" target="_blank" rel="noopener">Billetterie HelloAsso</a></p>
 				<?php if ( $prix ) : ?>
@@ -155,7 +155,7 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 	<?php endif; ?>
 
 	<fieldset class="mm-fieldset">
-		<legend>Ce que voient les joueurs</legend>
+		<legend>Ce que voient les joueureuses</legend>
 		<p>
 			<label for="mm_persos_visibilite">Liste des personnages, avant le casting</label>
 			<select id="mm_persos_visibilite" name="mm_data[persos_visibilite]">
@@ -191,7 +191,7 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 			<p>
 				<label for="mm_comj">Ajouter un co-MJ</label>
 				<input type="text" id="mm_comj" name="membre" required placeholder="Nom exact sur le site, ou adresse e-mail">
-				<span class="mm-help">Un co-MJ gère la partie comme toi et peut lire le scénario et tous les personnages.</span>
+				<span class="mm-help">Un·e co-MJ gère la partie comme toi et peut lire le scénario et tous les personnages.</span>
 			</p>
 			<p class="mm-case"><label><input type="checkbox" name="confirme" value="1"> L'ajouter même si cette personne a candidaté (sa candidature sera retirée)</label></p>
 			<p><button type="submit" class="mm-button mm-button-light">Ajouter</button></p>
@@ -203,8 +203,8 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 		<div class="mm-actions">
 			<?php
 			$confirmer = array(
-				'annuler' => 'Annuler cette partie ? Elle ne sera plus proposée aux joueurs.',
-				'jouee'   => 'Marquer la partie comme jouée ? Elle passera dans l\'historique des joueurs.',
+				'annuler' => 'Annuler cette partie ? Elle ne sera plus proposée aux joueureuses.',
+				'jouee'   => 'Marquer la partie comme jouée ? Elle passera dans l\'historique des joueureuses.',
 			);
 			foreach ( Parties::transitions( $partie_id ) as $etape => $label ) {
 				Router::bouton( 'partie_etape', $partie_id, $label, array( 'etape' => $etape ), 'annuler' === $etape ? 'mm-button-secondary' : 'mm-button-light', $confirmer[ $etape ] ?? '' );

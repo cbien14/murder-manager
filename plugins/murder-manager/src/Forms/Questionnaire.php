@@ -27,7 +27,7 @@ final class Questionnaire {
 	public static function can_fill( int $partie_id, int $user_id ): bool|WP_Error {
 		$c = $user_id ? Repository::find( $partie_id, $user_id ) : null;
 		if ( ! $c || Repository::STATUT_RETENU !== $c->statut ) {
-			return new WP_Error( 'mm_questionnaire', 'Le questionnaire de casting est réservé aux joueurs retenus par les MJ.' );
+			return new WP_Error( 'mm_questionnaire', 'Le questionnaire de casting est réservé aux joueureuses retenu·es par les MJ.' );
 		}
 		if ( Partie::casting_publie( $partie_id ) || in_array( Partie::statut( $partie_id ), array( Partie::STATUT_JOUEE, Partie::STATUT_ANNULEE ), true ) ) {
 			return new WP_Error( 'mm_questionnaire', 'Le casting est déjà fait : le questionnaire n\'est plus modifiable.' );

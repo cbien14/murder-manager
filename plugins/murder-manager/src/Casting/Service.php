@@ -60,7 +60,7 @@ final class Service {
 			$cid = (int) $cid;
 			$pid = (int) $pid;
 			if ( ! isset( $retenus[ $cid ] ) ) {
-				return new WP_Error( 'mm_cast', 'Seuls les joueurs retenus peuvent recevoir un personnage.' );
+				return new WP_Error( 'mm_cast', 'Seul·es les joueureuses retenu·es peuvent recevoir un personnage.' );
 			}
 			if ( ! $pid ) {
 				continue;
@@ -69,7 +69,7 @@ final class Service {
 				return new WP_Error( 'mm_cast', 'Ce personnage n\'appartient pas au scénario.' );
 			}
 			if ( in_array( $pid, $used, true ) ) {
-				return new WP_Error( 'mm_cast', sprintf( '« %s » est attribué à plusieurs joueurs.', get_the_title( $pid ) ) );
+				return new WP_Error( 'mm_cast', sprintf( '« %s » est attribué à plusieurs joueureuses.', get_the_title( $pid ) ) );
 			}
 			$used[] = $pid;
 		}
@@ -154,7 +154,7 @@ final class Service {
 	public static function publish( int $partie_id ): bool|WP_Error {
 		$retenus = Repository::for_partie( $partie_id, array( Repository::STATUT_RETENU ) );
 		if ( ! $retenus ) {
-			return new WP_Error( 'mm_cast', 'Aucun joueur retenu.' );
+			return new WP_Error( 'mm_cast', 'Aucun·e joueureuse retenu·e.' );
 		}
 		foreach ( $retenus as $c ) {
 			if ( ! $c->personnage_id ) {

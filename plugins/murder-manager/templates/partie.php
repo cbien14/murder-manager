@@ -77,7 +77,7 @@ $dates_form   = $retenue ? array( $retenue ) : $dates;
 			<?php if ( $scenario_id && Scenario::get( $scenario_id, 'duree' ) ) : ?>
 				<dt>Durée</dt><dd><?php echo esc_html( Scenario::get( $scenario_id, 'duree' ) ); ?></dd>
 			<?php endif; ?>
-			<dt>Places</dt><dd><?php echo (int) $places_max; ?> joueurs<?php echo $ouverte ? ' — <strong>' . (int) $restantes . ' disponible(s)</strong>' : ''; ?></dd>
+			<dt>Places</dt><dd><?php echo (int) $places_max; ?> joueureuses<?php echo $ouverte ? ' — <strong>' . (int) $restantes . ' disponible(s)</strong>' : ''; ?></dd>
 			<?php if ( $ouverte && Partie::date_limite( $partie_id ) ) : ?>
 				<dt>Candidatures jusqu'au</dt><dd><?php echo esc_html( Util::format_datetime( Partie::date_limite( $partie_id ) ) ); ?></dd>
 			<?php endif; ?>

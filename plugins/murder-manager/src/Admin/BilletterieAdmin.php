@@ -85,7 +85,7 @@ final class BilletterieAdmin {
 	private static function render_liste(): void {
 		echo '<h1>Billetteries</h1>';
 		self::notices();
-		echo '<p>Chaque partie payante a sa billetterie, créée dans HelloAsso avec les tarifs « Non adhérent », « Adhérent » et « MJ adhérent ». Collez son adresse sur la page de la partie : le site relit ses tarifs et ses billets.</p>';
+		echo '<p>Chaque partie payante a sa billetterie, créée dans HelloAsso avec les tarifs « Non adhérent·e », « Adhérent·e » et « MJ adhérent·e ». Collez son adresse sur la page de la partie : le site relit ses tarifs et ses billets.</p>';
 		if ( ! Client::is_configured() ) {
 			printf( '<div class="notice notice-warning inline"><p>HelloAsso n\'est pas configuré : <a href="%s">Réglages</a>.</p></div>', esc_url( SettingsPage::url() ) );
 		}
@@ -137,7 +137,7 @@ final class BilletterieAdmin {
 		if ( Partie::places_max( $pid ) ) {
 			printf( ' ; places : %d', (int) Partie::places_max( $pid ) );
 		}
-		echo '.</li><li>Des tarifs nommés « Non adhérent », « Adhérent » et « MJ adhérent » (adhérent ayant mené une partie jouée cette saison). Un tarif absent reprend le plus proche ; un tarif unique vaut pour tous.</li>';
+		echo '.</li><li>Des tarifs nommés « Non adhérent·e », « Adhérent·e » et « MJ adhérent·e » (adhérent·e ayant mené une partie jouée cette saison). Un tarif absent reprend le plus proche ; un tarif unique vaut pour tous.</li>';
 		echo '<li>Publiez-la, puis collez son adresse publique ci-dessous.</li></ol></div>';
 	}
 
@@ -205,7 +205,7 @@ final class BilletterieAdmin {
 		if ( ! $retenus ) {
 			return;
 		}
-		echo '<h2>Joueurs retenus</h2><table class="widefat striped"><thead><tr><th>Joueur·se</th><th>Tarif</th><th>Paiement</th><th></th></tr></thead><tbody>';
+		echo '<h2>Joueureuses retenu·es</h2><table class="widefat striped"><thead><tr><th>Joueureuse</th><th>Tarif</th><th>Paiement</th><th></th></tr></thead><tbody>';
 		foreach ( $retenus as $c ) {
 			$tarif = $c->user_id ? Billetterie::tarif_joueur( (int) $c->user_id ) : '';
 			$paie  = Contributions::pour( (int) $c->id );

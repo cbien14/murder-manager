@@ -52,7 +52,7 @@ $acces = array(
 					<?php if ( get_post_meta( $pid, 'validation_demandee', true ) ) : ?><span class="mm-badge mm-badge-adherents">En attente de validation</span><?php endif; ?>
 					<div class="mm-muted">
 						<?php echo $ref ? esc_html( ( Partie::date_retenue( $pid ) ? '' : 'À partir du ' ) . Util::format_datetime( $ref ) ) : 'Pas encore de date'; ?>
-						· <?php echo (int) Repository::count( $pid, Repository::STATUT_RETENU ); ?> / <?php echo (int) Partie::places_max( $pid ); ?> retenus
+						· <?php echo (int) Repository::count( $pid, Repository::STATUT_RETENU ); ?> / <?php echo (int) Partie::places_max( $pid ); ?> retenu·es
 						<?php if ( $nouvelles ) : ?>· <strong><?php echo (int) $nouvelles; ?> candidature(s) à traiter</strong><?php endif; ?>
 					</div>
 				</div>

@@ -62,6 +62,13 @@ class DiscordTest extends TestCase {
 		$this->assertTrue( $r['est_annonce'] );
 	}
 
+	public function test_parser_inclusive_player_count(): void {
+		foreach ( array( '6 joueureuses', '6 joueur·euses', '6 joueur·ses', '6 participant·es' ) as $texte ) {
+			$r = MessageParser::parse( "Murder samedi 14 mars à 20h, il faut $texte", strtotime( '2026-01-10 12:00:00 Europe/Paris' ) );
+			$this->assertSame( 6, $r['places'], $texte );
+		}
+	}
+
 	public function test_parser_numeric_dates_and_year_rollover(): void {
 		$posted = strtotime( '2026-12-20 12:00:00 Europe/Paris' );
 		$r      = MessageParser::parse( 'Partie le 21/02 ou le 28/02/27 vers 20h, il faut 6 joueurs', $posted );

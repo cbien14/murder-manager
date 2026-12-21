@@ -103,7 +103,7 @@ final class Scenarios {
 	/** Met le scénario à la corbeille (récupérable par un administrateur). */
 	public static function delete( int $scenario_id, int $user_id ): bool|WP_Error {
 		if ( ! Roles::owns_scenario( $user_id, $scenario_id ) ) {
-			return new WP_Error( 'mm_droit', 'Seul l\'auteur du scénario peut le supprimer.' );
+			return new WP_Error( 'mm_droit', 'Seul·e l\'auteur·ice du scénario peut le supprimer.' );
 		}
 		if ( Scenario::parties( $scenario_id ) ) {
 			return new WP_Error( 'mm_utilise', 'Ce scénario est utilisé par au moins une partie : il ne peut pas être supprimé.' );
@@ -114,7 +114,7 @@ final class Scenarios {
 	/** @return string|WP_Error message à afficher */
 	public static function partager( int $scenario_id, int $user_id, string $saisie ): string|WP_Error {
 		if ( ! Roles::owns_scenario( $user_id, $scenario_id ) ) {
-			return new WP_Error( 'mm_droit', 'Seul l\'auteur du scénario peut le partager.' );
+			return new WP_Error( 'mm_droit', 'Seul·e l\'auteur·ice du scénario peut le partager.' );
 		}
 		$membre = Util::find_member( $saisie );
 		if ( is_wp_error( $membre ) ) {
@@ -136,7 +136,7 @@ final class Scenarios {
 
 	public static function departager( int $scenario_id, int $user_id, int $membre ): bool|WP_Error {
 		if ( ! Roles::owns_scenario( $user_id, $scenario_id ) ) {
-			return new WP_Error( 'mm_droit', 'Seul l\'auteur du scénario peut gérer le partage.' );
+			return new WP_Error( 'mm_droit', 'Seul·e l\'auteur·ice du scénario peut gérer le partage.' );
 		}
 		update_post_meta( $scenario_id, 'partage_ids', array_values( array_diff( Scenario::partage_ids( $scenario_id ), array( $membre ) ) ) );
 		return true;

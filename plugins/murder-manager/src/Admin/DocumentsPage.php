@@ -81,7 +81,7 @@ final class DocumentsPage {
 				}
 			}
 			if ( ! Partie::casting_publie( $partie_id ) ) {
-				echo '<div class="notice notice-warning inline"><p>Le casting n\'est pas encore publié : les fiches personnage ne seront visibles par les joueurs qu\'après sa publication.</p></div>';
+				echo '<div class="notice notice-warning inline"><p>Le casting n\'est pas encore publié : les fiches personnage ne seront visibles par les joueureuses qu\'après sa publication.</p></div>';
 			}
 			if ( $missing ) {
 				printf( '<div class="notice notice-info inline"><p>Fiche manquante pour : %s</p></div>', esc_html( implode( ', ', array_map( 'get_the_title', $missing ) ) ) );
@@ -128,11 +128,11 @@ final class DocumentsPage {
 			</table>
 
 			<?php if ( $pending ) : ?>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:1em" onsubmit="return confirm('Distribuer les documents ? Chaque joueur retenu recevra un e-mail.');">
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:1em" onsubmit="return confirm('Distribuer les documents ? Chaque joueureuse retenu·e recevra un e-mail.');">
 					<?php wp_nonce_field( 'mm_doc_distribute_' . $partie_id ); ?>
 					<input type="hidden" name="action" value="mm_doc_distribute">
 					<input type="hidden" name="partie" value="<?php echo (int) $partie_id; ?>">
-					<button class="button button-primary">Distribuer <?php echo (int) $pending; ?> document(s) aux joueurs</button>
+					<button class="button button-primary">Distribuer <?php echo (int) $pending; ?> document(s) aux joueureuses</button>
 				</form>
 			<?php endif; ?>
 
@@ -204,7 +204,7 @@ final class DocumentsPage {
 		check_admin_referer( 'mm_doc_distribute_' . $partie_id );
 		self::guard( $partie_id );
 		$n = Documents::distribute( $partie_id );
-		self::back( $partie_id, true, sprintf( '%d document(s) distribué(s), les joueurs ont été prévenus.', $n ) );
+		self::back( $partie_id, true, sprintf( '%d document(s) distribué(s), les joueureuses ont été prévenu·es.', $n ) );
 	}
 
 	public static function notify( int $partie_id, int $n ): void {

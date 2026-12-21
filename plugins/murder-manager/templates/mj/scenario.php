@@ -22,10 +22,10 @@ $meta   = static fn( string $cle ) => $scenario_id ? (string) ( Scenario::get( $
 $persos = $scenario_id ? Scenario::personnages( $scenario_id ) : array();
 $modele = $scenario_id ? FormSchema::get( FormSchema::OBJET_SCENARIO, $scenario_id ) : null;
 $champs = array(
-	'joueurs_min' => array( 'Joueurs minimum', 'number' ),
-	'joueurs_max' => array( 'Joueurs maximum', 'number' ),
+	'joueurs_min' => array( 'Joueureuses minimum', 'number' ),
+	'joueurs_max' => array( 'Joueureuses maximum', 'number' ),
 	'duree'       => array( 'Durée (ex. 4 h)', 'text' ),
-	'auteur'      => array( 'Auteur·ice ou éditeur du scénario', 'text' ),
+	'auteur'      => array( 'Auteur·ice ou éditeur·ice du scénario', 'text' ),
 	'age_min'     => array( 'Âge minimum', 'number' ),
 );
 ?>
@@ -33,7 +33,7 @@ $champs = array(
 <h2><?php echo $post ? esc_html( get_the_title( $post ) ) : 'Nouveau scénario'; ?></h2>
 
 <?php if ( ! $modifiable ) : ?>
-	<p class="mm-notice">Tu peux lire ce scénario parce que tu es MJ d'une partie qui l'utilise. Seules les personnes choisies par son auteur peuvent le modifier.</p>
+	<p class="mm-notice">Tu peux lire ce scénario parce que tu es MJ d'une partie qui l'utilise. Seules les personnes choisies par son auteur·ice peuvent le modifier.</p>
 	<?php echo wp_kses_post( wpautop( $post->post_excerpt ?: $post->post_content ) ); ?>
 <?php else : ?>
 	<?php Router::form( 'scenario_save', $scenario_id ); ?>
@@ -75,7 +75,7 @@ $champs = array(
 			<p class="mm-case"><label><input type="checkbox" name="mm_data[catalogue]" value="1" <?php checked( (bool) Router::old( 'catalogue', $post && 'publish' === $post->post_status ) ); ?>> Afficher le scénario dans le catalogue public du site</label>
 			<span class="mm-help">Même affiché, ses personnages et son questionnaire restent privés. Son titre et son résumé apparaissent de toute façon sur les parties ouvertes.</span></p>
 			<p class="mm-case"><label><input type="checkbox" name="mm_data[ouvert_mj]" value="1" <?php checked( (bool) Router::old( 'ouvert_mj', $post && \MurderManager\PostTypes\Scenario::ouvert( $post->ID ) ) ); ?>> Tout membre peut proposer une partie avec ce scénario</label>
-			<span class="mm-help">Le MJ de cette partie verra alors ses personnages et son questionnaire modèle, sans pouvoir les modifier. Les fiches secrètes restent dans les documents de chaque partie. Pour un seul membre, utilise plutôt le partage.</span></p>
+			<span class="mm-help">Les MJ de cette partie verront alors ses personnages et son questionnaire modèle, sans pouvoir les modifier. Les fiches secrètes restent dans les documents de chaque partie. Pour une seule personne, utilise plutôt le partage.</span></p>
 		</fieldset>
 		<p><button type="submit" class="mm-button"><?php echo $scenario_id ? 'Enregistrer' : 'Créer le scénario'; ?></button></p>
 	</form>
@@ -109,7 +109,7 @@ $champs = array(
 	<?php if ( $modifiable ) : ?>
 		<section class="mm-section" id="mm-modele">
 			<h3>Questionnaire modèle</h3>
-			<p class="mm-muted">Proposé par défaut aux joueurs retenus de toutes les parties de ce scénario.</p>
+			<p class="mm-muted">Proposé par défaut aux joueureuses retenu·es de toutes les parties de ce scénario.</p>
 			<?php Router::form( 'form_scenario', $scenario_id ); ?>
 				<p class="mm-case"><label><input type="radio" name="mm_form_mode" value="inherit" <?php checked( null === $modele ); ?>> Questionnaire par défaut du site</label></p>
 				<p class="mm-case"><label><input type="radio" name="mm_form_mode" value="custom" <?php checked( null !== $modele ); ?>> Un modèle propre à ce scénario</label></p>

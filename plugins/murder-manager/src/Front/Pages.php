@@ -22,7 +22,7 @@ final class Pages {
 
 	public static function ensure(): void {
 		$pages = array(
-			'page_appels' => array( 'Appels à joueurs', 'appels', '[mm_appels]' ),
+			'page_appels' => array( 'Appels à joueureuses', 'appels', '[mm_appels]' ),
 			'page_espace' => array( 'Mon espace', 'mon-espace', '[mm_mon_espace]' ),
 		);
 		foreach ( $pages as $key => [ $title, $slug, $content ] ) {

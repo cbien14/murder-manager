@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
 
 echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 ?>
-<p>Seuls les joueurs que tu as retenus voient ce questionnaire, jusqu'à la publication du casting.
+<p>Seul·es les joueureuses que tu as retenu·es voient ce questionnaire, jusqu'à la publication du casting.
 <?php if ( Partie::PERSOS_MASQUES === Partie::persos_visibilite( $partie_id ) ) : ?>
 	Les personnages étant masqués, la question « vœux de personnages » n'est pas posée (réglable dans l'onglet « Organisation »).
 <?php endif; ?>

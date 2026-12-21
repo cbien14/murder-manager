@@ -81,7 +81,7 @@ final class Notifications {
 				Mail::to_users( (int) $c->user_id, 'Tu es retenu·e : ' . self::titre( (int) $c->partie_id ), $body );
 				break;
 			case Repository::STATUT_REFUSE:
-				Mail::to_users( (int) $c->user_id, 'Candidature : ' . self::titre( (int) $c->partie_id ), sprintf( '<p>Désolé, tu n\'as pas été retenu·e pour <em>%s</em> cette fois-ci. À bientôt pour une prochaine partie !</p>', $titre ) );
+				Mail::to_users( (int) $c->user_id, 'Candidature : ' . self::titre( (int) $c->partie_id ), sprintf( '<p>Désolé·es, tu n\'as pas été retenu·e pour <em>%s</em> cette fois-ci. À bientôt pour une prochaine partie !</p>', $titre ) );
 				break;
 			case Repository::STATUT_ATTENTE:
 				if ( Repository::STATUT_RETENU === $old ) {

@@ -80,7 +80,7 @@ final class Publisher {
 			return true;
 		}
 
-		$payload['content'] = '🔍 **Nouvel appel à joueurs !**';
+		$payload['content'] = '🔍 **Nouvel appel à joueureuses !**';
 		$result             = Client::create_message( $channel_id, $payload );
 		if ( is_wp_error( $result ) ) {
 			return $result;

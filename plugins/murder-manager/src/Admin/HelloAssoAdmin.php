@@ -37,7 +37,7 @@ final class HelloAssoAdmin {
 			$arg = is_wp_error( $r ) ? array( 'mm_err' => $r->get_error_message() ) : array( 'mm_ok' => 'Connecté à HelloAsso : ' . $r . ( Client::sandbox() ? ' (mode test).' : ' (mode réel).' ) );
 		} elseif ( 'adhesions' === $outil ) {
 			$r   = Adhesions::sync();
-			$msg = sprintf( '%d adhésion(s) lue(s), %d compte(s) adhérent(s) grâce à HelloAsso.', $r['lues'], $r['reliees'] );
+			$msg = sprintf( '%d adhésion(s) lue(s), %d compte(s) adhérent·e(s) grâce à HelloAsso.', $r['lues'], $r['reliees'] );
 			$arg = $r['erreurs'] ? array( 'mm_err' => $msg . ' Erreurs : ' . implode( ' | ', $r['erreurs'] ) ) : array( 'mm_ok' => $msg );
 		} else {
 			$arg = array( 'mm_ok' => sprintf( '%d billetterie(s) relue(s).', Billetterie::relire_toutes() ) );
@@ -62,7 +62,7 @@ final class HelloAssoAdmin {
 		$rembourser = Contributions::a_rembourser();
 		if ( $rembourser ) {
 			echo '<h2>Billets à rembourser</h2><p>Remboursez dans HelloAsso (Paiements › la commande › Rembourser), puis notez-le ici. Un billet remboursé dans HelloAsso est aussi noté tout seul à la relecture de la billetterie.</p>';
-			echo '<table class="widefat striped"><thead><tr><th>Joueur·se</th><th>Partie</th><th>Montant</th><th>Raison</th><th></th></tr></thead><tbody>';
+			echo '<table class="widefat striped"><thead><tr><th>Joueureuse</th><th>Partie</th><th>Montant</th><th>Raison</th><th></th></tr></thead><tbody>';
 			foreach ( $rembourser as $p ) {
 				$c = Repository::get( (int) $p->candidature_id );
 				printf(
@@ -83,8 +83,8 @@ final class HelloAssoAdmin {
 		}
 		$verifier = Billetterie::tarifs_a_verifier();
 		if ( $verifier ) {
-			echo '<h2>Tarifs à vérifier</h2><p>Ces joueurs ont pris un billet moins cher que leur tarif. Demandez-leur le complément, ou acceptez le tarif.</p>';
-			echo '<table class="widefat striped"><thead><tr><th>Joueur·se</th><th>Partie</th><th>Billet pris</th><th>Tarif attendu</th><th></th></tr></thead><tbody>';
+			echo '<h2>Tarifs à vérifier</h2><p>Ces joueureuses ont pris un billet moins cher que leur tarif. Demandez-leur le complément, ou acceptez le tarif.</p>';
+			echo '<table class="widefat striped"><thead><tr><th>Joueureuse</th><th>Partie</th><th>Billet pris</th><th>Tarif attendu</th><th></th></tr></thead><tbody>';
 			foreach ( $verifier as $p ) {
 				$prix = Billetterie::prix( (int) $p->partie_id );
 				printf(
@@ -101,7 +101,7 @@ final class HelloAssoAdmin {
 		}
 		$orphelins = Billetterie::orphelins();
 		if ( $orphelins ) {
-			echo '<h2>Billets sans joueur</h2><p>Billets vendus que le site n\'a pas pu relier à un joueur de la partie (adresse e-mail différente de celle du compte, ou personne sans candidature). Corrigez l\'e-mail du compte ou la candidature puis relisez la billetterie, ou retirez le billet de la liste.</p><ul>';
+			echo '<h2>Billets sans joueureuse</h2><p>Billets vendus que le site n\'a pas pu relier à un·e joueureuse de la partie (adresse e-mail différente de celle du compte, ou personne sans candidature). Corrigez l\'e-mail du compte ou la candidature puis relisez la billetterie, ou retirez le billet de la liste.</p><ul>';
 			foreach ( $orphelins as $p ) {
 				printf(
 					'<li><a href="%s">%s</a> : %s, %s <a href="%s">Retirer de la liste</a></li>',
@@ -116,7 +116,7 @@ final class HelloAssoAdmin {
 		}
 		$seuls = Adhesions::non_reliees();
 		if ( $seuls ) {
-			printf( '<h2>Adhésions sans compte sur le site (%d)</h2><p>Ces adhérent·es deviendront adhérent·es sur le site dès qu\'ils créeront un compte avec la même adresse e-mail (ou si vous corrigez l\'e-mail de leur compte).</p><details><summary>Voir la liste</summary><ul>', count( $seuls ) );
+			printf( '<h2>Adhésions sans compte sur le site (%d)</h2><p>Ces adhérent·es deviendront adhérent·es sur le site dès qu\'iels créeront un compte avec la même adresse e-mail (ou si vous corrigez l\'e-mail de leur compte).</p><details><summary>Voir la liste</summary><ul>', count( $seuls ) );
 			foreach ( $seuls as $a ) {
 				printf( '<li>%s — %s (adhésion du %s)</li>', esc_html( $a->nom ?: '?' ), esc_html( $a->email ), esc_html( Util::format_datetime( $a->date_adhesion, 'j M Y' ) ) );
 			}

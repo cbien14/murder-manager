@@ -31,7 +31,7 @@ $a_envoyer  = count( array_filter( $docs, static fn( $d ) => ! $d->distribue_le 
 echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 ?>
 <?php if ( ! Partie::casting_publie( $partie_id ) ) : ?>
-	<p class="mm-notice">Tu peux préparer les fiches dès maintenant. Les fiches personnage ne seront visibles par les joueurs qu'après la publication du casting.</p>
+	<p class="mm-notice">Tu peux préparer les fiches dès maintenant. Les fiches personnage ne seront visibles par les joueureuses qu'après la publication du casting.</p>
 <?php endif; ?>
 <?php if ( $manquantes ) : ?>
 	<p class="mm-notice">Fiche manquante pour : <?php echo esc_html( implode( ', ', array_map( 'get_the_title', $manquantes ) ) ); ?></p>
@@ -67,7 +67,7 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 
 <?php
 if ( $a_envoyer ) {
-	Router::bouton( 'doc_distribuer', $partie_id, sprintf( 'Distribuer %d document(s) aux joueurs', $a_envoyer ), array(), '', 'Distribuer les documents ? Chaque joueur retenu recevra un e-mail.' );
+	Router::bouton( 'doc_distribuer', $partie_id, sprintf( 'Distribuer %d document(s) aux joueureuses', $a_envoyer ), array(), '', 'Distribuer les documents ? Chaque joueureuse retenu·e recevra un e-mail.' );
 }
 ?>
 

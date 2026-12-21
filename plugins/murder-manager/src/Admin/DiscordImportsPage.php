@@ -95,7 +95,7 @@ final class DiscordImportsPage {
 										<option value="<?php echo (int) $u->ID; ?>" <?php selected( $mj ?: get_current_user_id(), $u->ID ); ?>><?php echo esc_html( $u->display_name ); ?></option>
 									<?php endforeach; ?>
 								</select></label>
-								<?php if ( ! $mj ) : ?><br><span class="description">L'auteur Discord n'a pas encore relié son compte au site.</span><?php endif; ?>
+								<?php if ( ! $mj ) : ?><br><span class="description">L'auteur·ice Discord n'a pas encore relié son compte au site.</span><?php endif; ?>
 							</p>
 							<p>
 								<button class="button button-primary">Créer la partie</button>

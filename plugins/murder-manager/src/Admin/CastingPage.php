@@ -87,7 +87,7 @@ final class CastingPage {
 			}
 			?>
 			<p>
-				<?php echo count( $retenus ); ?> joueur(s) retenu(s) · <?php echo count( $persos ); ?> personnage(s) dans le scénario.
+				<?php echo count( $retenus ); ?> joueureuse(s) retenu·e(s) · <?php echo count( $persos ); ?> personnage(s) dans le scénario.
 				<?php if ( $publie ) : ?><span class="mm-badge mm-statut-casting">Casting publié</span><?php endif; ?>
 			</p>
 			<?php
@@ -95,7 +95,7 @@ final class CastingPage {
 			if ( $sans_reponse && ! $publie ) :
 				?>
 				<div class="notice notice-warning inline"><p>
-					<?php echo (int) count( $sans_reponse ); ?> joueur(s) retenu(s) n'ont pas encore rempli le questionnaire de casting.
+					<?php echo (int) count( $sans_reponse ); ?> joueureuse(s) retenu·e(s) n'ont pas encore rempli le questionnaire de casting.
 					<a class="button button-small" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=mm_questionnaire_remind&partie=' . $partie_id ), 'mm_remind_' . $partie_id ) ); ?>">Leur envoyer un rappel</a>
 				</p></div>
 			<?php endif; ?>
@@ -104,14 +104,14 @@ final class CastingPage {
 			<?php endif; ?>
 
 			<?php if ( ! $retenus ) : ?>
-				<p>Retenez d'abord des joueurs dans l'écran <a href="<?php echo esc_url( CandidaturesPage::url( $partie_id ) ); ?>">Candidatures</a>.</p>
+				<p>Retenez d'abord des joueureuses dans l'écran <a href="<?php echo esc_url( CandidaturesPage::url( $partie_id ) ); ?>">Candidatures</a>.</p>
 			<?php else : ?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<?php wp_nonce_field( 'mm_casting_' . $partie_id ); ?>
 				<input type="hidden" name="action" value="mm_casting_save">
 				<input type="hidden" name="partie" value="<?php echo (int) $partie_id; ?>">
 				<table class="widefat striped">
-					<thead><tr><th style="width:18%">Joueur</th><th style="width:22%">Personnage</th><th>Vœux</th><th>Réponses au questionnaire</th></tr></thead>
+					<thead><tr><th style="width:18%">Joueureuse</th><th style="width:22%">Personnage</th><th>Vœux</th><th>Réponses au questionnaire</th></tr></thead>
 					<tbody>
 					<?php foreach ( $retenus as $c ) : ?>
 						<?php
@@ -177,7 +177,7 @@ final class CastingPage {
 				<?php endif; ?>
 				<p class="submit">
 					<button class="button button-primary" name="do" value="save">Enregistrer</button>
-					<button class="button button-primary" name="do" value="publish" onclick="return confirm('Valider le casting et prévenir chaque joueur de son personnage ?');"><?php echo $publie ? 'Enregistrer et renvoyer les personnages' : 'Valider et publier le casting'; ?></button>
+					<button class="button button-primary" name="do" value="publish" onclick="return confirm('Valider le casting et prévenir chaque joueureuse de son personnage ?');"><?php echo $publie ? 'Enregistrer et renvoyer les personnages' : 'Valider et publier le casting'; ?></button>
 					<a class="button" href="<?php echo esc_url( self::url( $partie_id, array( 'suggest' => 1 ) ) ); ?>">Proposition automatique d'après les vœux</a>
 				</p>
 			</form>
@@ -212,7 +212,7 @@ final class CastingPage {
 		$msg    = 'Casting enregistré.';
 		if ( ! is_wp_error( $result ) && 'publish' === sanitize_key( $_POST['do'] ?? '' ) ) {
 			$result = Casting::publish( $partie_id );
-			$msg    = 'Casting publié : les joueurs ont été prévenus.';
+			$msg    = 'Casting publié : les joueureuses ont été prévenu·es.';
 		}
 		$arg = is_wp_error( $result ) ? array( 'mm_err' => $result->get_error_message() ) : array( 'mm_ok' => $msg );
 		wp_safe_redirect( self::url( $partie_id, $arg ) );
@@ -226,7 +226,7 @@ final class CastingPage {
 			wp_die( 'Accès refusé.', 'Accès refusé', array( 'response' => 403 ) );
 		}
 		$n = Casting::rappeler( $partie_id );
-		wp_safe_redirect( self::url( $partie_id, array( 'mm_ok' => sprintf( 'Rappel envoyé à %d joueur(s).', $n ) ) ) );
+		wp_safe_redirect( self::url( $partie_id, array( 'mm_ok' => sprintf( 'Rappel envoyé à %d joueureuse(s).', $n ) ) ) );
 		exit;
 	}
 }

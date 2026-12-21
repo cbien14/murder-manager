@@ -173,10 +173,10 @@ final class Contributions {
 		}
 		$c = Repository::get( $candidature_id );
 		if ( ! $c || Repository::STATUT_RETENU !== $c->statut ) {
-			return new WP_Error( 'mm_paiement', 'Seul le paiement d\'un joueur retenu peut être noté.' );
+			return new WP_Error( 'mm_paiement', 'Seul le paiement d\'un·e joueureuse retenu·e peut être noté.' );
 		}
 		if ( self::est_paye( $candidature_id ) ) {
-			return new WP_Error( 'mm_paiement', 'Ce joueur a déjà payé.' );
+			return new WP_Error( 'mm_paiement', 'Cette personne a déjà payé.' );
 		}
 		self::ajouter(
 			array(
@@ -196,7 +196,7 @@ final class Contributions {
 	public static function relancer( int $candidature_id ): bool|WP_Error {
 		$c = Repository::get( $candidature_id );
 		if ( ! $c || ! self::doit_payer( $c ) || ! $c->user_id ) {
-			return new WP_Error( 'mm_paiement', 'Ce joueur n\'a rien à payer.' );
+			return new WP_Error( 'mm_paiement', 'Cette personne n\'a rien à payer.' );
 		}
 		$pid   = (int) $c->partie_id;
 		$prix  = self::a_payer( $c );
@@ -227,7 +227,7 @@ final class Contributions {
 			}
 			return;
 		}
-		self::rembourser_candidature( $candidature_id, 'Plus retenu (' . ( Repository::STATUTS[ $statut ] ?? $statut ) . ')' );
+		self::rembourser_candidature( $candidature_id, 'Plus retenu·e (' . ( Repository::STATUTS[ $statut ] ?? $statut ) . ')' );
 	}
 
 	public static function on_withdrawn( int $candidature_id ): void {

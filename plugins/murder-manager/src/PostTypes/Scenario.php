@@ -199,8 +199,8 @@ final class Scenario {
 			checked( self::ouvert( $post->ID ), true, false )
 		);
 		$fields = array(
-			'joueurs_min' => array( 'Joueurs min.', 'number' ),
-			'joueurs_max' => array( 'Joueurs max.', 'number' ),
+			'joueurs_min' => array( 'Joueureuses min.', 'number' ),
+			'joueurs_max' => array( 'Joueureuses max.', 'number' ),
 			'duree'       => array( 'Durée (ex. 4 h)', 'text' ),
 			'auteur'      => array( 'Auteur·ice', 'text' ),
 			'age_min'     => array( 'Âge minimum', 'number' ),
@@ -344,11 +344,11 @@ final class Scenario {
 		foreach ( $columns as $key => $label ) {
 			$new[ $key ] = $label;
 			if ( 'title' === $key ) {
-				$new['mm_joueurs'] = 'Joueurs';
+				$new['mm_joueurs'] = 'Joueureuses';
 				$new['mm_persos']  = 'Personnages';
 				$new['mm_duree']   = 'Durée';
 				$new['mm_visible'] = 'Catalogue';
-				$new['mm_ouvert']  = 'Ouvert à tous';
+				$new['mm_ouvert']  = 'Ouvert à tout le monde';
 			}
 		}
 		return $new;

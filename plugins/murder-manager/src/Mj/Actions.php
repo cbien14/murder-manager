@@ -136,7 +136,7 @@ final class Actions {
 			Router::garder_saisie( $data );
 			return array( $r, '', $id ? Router::partie_url( $id ) : Router::url( 'nouvelle' ) );
 		}
-		return array( $r, $id ? 'Partie enregistrée.' : 'Ta partie est créée, en préparation : tu en es le MJ. Ouvre l\'appel quand tout est prêt.', Router::partie_url( $r ) );
+		return array( $r, $id ? 'Partie enregistrée.' : 'Ta partie est créée, en préparation : tu en es MJ. Ouvre l\'appel quand tout est prêt.', Router::partie_url( $r ) );
 	}
 
 	private static function partie_ouvrir( int $id, int $user_id ): array {
@@ -174,13 +174,13 @@ final class Actions {
 	}
 
 	private static function date_fixer( int $id ): array {
-		return array( Service::fix_date( $id, absint( self::champ( 'date' ) ) ), 'Date fixée, les candidats ont été prévenus.', Router::partie_url( $id, 'candidatures' ) );
+		return array( Service::fix_date( $id, absint( self::champ( 'date' ) ) ), 'Date fixée, les candidat·es ont été prévenu·es.', Router::partie_url( $id, 'candidatures' ) );
 	}
 
 	private static function joueur_ajouter( int $id ): array {
 		$membre = Util::find_member( self::champ( 'membre' ) );
 		$r      = is_wp_error( $membre ) ? $membre : Service::add_player( $id, $membre, ! empty( $_POST['retenir'] ) ); // phpcs:ignore WordPress.Security
-		return array( $r, 'Joueur ajouté.', Router::partie_url( $id, 'candidatures' ) );
+		return array( $r, 'Joueureuse ajouté·e.', Router::partie_url( $id, 'candidatures' ) );
 	}
 
 	/* ---- Contributions ---- */
@@ -239,13 +239,13 @@ final class Actions {
 		$msg = 'Casting enregistré.';
 		if ( ! is_wp_error( $r ) && '' !== self::champ( 'publier' ) ) {
 			$r   = Casting::publish( $id );
-			$msg = 'Casting publié : les joueurs ont été prévenus.';
+			$msg = 'Casting publié : les joueureuses ont été prévenu·es.';
 		}
 		return array( $r, $msg, Router::partie_url( $id, 'casting' ) );
 	}
 
 	private static function casting_rappel( int $id ): array {
-		return array( true, sprintf( 'Rappel envoyé à %d joueur(s).', Casting::rappeler( $id ) ), Router::partie_url( $id, 'casting' ) );
+		return array( true, sprintf( 'Rappel envoyé à %d joueureuse(s).', Casting::rappeler( $id ) ), Router::partie_url( $id, 'casting' ) );
 	}
 
 	/* ---- Documents ---- */
@@ -273,7 +273,7 @@ final class Actions {
 	}
 
 	private static function doc_distribuer( int $id ): array {
-		return array( true, sprintf( '%d document(s) distribué(s), les joueurs ont été prévenus.', Documents::distribute( $id ) ), Router::partie_url( $id, 'documents' ) );
+		return array( true, sprintf( '%d document(s) distribué(s), les joueureuses ont été prévenu·es.', Documents::distribute( $id ) ), Router::partie_url( $id, 'documents' ) );
 	}
 
 	/* ---- Scénarios ---- */
@@ -351,7 +351,7 @@ final class Actions {
 				'mj_id'       => $user_id,
 			)
 		);
-		return array( $r, 'La partie est créée : tu en es le MJ.', is_wp_error( $r ) ? Router::url( 'annonces' ) : Router::partie_url( $r ) );
+		return array( $r, 'La partie est créée : tu en es MJ.', is_wp_error( $r ) ? Router::url( 'annonces' ) : Router::partie_url( $r ) );
 	}
 
 	private static function import_ignorer( int $id, int $user_id ): array {

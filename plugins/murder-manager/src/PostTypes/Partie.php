@@ -22,7 +22,7 @@ final class Partie {
 
 	public const STATUTS = array(
 		self::STATUT_BROUILLON  => 'En préparation',
-		self::STATUT_APPEL      => 'Appel à joueurs ouvert',
+		self::STATUT_APPEL      => 'Appel à joueureuses ouvert',
 		self::STATUT_DATE_FIGEE => 'Date fixée',
 		self::STATUT_CASTING    => 'Casting validé',
 		self::STATUT_PRETE      => 'Fiches distribuées',
@@ -35,8 +35,8 @@ final class Partie {
 	public const PERSOS_RETENUS  = 'retenus';
 	public const PERSOS_PUBLICS  = 'publics';
 	public const PERSOS_VISIBILITES = array(
-		self::PERSOS_MASQUES => 'Masqués : seuls les MJ les voient',
-		self::PERSOS_RETENUS => 'Visibles par les joueurs retenus, dans leur questionnaire',
+		self::PERSOS_MASQUES => 'Masqués : seul·es les MJ les voient',
+		self::PERSOS_RETENUS => 'Visibles par les joueureuses retenu·es, dans leur questionnaire',
 		self::PERSOS_PUBLICS => 'Publics : affichés sur la page de l\'appel',
 	);
 

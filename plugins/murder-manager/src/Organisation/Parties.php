@@ -40,7 +40,7 @@ final class Parties {
 			return new WP_Error( 'mm_scenario', 'Choisis un de tes scénarios ou donne le titre d\'un nouveau.' );
 		}
 		if ( '' === $nouveau && $scenario_id !== $actuel && ! Roles::can_use_scenario( $user_id, $scenario_id ) ) {
-			return new WP_Error( 'mm_scenario', 'Tu ne peux utiliser que tes scénarios, ceux qu\'on a partagés avec toi ou ceux ouverts à tous.' );
+			return new WP_Error( 'mm_scenario', 'Tu ne peux utiliser que tes scénarios, ceux qu\'on a partagés avec toi ou ceux ouverts à tout le monde.' );
 		}
 		if ( $actuel && ( '' !== $nouveau || $scenario_id !== $actuel ) && self::casting_commence( $partie_id ) ) {
 			return new WP_Error( 'mm_scenario', 'Le scénario ne peut plus changer : des personnages sont déjà attribués ou ont une fiche.' );
@@ -151,11 +151,11 @@ final class Parties {
 			if ( ! get_post_meta( $partie_id, 'validation_demandee', true ) ) {
 				self::demander_validation( $partie_id );
 			}
-			return 'Ta demande est envoyée : l\'appel s\'ouvrira dès qu\'un administrateur l\'aura validé.';
+			return 'Ta demande est envoyée : l\'appel s\'ouvrira dès qu\'un·e admin l\'aura validé.';
 		}
 		delete_post_meta( $partie_id, 'validation_demandee' );
 		self::publier( $partie_id );
-		return 'L\'appel à joueurs est ouvert !';
+		return 'L\'appel à joueureuses est ouvert !';
 	}
 
 	private static function publier( int $partie_id ): void {
@@ -171,7 +171,7 @@ final class Parties {
 			get_users( array( 'capability' => 'mm_manage_all', 'fields' => 'ID' ) ),
 			'Partie à valider : ' . get_the_title( $partie_id ),
 			sprintf(
-				'<p><strong>%s</strong> propose la partie <em>%s</em> et demande l\'ouverture de l\'appel à joueurs.</p>',
+				'<p><strong>%s</strong> propose la partie <em>%s</em> et demande l\'ouverture de l\'appel à joueureuses.</p>',
 				esc_html( Util::user_name( (int) get_post_field( 'post_author', $partie_id ) ) ),
 				esc_html( get_the_title( $partie_id ) )
 			) . Mail::link( admin_url( 'admin.php?page=mm' ), 'Voir la demande' )
@@ -202,9 +202,9 @@ final class Parties {
 		if ( $ok ) {
 			update_post_meta( $partie_id, 'validee', 1 );
 			self::publier( $partie_id );
-			$texte = '<p>Ta partie <em>%s</em> est validée : l\'appel à joueurs est ouvert.</p>';
+			$texte = '<p>Ta partie <em>%s</em> est validée : l\'appel à joueureuses est ouvert.</p>';
 		} else {
-			$texte = '<p>L\'ouverture de l\'appel pour <em>%s</em> n\'a pas été acceptée en l\'état. Vois avec un administrateur de l\'association, puis refais une demande.</p>';
+			$texte = '<p>L\'ouverture de l\'appel pour <em>%s</em> n\'a pas été acceptée en l\'état. Vois avec un·e admin de l\'association, puis refais une demande.</p>';
 		}
 		Mail::to_users(
 			Partie::all_mj_ids( $partie_id ),
@@ -272,7 +272,7 @@ final class Parties {
 
 	public static function supprimer( int $partie_id ): bool|WP_Error {
 		if ( ! self::supprimable( $partie_id ) ) {
-			return new WP_Error( 'mm_suppr', 'Cette partie a déjà des joueurs ou a été ouverte : annule-la plutôt.' );
+			return new WP_Error( 'mm_suppr', 'Cette partie a déjà des joueureuses ou a été ouverte : annule-la plutôt.' );
 		}
 		delete_post_meta( $partie_id, 'validation_demandee' );
 		return wp_trash_post( $partie_id ) ? true : new WP_Error( 'mm_suppr', 'La suppression a échoué.' );

@@ -84,7 +84,7 @@ final class PartieMetabox {
 							<option value="<?php echo (int) $u->ID; ?>" <?php selected( in_array( (int) $u->ID, $mj_ids, true ) ); ?>><?php echo esc_html( $u->display_name ); ?></option>
 						<?php endforeach; ?>
 					</select>
-					<p class="description">L'auteur de la partie est MJ d'office. Ctrl+clic pour en sélectionner plusieurs.</p>
+					<p class="description">L'auteur·ice de la partie est MJ d'office. Ctrl+clic pour en sélectionner plusieurs.</p>
 				</td>
 			</tr>
 			<tr>
@@ -93,7 +93,7 @@ final class PartieMetabox {
 			</tr>
 			<tr>
 				<th><label for="mm_places_max">Places</label></th>
-				<td><input type="number" min="1" id="mm_places_max" name="mm_data[places_max]" value="<?php echo esc_attr( (string) get_post_meta( $post->ID, 'places_max', true ) ); ?>" class="small-text"> <span class="description">vide = nombre max. de joueurs du scénario</span></td>
+				<td><input type="number" min="1" id="mm_places_max" name="mm_data[places_max]" value="<?php echo esc_attr( (string) get_post_meta( $post->ID, 'places_max', true ) ); ?>" class="small-text"> <span class="description">vide = nombre max. de joueureuses du scénario</span></td>
 			</tr>
 			<tr>
 				<th>Accès</th>
@@ -107,9 +107,9 @@ final class PartieMetabox {
 							<option value="<?php echo esc_attr( $value ); ?>" <?php selected( Partie::persos_visibilite( $post->ID ), $value ); ?>><?php echo esc_html( $label ); ?></option>
 						<?php endforeach; ?>
 					</select>
-					<p class="description">Si les personnages sont masqués, la question « vœux de personnages » est retirée du questionnaire des joueurs.</p>
-					<label><input type="checkbox" name="mm_data[distribution_visible]" value="1" <?php checked( Partie::distribution_visible( $post->ID ) ); ?>> Une fois le casting publié, montrer aux joueurs qui joue quel personnage</label>
-					<p class="description">Sinon, chaque joueur ne voit que son propre personnage.</p>
+					<p class="description">Si les personnages sont masqués, la question « vœux de personnages » est retirée du questionnaire des joueureuses.</p>
+					<label><input type="checkbox" name="mm_data[distribution_visible]" value="1" <?php checked( Partie::distribution_visible( $post->ID ) ); ?>> Une fois le casting publié, montrer aux joueureuses qui joue quel personnage</label>
+					<p class="description">Sinon, chaque joueureuse ne voit que son propre personnage.</p>
 				</td>
 			</tr>
 			<tr>
@@ -117,7 +117,7 @@ final class PartieMetabox {
 				<td><input type="datetime-local" id="mm_date_limite" name="mm_data[date_limite_candidature]" value="<?php echo esc_attr( Util::mysql_to_input( Partie::date_limite( $post->ID ) ) ); ?>"></td>
 			</tr>
 		</table>
-		<p class="description">Le texte principal de la partie est l'annonce visible par les joueurs (ambiance, infos pratiques, costumes…).</p>
+		<p class="description">Le texte principal de la partie est l'annonce visible par les joueureuses (ambiance, infos pratiques, costumes…).</p>
 		<?php
 	}
 
@@ -126,7 +126,7 @@ final class PartieMetabox {
 		$retenue = (int) get_post_meta( $post->ID, 'date_retenue_id', true );
 		$totals  = $dates ? Repository::dispo_totals( $post->ID ) : array();
 		?>
-		<p class="description">Proposez une ou plusieurs dates : les joueurs indiqueront leurs disponibilités en candidatant. Vous fixerez ensuite la date depuis l'écran « Candidatures ».</p>
+		<p class="description">Proposez une ou plusieurs dates : les joueureuses indiqueront leurs disponibilités en candidatant. Vous fixerez ensuite la date depuis l'écran « Candidatures ».</p>
 		<table class="widefat mm-dates">
 			<thead><tr><th>Début</th><th>Fin (optionnel)</th><th>Dispos (oui / peut-être)</th><th></th></tr></thead>
 			<tbody id="mm-dates-rows">
@@ -171,7 +171,7 @@ final class PartieMetabox {
 				count( Repository::for_partie( $post->ID, Repository::ACTIFS ) )
 			);
 		}
-		echo '<p class="description">« Appel à joueurs ouvert » rend la candidature possible sur le site (la partie doit être publiée).</p>';
+		echo '<p class="description">« Appel à joueureuses ouvert » rend la candidature possible sur le site (la partie doit être publiée).</p>';
 	}
 
 	public static function save( int $post_id, \WP_Post $post ): void {
@@ -213,7 +213,7 @@ final class PartieMetabox {
 		$columns['mm_scenario'] = 'Scénario';
 		$columns['mm_date']     = 'Date';
 		$columns['mm_statut']   = 'Statut';
-		$columns['mm_places']   = 'Retenus / places';
+		$columns['mm_places']   = 'Retenu·es / places';
 		$columns['mm_cands']    = 'Candidatures';
 		$columns['mm_mj']       = 'MJ';
 		return $columns;

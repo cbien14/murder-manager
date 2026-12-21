@@ -27,9 +27,9 @@ final class Billetterie {
 	public const HOOK_PARTIE = 'mm_helloasso_billets_partie';
 
 	public const TARIFS = array(
-		'non_adherent' => 'Non adhérent',
-		'adherent'     => 'Adhérent',
-		'mj_adherent'  => 'MJ adhérent',
+		'non_adherent' => 'Non adhérent·e',
+		'adherent'     => 'Adhérent·e',
+		'mj_adherent'  => 'MJ adhérent·e',
 	);
 
 	public const ETATS = array(
@@ -39,7 +39,7 @@ final class Billetterie {
 	);
 
 	public const MOMENTS = array(
-		'retenu'  => 'Dès que le joueur est retenu',
+		'retenu'  => 'Dès que la personne est retenue',
 		'casting' => 'Après la publication du casting',
 	);
 
@@ -509,7 +509,7 @@ final class Billetterie {
 		switch ( $do ) {
 			case 'relire':
 				$r   = self::relire( $id );
-				$msg = is_wp_error( $r ) ? array( 'mm_err' => $r->get_error_message() ) : array( 'mm_ok' => sprintf( '%d billet(s) lu(s), %d relié(s) à un joueur, %d sans joueur. %s', $r['lus'], $r['relies'], $r['orphelins'], self::resume_tarifs( $id ) ) );
+				$msg = is_wp_error( $r ) ? array( 'mm_err' => $r->get_error_message() ) : array( 'mm_ok' => sprintf( '%d billet(s) lu(s), %d relié(s) à un·e joueureuse, %d sans joueureuse. %s', $r['lus'], $r['relies'], $r['orphelins'], self::resume_tarifs( $id ) ) );
 				break;
 			case 'accepter':
 				Contributions::modifier( $id, array( 'tarif_attendu' => '', 'note' => 'Tarif accepté par ' . Util::user_name( get_current_user_id() ) ) );

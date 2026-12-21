@@ -50,7 +50,7 @@ final class Roles {
 	public static function install(): void {
 		self::retirer_role_mj();
 		if ( ! get_role( self::ROLE_ADHERENT ) ) {
-			add_role( self::ROLE_ADHERENT, 'Adhérent', array( 'read' => true ) );
+			add_role( self::ROLE_ADHERENT, 'Adhérent·e', array( 'read' => true ) );
 		}
 		$admin = get_role( 'administrator' );
 		if ( $admin ) {

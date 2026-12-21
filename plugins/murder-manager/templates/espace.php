@@ -54,7 +54,7 @@ $onglets = array(
 				)[ $tab ]
 			);
 			?>
-			<a href="<?php echo esc_url( Pages::appels_url() ); ?>">Voir les appels à joueurs →</a>
+			<a href="<?php echo esc_url( Pages::appels_url() ); ?>">Voir les appels à joueureuses →</a>
 		</p>
 	<?php else : ?>
 		<ul class="mm-list">

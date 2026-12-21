@@ -43,7 +43,7 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 				</div>
 				<?php
 				if ( $did !== $retenue && ! $finie ) {
-					Router::bouton( 'date_fixer', $partie_id, 'Fixer cette date', array( 'date' => $did ), $did === $best ? '' : 'mm-button-light', 'Fixer cette date ? Les candidats indisponibles passeront en liste d\'attente et tout le monde sera prévenu.' );
+					Router::bouton( 'date_fixer', $partie_id, 'Fixer cette date', array( 'date' => $did ), $did === $best ? '' : 'mm-button-light', 'Fixer cette date ? Les candidat·es indisponibles passeront en liste d\'attente et tout le monde sera prévenu.' );
 				}
 				?>
 			</li>
@@ -52,10 +52,10 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 </section>
 
 <section class="mm-section">
-	<h3>Joueurs</h3>
+	<h3>Joueureuses</h3>
 	<?php if ( $prix ) : ?>
 		<?php $retenus = array_filter( $cands, static fn( $c ) => Repository::STATUT_RETENU === $c->statut ); ?>
-		<p>Billetterie : <?php echo count( array_filter( $retenus, static fn( $c ) => Contributions::est_paye( (int) $c->id ) ) ); ?> / <?php echo count( $retenus ); ?> joueur(s) retenu(s) ont payé.</p>
+		<p>Billetterie : <?php echo count( array_filter( $retenus, static fn( $c ) => Contributions::est_paye( (int) $c->id ) ) ); ?> / <?php echo count( $retenus ); ?> joueureuse(s) retenu·e(s) ont payé.</p>
 	<?php endif; ?>
 	<?php if ( ! $cands ) : ?>
 		<p class="mm-muted">Aucune candidature pour l'instant.</p>
@@ -64,7 +64,7 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 		<table class="mm-table mm-empilable">
 			<thead>
 				<tr>
-					<th>Joueur·se</th><th>Statut</th>
+					<th>Joueureuse</th><th>Statut</th>
 					<?php foreach ( $dates as $d ) : ?><th><?php echo esc_html( Util::format_datetime( $d->debut, 'D j M' ) ); ?></th><?php endforeach; ?>
 					<th>Infos</th><?php if ( $prix ) : ?><th>Billet</th><?php endif; ?><th>Actions</th>
 				</tr>
@@ -73,7 +73,7 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 			<?php foreach ( $cands as $c ) : ?>
 				<?php $dispos = Repository::dispos( (int) $c->id ); ?>
 				<tr class="mm-cand-<?php echo esc_attr( $c->statut ); ?>">
-					<td data-label="Joueur·se"><strong><?php echo esc_html( Repository::display_name( $c ) ); ?></strong></td>
+					<td data-label="Joueureuse"><strong><?php echo esc_html( Repository::display_name( $c ) ); ?></strong></td>
 					<td data-label="Statut"><?php echo esc_html( Repository::STATUTS[ $c->statut ] ?? $c->statut ); ?></td>
 					<?php foreach ( $dates as $d ) : ?>
 						<?php $r = $dispos[ (int) $d->id ] ?? ''; ?>
@@ -87,7 +87,7 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 								<?php echo esc_html( Contributions::libelle( $paie ) ); ?>
 								<?php if ( Contributions::doit_payer( $c ) ) : ?>
 									<div class="mm-actions">
-										<?php if ( $admin ) : ?><?php Router::bouton( 'paiement_liquide', $partie_id, 'Payé hors billetterie', array( 'cand' => $c->id ), 'mm-button-small mm-button-light', 'Noter que ce joueur a payé autrement que par la billetterie ?' ); ?><?php endif; ?>
+										<?php if ( $admin ) : ?><?php Router::bouton( 'paiement_liquide', $partie_id, 'Payé hors billetterie', array( 'cand' => $c->id ), 'mm-button-small mm-button-light', 'Noter que cette personne a payé autrement que par la billetterie ?' ); ?><?php endif; ?>
 										<?php if ( $c->user_id ) : ?><?php Router::bouton( 'paiement_relance', $partie_id, 'Relancer', array( 'cand' => $c->id ), 'mm-button-small mm-button-light' ); ?><?php endif; ?>
 									</div>
 								<?php elseif ( $admin && $paie && Contributions::A_REMBOURSER === $paie->statut ) : ?>
@@ -117,7 +117,7 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 
 <?php if ( ! $finie ) : ?>
 	<section class="mm-section">
-		<h3>Ajouter un joueur toi-même</h3>
+		<h3>Ajouter un·e joueureuse toi-même</h3>
 		<?php Router::form( 'joueur_ajouter', $partie_id ); ?>
 			<p>
 				<label for="mm_joueur">Membre</label>

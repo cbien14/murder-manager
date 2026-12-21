@@ -45,7 +45,7 @@ final class Util {
 
 	public static function user_name( int $user_id ): string {
 		$user = get_userdata( $user_id );
-		return $user ? $user->display_name : __( '(utilisateur supprimé)', 'murder-manager' );
+		return $user ? $user->display_name : __( '(compte supprimé)', 'murder-manager' );
 	}
 
 	/**

@@ -8,7 +8,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	public const DB_VERSION = '4';
+	public const DB_VERSION = '5';
 
 	/** Noms courts des tables (sans préfixe). */
 	public const TABLES = array(
@@ -189,6 +189,7 @@ final class Schema {
 
 		self::migrer_contributions();
 		self::migrer_prix_billetterie();
+		self::migrer_inclusif();
 		update_option( 'mm_db_version', self::DB_VERSION );
 	}
 
@@ -231,6 +232,19 @@ final class Schema {
 				unset( $reglages[ $cle ] );
 			}
 			update_option( 'mm_settings', $reglages );
+		}
+	}
+
+	/** Version 5 : écriture inclusive des noms créés par le plugin, s'ils n'ont pas été changés depuis. */
+	private static function migrer_inclusif(): void {
+		$page = (int) Settings::get( 'page_appels' );
+		if ( $page && 'Appels à joueurs' === get_post_field( 'post_title', $page ) ) {
+			wp_update_post( array( 'ID' => $page, 'post_title' => 'Appels à joueureuses' ) );
+		}
+		$roles = wp_roles();
+		if ( isset( $roles->roles[ Roles::ROLE_ADHERENT ] ) && 'Adhérent' === $roles->roles[ Roles::ROLE_ADHERENT ]['name'] ) {
+			$roles->roles[ Roles::ROLE_ADHERENT ]['name'] = 'Adhérent·e';
+			update_option( $roles->role_key, $roles->roles );
 		}
 	}
 

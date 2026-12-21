@@ -31,14 +31,14 @@ $libres = array_diff( $persos, array_map( $choisi, $retenus ) );
 echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 ?>
 <p>
-	<?php echo count( $retenus ); ?> joueur(s) retenu(s) · <?php echo count( $persos ); ?> personnage(s) dans le scénario
+	<?php echo count( $retenus ); ?> joueureuse(s) retenu·e(s) · <?php echo count( $persos ); ?> personnage(s) dans le scénario
 	<?php if ( $publie ) : ?><span class="mm-badge mm-statut-casting">Casting publié</span><?php endif; ?>
 	<?php if ( $sid ) : ?>· <a href="<?php echo esc_url( Router::scenario_url( $sid ) . '#mm-personnages' ); ?>"><?php echo Roles::can_edit_scenario( $user_id, $sid ) ? 'Gérer les personnages' : 'Voir les personnages'; ?></a><?php endif; ?>
 </p>
 
 <?php if ( $sans ) : ?>
 	<div class="mm-notice">
-		<p><?php echo count( $sans ); ?> joueur(s) retenu(s) n'ont pas encore rempli le questionnaire.</p>
+		<p><?php echo count( $sans ); ?> joueureuse(s) retenu·e(s) n'ont pas encore rempli le questionnaire.</p>
 		<?php Router::bouton( 'casting_rappel', $partie_id, 'Leur envoyer un rappel' ); ?>
 	</div>
 <?php endif; ?>
@@ -47,10 +47,10 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 <?php endif; ?>
 
 <?php if ( ! $retenus ) : ?>
-	<p class="mm-muted">Retiens d'abord des joueurs dans l'onglet <a href="<?php echo esc_url( Router::partie_url( $partie_id, 'candidatures' ) ); ?>">Candidatures</a>.</p>
+	<p class="mm-muted">Retiens d'abord des joueureuses dans l'onglet <a href="<?php echo esc_url( Router::partie_url( $partie_id, 'candidatures' ) ); ?>">Candidatures</a>.</p>
 <?php else : ?>
 	<?php if ( count( $persos ) < count( $retenus ) ) : ?>
-		<p class="mm-notice mm-notice-error">Il y a moins de personnages que de joueurs retenus : complète le scénario avant de publier le casting.</p>
+		<p class="mm-notice mm-notice-error">Il y a moins de personnages que de joueureuses retenu·es : complète le scénario avant de publier le casting.</p>
 	<?php endif; ?>
 	<?php Router::form( 'casting', $partie_id ); ?>
 		<?php foreach ( $retenus as $c ) : ?>
@@ -95,7 +95,7 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 		<?php endif; ?>
 		<div class="mm-actions">
 			<button type="submit" class="mm-button mm-button-light">Enregistrer sans prévenir</button>
-			<button type="submit" class="mm-button" name="publier" value="1" onclick="return confirm('Publier le casting et prévenir chaque joueur de son personnage ?');"><?php echo $publie ? 'Enregistrer et renvoyer les personnages' : 'Publier le casting'; ?></button>
+			<button type="submit" class="mm-button" name="publier" value="1" onclick="return confirm('Publier le casting et prévenir chaque joueureuse de son personnage ?');"><?php echo $publie ? 'Enregistrer et renvoyer les personnages' : 'Publier le casting'; ?></button>
 			<a class="mm-button mm-button-light" href="<?php echo esc_url( add_query_arg( 'proposition', 1, Router::partie_url( $partie_id, 'casting' ) ) ); ?>">Proposition automatique</a>
 		</div>
 	</form>

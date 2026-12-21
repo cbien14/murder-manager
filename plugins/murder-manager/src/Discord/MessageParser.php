@@ -17,7 +17,7 @@ final class MessageParser {
 		'octobre' => 10, 'oct' => 10, 'novembre' => 11, 'nov' => 11, 'decembre' => 12, 'dec' => 12,
 	);
 
-	private const MOTS_CLES = '/\b(murder|partie|session|sc[ée]nario|places?|joueur|joueuse|inscri|gn|enqu[êe]te|mj)\b/iu';
+	private const MOTS_CLES = '/\b(murder|partie|session|sc[ée]nario|places?|joueur|joueuse|joueureuses?|inscri|gn|enqu[êe]te|mj)\b/iu';
 
 	/**
 	 * @param string $content  texte du message
@@ -117,7 +117,7 @@ final class MessageParser {
 	}
 
 	private static function places( string $content ): int {
-		if ( preg_match( '/(\d{1,2})\s*(?:places?|joueur(?:euse)?s?|joueuses|participant(?:e)?s?|pj)\b/iu', $content, $m ) ) {
+		if ( preg_match( '/(\d{1,2})\s*(?:places?|joueureuses?|joueur(?:[·.]?euse)?s?|joueur·?se?s?|joueuses|participant(?:[·.]?e)?s?|pj)\b/iu', $content, $m ) ) {
 			return (int) $m[1];
 		}
 		return 0;
