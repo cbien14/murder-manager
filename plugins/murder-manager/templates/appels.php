@@ -42,6 +42,7 @@ defined( 'ABSPATH' ) || exit;
 								<?php foreach ( $genres as $g ) : ?><span class="mm-badge mm-badge-genre"><?php echo esc_html( $g ); ?></span><?php endforeach; ?>
 							</div>
 							<h3><?php echo esc_html( get_the_title( $pid ) ); ?></h3>
+							<?php echo Scenario::trigger_warnings_html( $sid ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 							<p class="mm-muted">
 								<?php
 								if ( $retenue ) {

@@ -2,6 +2,7 @@
 namespace MurderManager\Discord;
 
 use MurderManager\PostTypes\Partie;
+use MurderManager\PostTypes\Scenario;
 use MurderManager\Recruitment\Service;
 use MurderManager\Settings;
 use MurderManager\Util;
@@ -140,6 +141,10 @@ final class Publisher {
 		}
 		if ( Partie::reservee_adherents( $partie_id ) ) {
 			$fields[] = array( 'name' => 'Accès', 'value' => 'Réservée aux adhérent·es' );
+		}
+		$tw = Scenario::trigger_warnings( $sid );
+		if ( $tw ) {
+			$fields[] = array( 'name' => '⚠️ Trigger warnings', 'value' => mb_substr( implode( ', ', $tw ), 0, 1000 ) );
 		}
 
 		$desc = $sid ? wp_strip_all_tags( get_the_excerpt( $sid ) ) : '';

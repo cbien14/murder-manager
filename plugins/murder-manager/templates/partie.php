@@ -49,6 +49,7 @@ $dates_form   = $retenue ? array( $retenue ) : $dates;
 				<span class="mm-badge mm-badge-genre"><?php echo esc_html( $g ); ?></span>
 			<?php endforeach; ?>
 		</div>
+		<?php echo Scenario::trigger_warnings_html( $scenario_id ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 		<dl class="mm-facts">
 			<?php if ( $scenario_id ) : ?>
 				<dt>Scénario</dt><dd><?php echo Scenario::link( $scenario_id ); // phpcs:ignore WordPress.Security.EscapeOutput ?>

@@ -37,14 +37,21 @@ final class PartieView {
 	public static function assets(): void {
 		wp_register_style( 'mm-front', MM_URL . 'assets/css/front.css', array(), MM_VERSION );
 		wp_register_script( 'mm-front', MM_URL . 'assets/js/front.js', array(), MM_VERSION, true );
-		if ( is_singular( Partie::TYPE ) ) {
+		if ( is_singular( array( Partie::TYPE, Scenario::TYPE ) ) ) {
 			wp_enqueue_style( 'mm-front' );
 			wp_enqueue_script( 'mm-front' );
 		}
 	}
 
 	public static function content( string $content ): string {
-		if ( ! is_singular( Partie::TYPE ) || ! in_the_loop() || ! is_main_query() ) {
+		if ( ! in_the_loop() || ! is_main_query() ) {
+			return $content;
+		}
+		if ( is_singular( Scenario::TYPE ) ) {
+			$tw = Scenario::trigger_warnings_html( (int) get_the_ID() );
+			return $tw ? '<div class="mm">' . $tw . '</div>' . $content : $content;
+		}
+		if ( ! is_singular( Partie::TYPE ) ) {
 			return $content;
 		}
 		$partie_id = get_the_ID();

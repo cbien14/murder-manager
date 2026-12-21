@@ -65,6 +65,18 @@ $champs = array(
 					<?php endif; ?>
 					<span class="mm-help">Écris ce que tu veux ; sépare plusieurs genres par des virgules.</span>
 				</p>
+				<?php
+				$tws = get_terms( array( 'taxonomy' => Scenario::TAXONOMY_TW, 'hide_empty' => false, 'fields' => 'names' ) );
+				$tw  = implode( ', ', Scenario::trigger_warnings( $scenario_id ) );
+				?>
+				<p>
+					<label for="mm_s_tw">Trigger warnings</label>
+					<input type="text" id="mm_s_tw" name="mm_data[trigger_warnings]" list="mm_s_tws" maxlength="500" value="<?php echo esc_attr( Router::old( 'trigger_warnings', $tw ) ); ?>" placeholder="Violence, mort, enfermement…">
+					<?php if ( $tws && ! is_wp_error( $tws ) ) : ?>
+						<datalist id="mm_s_tws"><?php foreach ( $tws as $t ) : ?><option value="<?php echo esc_attr( $t ); ?>"></option><?php endforeach; ?></datalist>
+					<?php endif; ?>
+					<span class="mm-help">Contenus sensibles du scénario, séparés par des virgules. Ils sont affichés sur l'annonce, avant que les joueureuses candidatent.</span>
+				</p>
 			</div>
 			<p>
 				<label for="mm_s_image">Image</label>

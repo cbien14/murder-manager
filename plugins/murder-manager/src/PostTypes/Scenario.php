@@ -12,6 +12,9 @@ final class Scenario {
 	public const TYPE     = 'mm_scenario';
 	public const TAXONOMY = 'mm_genre';
 
+	/** Trigger warnings : saisis librement comme les genres, affichés avant de candidater. */
+	public const TAXONOMY_TW = 'mm_trigger_warning';
+
 	public const META = array(
 		'joueurs_min' => 'integer',
 		'joueurs_max' => 'integer',
@@ -66,6 +69,32 @@ final class Scenario {
 				'show_in_rest'      => true,
 				'show_admin_column' => true,
 				'rewrite'           => array( 'slug' => 'genre-murder' ),
+				'capabilities'      => array(
+					'manage_terms' => 'mm_organize',
+					'edit_terms'   => 'mm_organize',
+					'delete_terms' => 'mm_organize',
+					'assign_terms' => 'mm_organize',
+				),
+			)
+		);
+
+		register_taxonomy(
+			self::TAXONOMY_TW,
+			array( self::TYPE ),
+			array(
+				'labels'            => array(
+					'name'                       => 'Trigger warnings',
+					'singular_name'              => 'Trigger warning',
+					'add_new_item'               => 'Ajouter un trigger warning',
+					'separate_items_with_commas' => 'Séparez les avertissements par des virgules',
+					'choose_from_most_used'      => 'Choisir parmi les plus utilisés',
+				),
+				'hierarchical'      => false,
+				'public'            => false,
+				'show_ui'           => true,
+				'show_in_rest'      => true,
+				'show_admin_column' => true,
+				'rewrite'           => false,
 				'capabilities'      => array(
 					'manage_terms' => 'mm_organize',
 					'edit_terms'   => 'mm_organize',
@@ -162,6 +191,22 @@ final class Scenario {
 	public static function link( int $id ): string {
 		$titre = esc_html( get_the_title( $id ) );
 		return 'publish' === get_post_status( $id ) ? sprintf( '<a href="%s">%s</a>', esc_url( get_permalink( $id ) ), $titre ) : $titre;
+	}
+
+	/** @return string[] trigger warnings du scénario */
+	public static function trigger_warnings( int $id ): array {
+		$noms = $id ? wp_get_post_terms( $id, self::TAXONOMY_TW, array( 'fields' => 'names' ) ) : array();
+		return is_wp_error( $noms ) ? array() : $noms;
+	}
+
+	/** Bloc « Trigger warnings » (HTML), vide s'il n'y en a pas. */
+	public static function trigger_warnings_html( int $id ): string {
+		$tw = self::trigger_warnings( $id );
+		if ( ! $tw ) {
+			return '';
+		}
+		$badges = implode( ' ', array_map( static fn( $t ) => '<span class="mm-badge mm-badge-tw">' . esc_html( $t ) . '</span>', $tw ) );
+		return '<div class="mm-tw" role="note"><strong>⚠️ Trigger warnings</strong> ' . $badges . '</div>';
 	}
 
 	/** @return \WP_Post[] */

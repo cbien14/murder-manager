@@ -131,6 +131,29 @@ class OrganiserTest extends TestCase {
 		$this->assertSame( array(), wp_get_post_terms( $sid, Scenario::TAXONOMY, array( 'fields' => 'names' ) ), 'genre vidé' );
 	}
 
+	public function test_trigger_warnings_saisis_et_affiches(): void {
+		[ $pid ] = $this->make_partie();
+		$sid     = Partie::scenario_id( $pid );
+		$auteur  = (int) get_post_field( 'post_author', $sid );
+		wp_insert_term( 'Violence', Scenario::TAXONOMY_TW );
+		Scenarios::save( $sid, $auteur ?: 1, array( 'titre' => 'Scénario test', 'trigger_warnings' => 'violence, Mort d\'un proche , mort d\'un proche' ) );
+		$tw = Scenario::trigger_warnings( $sid );
+		sort( $tw );
+		$this->assertSame( array( "Mort d'un proche", 'Violence' ), $tw, 'existant repris, doublon ignoré' );
+
+		$html = Scenario::trigger_warnings_html( $sid );
+		$this->assertStringContainsString( 'Trigger warnings', $html );
+		$this->assertStringContainsString( 'Violence', $html );
+		$this->assertStringContainsString( 'Trigger warnings', \MurderManager\Front\PartieView::render( $pid ) );
+
+		$champs = array_column( \MurderManager\Discord\Publisher::embed( $pid )['fields'], 'value', 'name' );
+		$this->assertStringContainsString( 'Violence', $champs['⚠️ Trigger warnings'] ?? '' );
+
+		Scenarios::save( $sid, $auteur ?: 1, array( 'titre' => 'Scénario test', 'trigger_warnings' => '' ) );
+		$this->assertSame( '', Scenario::trigger_warnings_html( $sid ) );
+		$this->assertArrayNotHasKey( '⚠️ Trigger warnings', array_column( \MurderManager\Discord\Publisher::embed( $pid )['fields'], 'value', 'name' ) );
+	}
+
 	/** Sans ce contrôle, créer une partie suffirait à lire l'intrigue de n'importe quel scénario. */
 	public function test_cannot_use_someone_elses_scenario_to_read_it(): void {
 		[ $sid ] = $this->make_scenario();

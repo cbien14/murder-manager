@@ -155,6 +155,7 @@ final class SeedCommand {
 				'par'     => 'mj',
 				'partage' => 'mj2',
 				'genre'   => 'Années folles',
+				'tw'      => 'Meurtre, poison',
 				'resume'  => "Paris, 1926. Le soir de la générale, la vedette du Théâtre des Lilas s'effondre en coulisses. Toute la troupe est retenue jusqu'à l'arrivée de la police : chacun a une bonne raison de se taire… et une meilleure encore d'accuser les autres.",
 				'min'     => 6,
 				'max'     => 8,
@@ -176,6 +177,7 @@ final class SeedCommand {
 				'par'     => 'mj',
 				'partage' => 'mj2',
 				'genre'   => 'Science-fiction',
+				'tw'      => 'Huis clos, mort',
 				'resume'  => "Une station de recherche isolée sur une lune glacée. La tempête coupe les communications pour 72 heures, et la commandante vient d'être retrouvée sans vie dans le module serre. L'IA de bord, elle, refuse de dire ce qu'elle a vu.",
 				'min'     => 5,
 				'max'     => 7,
@@ -196,6 +198,7 @@ final class SeedCommand {
 				'par'     => 'mj',
 				'partage' => '',
 				'genre'   => 'Gothique',
+				'tw'      => 'Meurtre, folie',
 				'resume'  => "1893, un manoir battu par la pluie en Bretagne. Le vieux baron réunit sa famille pour lire son testament… et meurt avant la fin du dîner. Héritiers, domestiques et invités inattendus vont devoir démêler secrets de famille et faux-semblants.",
 				'min'     => 7,
 				'max'     => 10,
@@ -237,6 +240,7 @@ final class SeedCommand {
 			update_post_meta( $id, 'duree', $s['duree'] );
 			update_post_meta( $id, 'auteur', $s['auteur'] );
 			wp_set_object_terms( $id, $s['genre'], Scenario::TAXONOMY );
+			wp_set_object_terms( $id, array_map( 'trim', explode( ',', $s['tw'] ) ), Scenario::TAXONOMY_TW );
 
 			$persos = array();
 			foreach ( $s['persos'] as $order => [ $nom, $genre, $presentation ] ) {

@@ -39,7 +39,7 @@ final class Scenarios {
 	/**
 	 * Crée (0) ou modifie un scénario.
 	 *
-	 * @param array $data  titre, resume, description, genre, catalogue + Scenario::META
+	 * @param array $data  titre, resume, description, genre, trigger_warnings, catalogue + Scenario::META
 	 * @param array $image entrée de $_FILES, optionnelle
 	 */
 	public static function save( int $scenario_id, int $user_id, array $data, array $image = array() ): int|WP_Error {
@@ -66,6 +66,9 @@ final class Scenarios {
 		if ( array_key_exists( 'genre', $data ) ) {
 			wp_set_object_terms( $id, self::genres( (string) $data['genre'] ), Scenario::TAXONOMY );
 		}
+		if ( array_key_exists( 'trigger_warnings', $data ) ) {
+			wp_set_object_terms( $id, self::termes( (string) $data['trigger_warnings'], Scenario::TAXONOMY_TW, 20 ), Scenario::TAXONOMY_TW );
+		}
 		$ok = self::image( $id, $image );
 		return is_wp_error( $ok ) ? $ok : $id;
 	}
@@ -77,6 +80,15 @@ final class Scenarios {
 	 * @return string[] noms des genres
 	 */
 	public static function genres( string $saisie ): array {
+		return self::termes( $saisie, Scenario::TAXONOMY, 5 );
+	}
+
+	/**
+	 * Termes saisis librement, séparés par des virgules (genres, trigger warnings).
+	 *
+	 * @return string[] noms des termes, au plus $max
+	 */
+	public static function termes( string $saisie, string $taxonomie, int $max ): array {
 		$genres = array();
 		foreach ( explode( ',', $saisie ) as $nom ) {
 			$nom = trim( preg_replace( '/\s+/u', ' ', sanitize_text_field( $nom ) ) );
@@ -84,11 +96,11 @@ final class Scenarios {
 				continue;
 			}
 			$nom = mb_substr( $nom, 0, 60 );
-			$existe = get_term_by( 'name', $nom, Scenario::TAXONOMY ) ?: get_term_by( 'slug', sanitize_title( $nom ), Scenario::TAXONOMY );
+			$existe = get_term_by( 'name', $nom, $taxonomie ) ?: get_term_by( 'slug', sanitize_title( $nom ), $taxonomie );
 			$nom    = $existe ? $existe->name : $nom;
 			$genres[ mb_strtolower( $nom ) ] ??= $nom;
 		}
-		return array_slice( array_values( $genres ), 0, 5 );
+		return array_slice( array_values( $genres ), 0, $max );
 	}
 
 	private static function ecrire( int $id, int $user_id, array $post ): int|WP_Error {

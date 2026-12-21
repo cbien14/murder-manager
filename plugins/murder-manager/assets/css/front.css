@@ -25,6 +25,12 @@
 .mm .mm-statut-jouee { background: #eee; color: #555; }
 .mm .mm-statut-annulee { background: #fbe9e7; border-color: #f1c0ba; color: var(--mm-err); }
 .mm .mm-badge-adherents { background: #fff4e0; border-color: #f0d49a; color: var(--mm-warn); }
+.mm .mm-tw {
+	display: flex; flex-wrap: wrap; align-items: center; gap: .4em; margin: .4em 0 .8em;
+	padding: .5em .8em; border-left: 4px solid var(--mm-err); background: #fbe9e7; border-radius: var(--mm-radius);
+}
+.mm .mm-tw strong { color: var(--mm-err); margin-right: .2em; }
+.mm .mm-badge-tw { background: #fff; border-color: #f1c0ba; color: var(--mm-err); }
 
 .mm .mm-partie-infos {
 	background: var(--mm-bg-soft); border: 1px solid var(--mm-border);
