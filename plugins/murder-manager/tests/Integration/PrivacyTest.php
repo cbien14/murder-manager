@@ -148,4 +148,40 @@ class PrivacyTest extends TestCase {
 		wp_set_current_user( $retenu );
 		$this->assertStringContainsString( 'rue des Lilas', \MurderManager\Front\PartieView::render( $pid ) );
 	}
+
+	/** S4 : la liste des utilisateurs de l'API REST n'est pas publique. */
+	public function test_api_utilisateurs_reservee(): void {
+		wp_set_current_user( 0 );
+		$routes = rest_get_server()->get_routes();
+		$this->assertArrayNotHasKey( '/wp/v2/users', $routes );
+		$this->assertArrayHasKey( '/wp/v2/posts', $routes );
+		wp_set_current_user( $this->make_joueur() );
+		$this->assertArrayNotHasKey( '/wp/v2/users', rest_get_server()->get_routes() );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->assertArrayHasKey( '/wp/v2/users', rest_get_server()->get_routes(), 'éditeur de blocs des admins' );
+	}
+
+	/** S5 : recherches de membres limitées. */
+	public function test_recherche_de_membres_limitee(): void {
+		self::factory()->user->create( array( 'user_email' => 'cible@example.org' ) );
+		wp_set_current_user( $this->make_joueur() );
+		for ( $i = 0; $i < Util::RECHERCHES_PAR_HEURE; $i++ ) {
+			Util::find_member( "inconnu$i@example.org" );
+		}
+		$r = Util::find_member( 'cible@example.org' );
+		$this->assertWPError( $r );
+		$this->assertStringContainsString( 'Trop de recherches', $r->get_error_message() );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->assertIsInt( Util::find_member( 'cible@example.org' ), 'les admins ne sont pas limité·es' );
+	}
+
+	/** D5 : le tarif des adhésions n'est plus conservé. */
+	public function test_adhesion_sans_tarif(): void {
+		global $wpdb;
+		\MurderManager\HelloAsso\Adhesions::store( 'adh', array( 'id' => 'it1', 'state' => 'Processed', 'name' => 'Tarif solidaire', 'order' => array( 'date' => gmdate( 'c' ) ), 'payer' => array( 'email' => 'Adh@Example.org', 'firstName' => 'Lou', 'lastName' => 'R' ) ) );
+		$row = $wpdb->get_row( 'SELECT * FROM ' . Schema::table( 'adhesions' ) . " WHERE item_id = 'it1'" ); // phpcs:ignore WordPress.DB
+		$this->assertSame( 'adh@example.org', $row->email );
+		$this->assertSame( 'Lou R', $row->nom, 'nom gardé pour la liste à inviter' );
+		$this->assertSame( '', $row->tarif );
+	}
 }

@@ -5,6 +5,9 @@ defined( 'ABSPATH' ) || exit;
 
 final class Util {
 
+	public const RECHERCHES_PAR_HEURE = 30;
+
+
 	/** Date/heure courante au format MySQL, fuseau du site. */
 	public static function now(): string {
 		return current_time( 'mysql' );
@@ -69,6 +72,16 @@ final class Util {
 	 */
 	public static function find_member( string $saisie ): int|\WP_Error {
 		$saisie = trim( $saisie );
+		// Au plus 30 recherches par heure et par membre : sinon on pourrait tester une liste d'e-mails.
+		$uid = get_current_user_id();
+		if ( $uid && ! Roles::is_admin( $uid ) ) {
+			$cle = 'mm_recherches_' . $uid;
+			$n   = (int) get_transient( $cle );
+			if ( $n >= self::RECHERCHES_PAR_HEURE ) {
+				return new \WP_Error( 'mm_membre', 'Trop de recherches de membres : réessaie dans une heure.' );
+			}
+			set_transient( $cle, $n + 1, HOUR_IN_SECONDS );
+		}
 		$user   = '' === $saisie ? false : ( get_user_by( 'email', $saisie ) ?: get_user_by( 'login', $saisie ) );
 		if ( $user ) {
 			return (int) $user->ID;

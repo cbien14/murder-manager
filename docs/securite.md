@@ -13,13 +13,13 @@ Le plugin est globalement solide : pas d'injection SQL, pas de XSS trouvée, cha
 | S1 | Moyenne | Connexion Discord : le `state` OAuth n'est pas lié au navigateur (CSRF de connexion) — **corrigé** |
 | S2 | Moyenne | N'importe quel compte Discord peut créer un compte sur le site — **corrigé** |
 | S3 | Moyenne | Connexion Discord rattachée par e-mail à n'importe quel compte, administrateurs compris — **corrigé** |
-| S4 | Faible | Identifiants de connexion visibles publiquement (API REST, pages auteur) |
-| S5 | Faible | Le champ « membre » permet de tester si une adresse e-mail a un compte |
+| S4 | Faible | Identifiants de connexion visibles publiquement (API REST, pages auteur) — **corrigé** |
+| S5 | Faible | Le champ « membre » permet de tester si une adresse e-mail a un compte — **corrigé** |
 | D1 | Moyenne | Pas d'export ni d'effacement RGPD des données du plugin — **corrigé** |
 | D2 | Moyenne | La suppression d'un compte laisse ses données dans les tables du plugin — **corrigé** |
 | D3 | Moyenne | Aucune durée de conservation (imports Discord, réponses, journaux, adhésions) — **corrigé** |
 | D4 | Moyenne | Le lieu de la partie est public (site et Discord), souvent une adresse personnelle — **corrigé** |
-| D5 | Faible | Toute la liste des adhérent·es HelloAsso est copiée, même sans compte sur le site |
+| D5 | Faible | Toute la liste des adhérent·es HelloAsso est copiée, même sans compte sur le site — **atténué** |
 | D6 | Faible | Les réponses au questionnaire peuvent contenir des données sensibles — **corrigé** |
 | D7 | Prod | Politique de confidentialité à rédiger (page en brouillon) — texte type fourni |
 | P1–P5 | Prod | Durcissement de l'hébergement (force brute, XML-RPC, debug.log, nginx, secrets) |
@@ -60,13 +60,13 @@ Si l'e-mail vérifié du compte Discord est celui d'un compte existant, la conne
 
 `/wp-json/wp/v2/users` et `/?author=1` → `/author/admin/` donnent les **identifiants de connexion** des MJ et de l'admin (`admin`, `mj`, `joueur2`…). Cela facilite les attaques par force brute.
 
-**Correction** : réserver `/wp/v2/users` aux personnes connectées et rediriger les archives d'auteur (filtres `rest_endpoints` et `template_redirect` dans le plugin).
+**Corrigé** : `/wp/v2/users` n'existe plus que pour qui peut lister les comptes (admins), les archives d'auteur (`/author/…`, `?author=N`) redirigent vers l'accueil, le sitemap des auteur·ices est retiré.
 
 ### S5 — Faible — Test d'existence d'un e-mail
 
 `Util::find_member` (ajout d'un co-MJ, d'un·e joueureuse, partage d'un scénario) répond « Aucun membre trouvé » ou agit : un membre qui a proposé une partie peut ainsi vérifier si une adresse e-mail a un compte. Impact limité (il faut être membre), mais c'est une donnée personnelle.
 
-**Correction** : limiter le nombre de recherches par membre et par heure.
+**Corrigé** : au plus 30 recherches de membres par heure et par personne (admins non limité·es).
 
 ## 2. Données personnelles (RGPD)
 
@@ -117,7 +117,9 @@ Le lieu de la partie est affiché à tout le monde, même non connecté, sur la 
 
 ### D5 — Faible — Copie de toute la liste des adhérent·es
 
-La synchronisation HelloAsso enregistre e-mail, nom et tarif de **toutes** les adhésions, même des personnes sans compte sur le site. Il suffirait de garder l'e-mail (haché) et la date de fin pour reconnaître un·e adhérent·e qui crée son compte plus tard.
+La synchronisation HelloAsso enregistre e-mail, nom et tarif de **toutes** les adhésions, même des personnes sans compte sur le site.
+
+**Atténué** (choix du bureau : garder la liste « adhésions sans compte » qui sert à inviter les adhérent·es) : le tarif n'est plus conservé (effacé des données existantes), nom et e-mail restent, et la purge D3 supprime l'adhésion 1 an après sa fin.
 
 ### D6 — Faible — Données sensibles dans le questionnaire
 

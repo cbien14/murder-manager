@@ -152,7 +152,7 @@ final class Adhesions {
 			'form_slug'     => $form,
 			'email'         => $email,
 			'nom'           => mb_substr( sanitize_text_field( $nom ), 0, 150 ),
-			'tarif'         => mb_substr( sanitize_text_field( (string) ( $item['name'] ?? '' ) ), 0, 150 ),
+			'tarif'         => '', // Pas utile au site : non conservé (minimisation des données).
 			'date_adhesion' => wp_date( 'Y-m-d H:i:s', $ts ),
 			'fin'           => self::fin_saison( $ts ),
 			'updated_at'    => Util::now(),

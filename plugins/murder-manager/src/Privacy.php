@@ -33,6 +33,31 @@ final class Privacy {
 		add_action( self::HOOK, array( self::class, 'purger' ) );
 		add_action( 'init', array( self::class, 'schedule' ) );
 		add_action( 'admin_init', array( self::class, 'texte_politique' ) );
+		// Identifiants de connexion non publics (force brute) : API des utilisateurs, archives d'auteur, sitemap.
+		add_filter( 'rest_endpoints', array( self::class, 'api_utilisateurs' ) );
+		add_action( 'template_redirect', array( self::class, 'archives_auteur' ), 1 );
+		add_filter( 'wp_sitemaps_add_provider', static fn( $provider, $name ) => 'users' === $name ? false : $provider, 10, 2 );
+	}
+
+	/** /wp/v2/users réservé à qui peut lister les comptes (l'éditeur de blocs des admins en a besoin). */
+	public static function api_utilisateurs( array $endpoints ): array {
+		if ( current_user_can( 'list_users' ) ) {
+			return $endpoints;
+		}
+		foreach ( array_keys( $endpoints ) as $route ) {
+			if ( str_starts_with( $route, '/wp/v2/users' ) && '/wp/v2/users/me' !== $route ) {
+				unset( $endpoints[ $route ] );
+			}
+		}
+		return $endpoints;
+	}
+
+	/** Les archives d'auteur (/author/identifiant/, ?author=1) donnent l'identifiant de connexion : retour à l'accueil. */
+	public static function archives_auteur(): void {
+		if ( is_author() || isset( $_GET['author'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			wp_safe_redirect( home_url( '/' ), 301 );
+			exit;
+		}
 	}
 
 	public static function schedule(): void {
@@ -122,7 +147,6 @@ final class Privacy {
 				array(
 					'Nom'      => $a->nom,
 					'E-mail'   => $a->email,
-					'Tarif'    => $a->tarif,
 					'Adhésion' => $a->date_adhesion,
 					'Fin'      => $a->fin,
 				)

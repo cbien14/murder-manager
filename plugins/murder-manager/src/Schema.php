@@ -8,7 +8,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	public const DB_VERSION = '5';
+	public const DB_VERSION = '6';
 
 	/** Noms courts des tables (sans préfixe). */
 	public const TABLES = array(
@@ -190,6 +190,8 @@ final class Schema {
 		self::migrer_contributions();
 		self::migrer_prix_billetterie();
 		self::migrer_inclusif();
+		// v6 : le tarif des adhésions HelloAsso n'est plus conservé.
+		$wpdb->query( 'UPDATE ' . self::table( 'adhesions' ) . " SET tarif = '' WHERE tarif <> ''" ); // phpcs:ignore WordPress.DB
 		update_option( 'mm_db_version', self::DB_VERSION );
 	}
 
