@@ -129,6 +129,22 @@ final class BilletterieAdmin {
 		echo '</tbody></table>';
 	}
 
+	/** Ce qu'il faut saisir dans HelloAsso pour créer la billetterie à la main. */
+	private static function marche_a_suivre( int $pid, array $prix ): void {
+		$date = Partie::date_retenue( $pid );
+		echo '<div class="notice notice-info inline"><p><strong>Créer la billetterie dans HelloAsso</strong> (Mon espace › Créer une campagne › Billetterie) :</p><ol>';
+		printf( '<li>Titre : <code>%s</code></li>', esc_html( Billetterie::titre( $pid ) ) );
+		printf( '<li>Date : %s</li>', esc_html( $date ? Util::format_datetime( $date->debut, 'l j F Y à H\hi' ) : 'pas encore figée' ) );
+		if ( Partie::places_max( $pid ) ) {
+			printf( '<li>Nombre de places : %d</li>', (int) Partie::places_max( $pid ) );
+		}
+		echo '<li>Trois tarifs, nommés exactement :<ul>';
+		foreach ( Billetterie::TARIFS as $tarif => $label ) {
+			printf( '<li>« %s » : %s</li>', esc_html( $label ), esc_html( Contributions::euros( (int) ( $prix[ $tarif ] ?? 0 ) ) ) );
+		}
+		echo '</ul></li><li>Publiez-la, puis collez son adresse publique ci-dessous et enregistrez.</li></ol></div>';
+	}
+
 	private static function render_partie( int $pid ): void {
 		$prix   = Billetterie::prix( $pid );
 		$valeur = $prix ?? Billetterie::prix_defaut();
@@ -145,6 +161,9 @@ final class BilletterieAdmin {
 			printf( '<br><span class="description">Billets relus %s.</span>', esc_html( $lu ? 'le ' . Util::format_datetime( $lu ) : 'jamais' ) );
 		}
 		echo '</p>';
+		if ( 'prete' === $etat && ! Billetterie::creation_api() ) {
+			self::marche_a_suivre( $pid, (array) $prix );
+		}
 		?>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="mm_billetterie_save">
@@ -165,9 +184,9 @@ final class BilletterieAdmin {
 						<?php endforeach; ?>
 					</select>
 				</td></tr>
-				<tr><th><label for="mm-billet-url">Billetterie créée à la main</label></th><td>
+				<tr><th><label for="mm-billet-url">Adresse de la billetterie HelloAsso</label></th><td>
 					<input type="url" class="regular-text" id="mm-billet-url" name="mm_billet[billet_url]" value="<?php echo esc_attr( Billetterie::url( $pid ) ); ?>" placeholder="https://www.helloasso.com/associations/…/evenements/…">
-					<p class="description">Facultatif : adresse publique d'une billetterie déjà créée dans HelloAsso, si le site ne peut pas la créer lui-même.</p>
+					<p class="description">Adresse publique de l'événement, une fois créé dans HelloAsso<?php echo Billetterie::creation_api() ? ' (inutile si le site le crée lui-même)' : ''; ?>.</p>
 				</td></tr>
 			</table>
 			<?php if ( $slug ) : ?>
@@ -176,7 +195,7 @@ final class BilletterieAdmin {
 			<?php submit_button( 'Enregistrer', 'primary', 'submit', false ); ?>
 		</form>
 		<p>
-			<?php if ( 'prete' === $etat ) : ?>
+			<?php if ( 'prete' === $etat && Billetterie::creation_api() ) : ?>
 				<a class="button button-primary" href="<?php echo esc_url( Billetterie::lien( 'creer', $pid ) ); ?>">Créer la billetterie HelloAsso</a>
 			<?php endif; ?>
 			<?php if ( $slug ) : ?>

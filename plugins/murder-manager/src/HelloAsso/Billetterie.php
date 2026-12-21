@@ -33,7 +33,7 @@ final class Billetterie {
 
 	public const ETATS = array(
 		'a_definir' => 'Prix à définir',
-		'prete'     => 'Prête à créer',
+		'prete'     => 'Billetterie à créer',
 		'ouverte'   => 'Billetterie créée',
 		'gratuite'  => 'Partie gratuite',
 	);
@@ -203,9 +203,17 @@ final class Billetterie {
 	}
 
 	/** Crée la billetterie chez HelloAsso. Renvoie un avertissement éventuel ('' si tout va bien). */
+	/** La clé d'API peut-elle créer des billetteries (privilège FormAdministration) ? */
+	public static function creation_api(): bool {
+		return (bool) Settings::get( 'helloasso_creation_api' );
+	}
+
 	public static function creer( int $partie_id ): string|WP_Error {
 		if ( ! Client::is_configured() ) {
 			return new WP_Error( 'mm_billet', 'HelloAsso n\'est pas configuré (Murders › Réglages).' );
+		}
+		if ( ! self::creation_api() ) {
+			return new WP_Error( 'mm_billet', 'La création par l\'API n\'est pas activée : crée la billetterie dans HelloAsso et colle son adresse.' );
 		}
 		if ( '' !== self::slug( $partie_id ) ) {
 			return new WP_Error( 'mm_billet', 'La billetterie de cette partie existe déjà.' );
@@ -256,7 +264,7 @@ final class Billetterie {
 	/** Relie une billetterie créée à la main, d'après son adresse publique. */
 	public static function lier( int $partie_id, string $url ): true|WP_Error {
 		$path = trim( (string) wp_parse_url( $url, PHP_URL_PATH ), '/' );
-		if ( ! Client::is_helloasso_url( $url ) || ! preg_match( '#^associations/([^/]+)/evenements/([^/]+)#', $path, $m ) ) {
+		if ( ! Client::is_helloasso_url( $url ) || ! preg_match( '#(?:^|/)associations/([^/]+)/evenements/([^/]+)#', $path, $m ) ) {
 			return new WP_Error( 'mm_billet', 'Adresse de billetterie non reconnue : copie l\'adresse publique de l\'événement, du type https://www.helloasso.com/associations/mon-asso/evenements/ma-partie.' );
 		}
 		if ( Client::org() && sanitize_title( $m[1] ) !== Client::org() ) {

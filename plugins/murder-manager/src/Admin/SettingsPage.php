@@ -139,6 +139,7 @@ final class SettingsPage {
 					self::field( 'billet_prix_non_adherent', 'Prix non adhérent (€)' );
 					self::field( 'billet_prix_adherent', 'Prix adhérent (€)' );
 					self::field( 'billet_prix_mj_adherent', 'Prix MJ adhérent (€)', 'Adhérent ayant mené au moins une partie jouée depuis le début de la saison.' );
+					self::field( 'helloasso_creation_api', 'Création par l\'API', 'Ma clé d\'API a le droit de créer des billetteries (privilège FormAdministration, accordé par HelloAsso à ses partenaires). Sinon, les billetteries se créent dans HelloAsso puis se lient par leur adresse.', 'checkbox' );
 					self::field( 'billet_apres_casting', 'Moment du paiement', 'Par défaut, faire payer après la publication du casting (sinon dès que le joueur est retenu)', 'checkbox' );
 					?>
 				</table>

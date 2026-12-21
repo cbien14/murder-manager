@@ -232,6 +232,9 @@ class HelloAssoTest extends TestCase {
 
 	public function test_create_billetterie_sends_three_tiers_and_checks_them(): void {
 		[ $pid ] = $this->partie_payante();
+		$this->assertWPError( Billetterie::creer( $pid ), 'création par l\'API non activée' );
+		$this->assertSame( array(), $this->calls );
+		Settings::set( 'helloasso_creation_api', 1 );
 		$publies = array( 1000, 800, 500 );
 		$this->responder = static function ( $m, $url ) use ( &$publies ) {
 			if ( 'POST' === $m && str_ends_with( $url, '/organizations/mon-asso/forms/Event/action/quick-create' ) ) {
@@ -260,6 +263,7 @@ class HelloAssoTest extends TestCase {
 
 	public function test_create_refused_without_privilege_then_manual_link(): void {
 		[ $pid ] = $this->partie_payante();
+		Settings::set( 'helloasso_creation_api', 1 );
 		$this->responder = static fn() => array( 403, array() );
 		$r = Billetterie::creer( $pid );
 		$this->assertWPError( $r );
@@ -271,6 +275,10 @@ class HelloAssoTest extends TestCase {
 		$this->assertTrue( Billetterie::lier( $pid, 'https://www.helloasso.com/associations/mon-asso/evenements/ma-partie?utm=1' ) );
 		$this->assertSame( 'ma-partie', Billetterie::slug( $pid ) );
 		$this->assertSame( 'https://www.helloasso.com/associations/mon-asso/evenements/ma-partie', Billetterie::url( $pid ) );
+
+		// Adresse du bac à sable, préfixée par /beta/.
+		$this->assertTrue( Billetterie::lier( $pid, 'https://www.helloasso-sandbox.com/beta/associations/mon-asso/evenements/test' ) );
+		$this->assertSame( 'test', Billetterie::slug( $pid ) );
 	}
 
 	public function test_reading_tickets_links_players_and_flags_wrong_tariff(): void {
