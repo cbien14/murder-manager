@@ -117,6 +117,20 @@ class OrganiserTest extends TestCase {
 		$this->assertWPError( Scenarios::delete( $sid, $auteur ), 'utilisé par une partie' );
 	}
 
+	public function test_scenario_genre_free_text(): void {
+		$auteur = $this->make_joueur();
+		wp_insert_term( 'Policier', Scenario::TAXONOMY );
+		$sid = Scenarios::save( 0, $auteur, array( 'titre' => 'Brume', 'genre' => ' policier ,  Steampunk victorien, steampunk victorien,, ' ) );
+		$this->assertIsInt( $sid );
+		$noms = wp_get_post_terms( $sid, Scenario::TAXONOMY, array( 'fields' => 'names' ) );
+		sort( $noms );
+		$this->assertSame( array( 'Policier', 'Steampunk victorien' ), $noms, 'genre existant repris, nouveau créé, doublon ignoré' );
+		$this->assertCount( 1, get_terms( array( 'taxonomy' => Scenario::TAXONOMY, 'name' => 'Policier', 'hide_empty' => false ) ) );
+
+		Scenarios::save( $sid, $auteur, array( 'titre' => 'Brume', 'genre' => '' ) );
+		$this->assertSame( array(), wp_get_post_terms( $sid, Scenario::TAXONOMY, array( 'fields' => 'names' ) ), 'genre vidé' );
+	}
+
 	/** Sans ce contrôle, créer une partie suffirait à lire l'intrigue de n'importe quel scénario. */
 	public function test_cannot_use_someone_elses_scenario_to_read_it(): void {
 		[ $sid ] = $this->make_scenario();

@@ -63,11 +63,31 @@ final class Scenarios {
 		}
 		self::save_infos( $id, $data );
 		if ( array_key_exists( 'genre', $data ) ) {
-			$genre = absint( $data['genre'] );
-			wp_set_object_terms( $id, $genre && term_exists( $genre, Scenario::TAXONOMY ) ? array( $genre ) : array(), Scenario::TAXONOMY );
+			wp_set_object_terms( $id, self::genres( (string) $data['genre'] ), Scenario::TAXONOMY );
 		}
 		$ok = self::image( $id, $image );
 		return is_wp_error( $ok ) ? $ok : $id;
+	}
+
+	/**
+	 * Genres saisis librement, séparés par des virgules. Un genre déjà connu est repris
+	 * (sans tenir compte des majuscules), un nouveau est créé.
+	 *
+	 * @return string[] noms des genres
+	 */
+	public static function genres( string $saisie ): array {
+		$genres = array();
+		foreach ( explode( ',', $saisie ) as $nom ) {
+			$nom = trim( preg_replace( '/\s+/u', ' ', sanitize_text_field( $nom ) ) );
+			if ( '' === $nom ) {
+				continue;
+			}
+			$nom = mb_substr( $nom, 0, 60 );
+			$existe = get_term_by( 'name', $nom, Scenario::TAXONOMY ) ?: get_term_by( 'slug', sanitize_title( $nom ), Scenario::TAXONOMY );
+			$nom    = $existe ? $existe->name : $nom;
+			$genres[ mb_strtolower( $nom ) ] ??= $nom;
+		}
+		return array_slice( array_values( $genres ), 0, 5 );
 	}
 
 	private static function ecrire( int $id, int $user_id, array $post ): int|WP_Error {

@@ -54,17 +54,18 @@ $champs = array(
 				<?php foreach ( $champs as $cle => [ $label, $type ] ) : ?>
 					<p><label for="mm_s_<?php echo esc_attr( $cle ); ?>"><?php echo esc_html( $label ); ?></label><input type="<?php echo esc_attr( $type ); ?>" <?php echo 'number' === $type ? 'min="0" max="200"' : ''; ?> id="mm_s_<?php echo esc_attr( $cle ); ?>" name="mm_data[<?php echo esc_attr( $cle ); ?>]" value="<?php echo esc_attr( Router::old( $cle, $meta( $cle ) ) ); ?>"></p>
 				<?php endforeach; ?>
-				<?php $genres = get_terms( array( 'taxonomy' => Scenario::TAXONOMY, 'hide_empty' => false ) ); ?>
-				<?php if ( $genres && ! is_wp_error( $genres ) ) : ?>
-					<?php $genre = $scenario_id ? (int) ( wp_get_post_terms( $scenario_id, Scenario::TAXONOMY, array( 'fields' => 'ids' ) )[0] ?? 0 ) : 0; ?>
-					<p>
-						<label for="mm_s_genre">Genre</label>
-						<select id="mm_s_genre" name="mm_data[genre]">
-							<option value="0">—</option>
-							<?php foreach ( $genres as $g ) : ?><option value="<?php echo (int) $g->term_id; ?>" <?php selected( (int) Router::old( 'genre', $genre ), $g->term_id ); ?>><?php echo esc_html( $g->name ); ?></option><?php endforeach; ?>
-						</select>
-					</p>
-				<?php endif; ?>
+				<?php
+				$genres = get_terms( array( 'taxonomy' => Scenario::TAXONOMY, 'hide_empty' => false, 'fields' => 'names' ) );
+				$genre  = $scenario_id ? implode( ', ', wp_get_post_terms( $scenario_id, Scenario::TAXONOMY, array( 'fields' => 'names' ) ) ) : '';
+				?>
+				<p>
+					<label for="mm_s_genre">Genre</label>
+					<input type="text" id="mm_s_genre" name="mm_data[genre]" list="mm_s_genres" maxlength="200" value="<?php echo esc_attr( Router::old( 'genre', $genre ) ); ?>" placeholder="Policier, Science-fiction…">
+					<?php if ( $genres && ! is_wp_error( $genres ) ) : ?>
+						<datalist id="mm_s_genres"><?php foreach ( $genres as $g ) : ?><option value="<?php echo esc_attr( $g ); ?>"></option><?php endforeach; ?></datalist>
+					<?php endif; ?>
+					<span class="mm-help">Écris ce que tu veux ; sépare plusieurs genres par des virgules.</span>
+				</p>
 			</div>
 			<p>
 				<label for="mm_s_image">Image</label>
