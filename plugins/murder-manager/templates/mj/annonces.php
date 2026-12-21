@@ -12,7 +12,7 @@ use MurderManager\Util;
 
 defined( 'ABSPATH' ) || exit;
 
-$scenarios = Scenario::editable_by( $user_id );
+$scenarios = Scenario::utilisables_par( $user_id );
 ?>
 <p><a href="<?php echo esc_url( Router::url() ); ?>">← J'organise</a></p>
 <h2>Mes annonces Discord</h2>

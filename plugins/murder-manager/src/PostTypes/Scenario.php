@@ -146,6 +146,16 @@ final class Scenario {
 		return array_values( array_filter( self::all(), static fn( $s ) => \MurderManager\Roles::can_edit_scenario( $user_id, $s->ID ) ) );
 	}
 
+	/** @return \WP_Post[] scénarios avec lesquels le membre peut proposer une partie : les siens, partagés ou ouverts à tous */
+	public static function utilisables_par( int $user_id ): array {
+		return array_values( array_filter( self::all(), static fn( $s ) => \MurderManager\Roles::can_use_scenario( $user_id, $s->ID ) ) );
+	}
+
+	/** L'auteur permet à tout membre de proposer une partie avec ce scénario (et donc d'en lire les personnages). */
+	public static function ouvert( int $id ): bool {
+		return (bool) get_post_meta( $id, 'ouvert_mj', true );
+	}
+
 	/** Titre (HTML), avec un lien seulement si le scénario est affiché dans le catalogue public. */
 	public static function link( int $id ): string {
 		$titre = esc_html( get_the_title( $id ) );

@@ -62,6 +62,7 @@ final class Scenarios {
 			return $id;
 		}
 		self::save_infos( $id, $data );
+		update_post_meta( $id, 'ouvert_mj', empty( $data['ouvert_mj'] ) ? 0 : 1 );
 		if ( array_key_exists( 'genre', $data ) ) {
 			wp_set_object_terms( $id, self::genres( (string) $data['genre'] ), Scenario::TAXONOMY );
 		}

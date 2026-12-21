@@ -137,6 +137,14 @@ final class Roles {
 		return self::owns_scenario( $user_id, $scenario_id ) || in_array( $user_id, Scenario::partage_ids( $scenario_id ), true );
 	}
 
+	/** Peut proposer une partie avec ce scénario : ceux qui le modifient, ou tout membre s'il est ouvert. */
+	public static function can_use_scenario( int $user_id, int $scenario_id ): bool {
+		if ( self::can_edit_scenario( $user_id, $scenario_id ) ) {
+			return true;
+		}
+		return $scenario_id && Scenario::TYPE === get_post_type( $scenario_id ) && Scenario::ouvert( $scenario_id ) && self::can_propose( $user_id );
+	}
+
 	/** Peut lire les personnages et le questionnaire modèle : ceux qui le modifient + les MJ des parties qui l'utilisent. */
 	public static function can_read_scenario( int $user_id, int $scenario_id ): bool {
 		if ( self::can_edit_scenario( $user_id, $scenario_id ) ) {

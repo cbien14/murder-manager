@@ -141,6 +141,26 @@ class OrganiserTest extends TestCase {
 		$this->assertFalse( Roles::can_read_scenario( $curieux, $sid ) );
 	}
 
+	public function test_open_scenario_can_be_used_by_any_member(): void {
+		$auteur = $this->make_joueur();
+		$sid    = Scenarios::save( 0, $auteur, array( 'titre' => 'Ouvert', 'catalogue' => 1 ) );
+		$autre  = $this->make_joueur();
+		$this->assertNotContains( $sid, wp_list_pluck( Scenario::utilisables_par( $autre ), 'ID' ), 'affiché au catalogue ne suffit pas' );
+		$this->assertWPError( Parties::save( 0, $autre, array( 'scenario_id' => $sid ), array() ) );
+
+		Scenarios::save( $sid, $auteur, array( 'titre' => 'Ouvert', 'catalogue' => 1, 'ouvert_mj' => 1 ) );
+		$this->assertTrue( Scenario::ouvert( $sid ) );
+		$this->assertContains( $sid, wp_list_pluck( Scenario::utilisables_par( $autre ), 'ID' ) );
+		$pid = Parties::save( 0, $autre, array( 'scenario_id' => $sid ), array() );
+		$this->assertIsInt( $pid );
+		$this->assertSame( $sid, Partie::scenario_id( $pid ) );
+		$this->assertTrue( Roles::can_read_scenario( $autre, $sid ), 'le MJ de la partie lit les personnages' );
+		$this->assertFalse( Roles::can_edit_scenario( $autre, $sid ), 'sans pouvoir les modifier' );
+
+		Scenarios::save( $sid, $auteur, array( 'titre' => 'Ouvert' ) );
+		$this->assertFalse( Scenario::ouvert( $sid ), 'case décochée' );
+	}
+
 	public function test_scenario_locked_once_characters_assigned(): void {
 		$mj      = $this->make_joueur();
 		$joueur  = $this->make_joueur();

@@ -39,8 +39,8 @@ final class Parties {
 		if ( '' === $nouveau && ! $scenario_id ) {
 			return new WP_Error( 'mm_scenario', 'Choisis un de tes scénarios ou donne le titre d\'un nouveau.' );
 		}
-		if ( '' === $nouveau && $scenario_id !== $actuel && ! Roles::can_edit_scenario( $user_id, $scenario_id ) ) {
-			return new WP_Error( 'mm_scenario', 'Tu ne peux utiliser que tes scénarios ou ceux qu\'on a partagés avec toi.' );
+		if ( '' === $nouveau && $scenario_id !== $actuel && ! Roles::can_use_scenario( $user_id, $scenario_id ) ) {
+			return new WP_Error( 'mm_scenario', 'Tu ne peux utiliser que tes scénarios, ceux qu\'on a partagés avec toi ou ceux ouverts à tous.' );
 		}
 		if ( $actuel && ( '' !== $nouveau || $scenario_id !== $actuel ) && self::casting_commence( $partie_id ) ) {
 			return new WP_Error( 'mm_scenario', 'Le scénario ne peut plus changer : des personnages sont déjà attribués ou ont une fiche.' );

@@ -74,6 +74,8 @@ $champs = array(
 			</p>
 			<p class="mm-case"><label><input type="checkbox" name="mm_data[catalogue]" value="1" <?php checked( (bool) Router::old( 'catalogue', $post && 'publish' === $post->post_status ) ); ?>> Afficher le scénario dans le catalogue public du site</label>
 			<span class="mm-help">Même affiché, ses personnages et son questionnaire restent privés. Son titre et son résumé apparaissent de toute façon sur les parties ouvertes.</span></p>
+			<p class="mm-case"><label><input type="checkbox" name="mm_data[ouvert_mj]" value="1" <?php checked( (bool) Router::old( 'ouvert_mj', $post && \MurderManager\PostTypes\Scenario::ouvert( $post->ID ) ) ); ?>> Tout membre peut proposer une partie avec ce scénario</label>
+			<span class="mm-help">Le MJ de cette partie verra alors ses personnages et son questionnaire modèle, sans pouvoir les modifier. Les fiches secrètes restent dans les documents de chaque partie. Pour un seul membre, utilise plutôt le partage.</span></p>
 		</fieldset>
 		<p><button type="submit" class="mm-button"><?php echo $scenario_id ? 'Enregistrer' : 'Créer le scénario'; ?></button></p>
 	</form>

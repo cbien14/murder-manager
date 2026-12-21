@@ -22,7 +22,7 @@ use MurderManager\Util;
 defined( 'ABSPATH' ) || exit;
 
 $statut    = $partie_id ? Partie::statut( $partie_id ) : Partie::STATUT_BROUILLON;
-$scenarios = Scenario::editable_by( $user_id );
+$scenarios = Scenario::utilisables_par( $user_id );
 $actuel    = $partie_id ? Partie::scenario_id( $partie_id ) : 0;
 if ( $actuel && Scenario::TYPE === get_post_type( $actuel ) && ! in_array( $actuel, wp_list_pluck( $scenarios, 'ID' ), true ) ) {
 	$scenarios[] = get_post( $actuel ); // Co-MJ : le scénario de la partie n'est pas à lui.
@@ -72,10 +72,10 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 						<option value="<?php echo (int) $s->ID; ?>" data-max="<?php echo (int) Scenario::get( $s->ID, 'joueurs_max' ); ?>" <?php selected( $choisi, $s->ID ); ?>><?php echo esc_html( get_the_title( $s ) ); ?></option>
 					<?php endforeach; ?>
 				</select>
-				<span class="mm-help">La liste contient tes scénarios et ceux partagés avec toi. Il en manque un ? Demande à son auteur de le partager avec toi.</span>
+				<span class="mm-help">La liste contient tes scénarios, ceux partagés avec toi et ceux que leur auteur a ouverts à tous. Il en manque un ? Demande à son auteur de le partager avec toi.</span>
 			</p>
 		<?php else : ?>
-			<p class="mm-notice">Tu n'as pas encore de scénario : donne un titre ci-dessous pour en créer un. Pour jouer un scénario existant, demande à son auteur de le partager avec toi (dans « Mes scénarios », rubrique « Partage ») : tu pourras alors le choisir ici dans une liste.</p>
+			<p class="mm-notice">Tu n'as pas encore de scénario : donne un titre ci-dessous pour en créer un. Pour jouer un scénario existant, demande à son auteur de le partager avec toi (dans « Mes scénarios », rubrique « Partage ») ou de l'ouvrir à tous : tu pourras alors le choisir ici dans une liste.</p>
 		<?php endif; ?>
 		<p>
 			<label for="mm_nouveau_scenario"><?php echo $scenarios ? 'Ou titre d\'un nouveau scénario' : 'Titre de ton nouveau scénario'; ?></label>
