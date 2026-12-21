@@ -44,7 +44,9 @@ $mjs         = array_map( array( Util::class, 'user_name' ), Partie::all_mj_ids(
 		<dl class="mm-facts">
 			<?php if ( $scenario_id ) : ?><dt>Scénario</dt><dd><?php echo \MurderManager\PostTypes\Scenario::link( $scenario_id ); // phpcs:ignore WordPress.Security.EscapeOutput ?></dd><?php endif; ?>
 			<dt>Date</dt><dd><?php echo $retenue ? esc_html( Util::format_datetime( $retenue->debut ) ) : 'à fixer'; ?></dd>
-			<?php if ( Partie::lieu( $partie_id ) ) : ?><dt>Lieu</dt><dd><?php echo esc_html( Partie::lieu( $partie_id ) ); ?></dd><?php endif; ?>
+			<?php $lieu = Partie::lieu_pour( $partie_id, get_current_user_id() ); ?>
+			<?php if ( $lieu ) : ?><dt>Lieu</dt><dd><?php echo esc_html( $lieu ); ?></dd><?php endif; ?>
+			<?php if ( Partie::lieu( $partie_id ) && ! Partie::adresse_visible( $partie_id, get_current_user_id() ) ) : ?><dt>Adresse</dt><dd class="mm-muted">communiquée aux joueureuses retenu·es</dd><?php endif; ?>
 			<?php if ( $mjs ) : ?><dt>MJ</dt><dd><?php echo esc_html( Util::human_list( $mjs ) ); ?></dd><?php endif; ?>
 		</dl>
 		<?php if ( 'publish' === get_post_status( $partie_id ) ) : ?><p><a href="<?php echo esc_url( get_permalink( $partie_id ) ); ?>">Voir l'annonce de la partie</a></p><?php endif; ?>

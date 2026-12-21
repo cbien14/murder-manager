@@ -84,6 +84,7 @@ final class Parties {
 		$visibilite = sanitize_key( $data['persos_visibilite'] ?? '' );
 		update_post_meta( $partie_id, 'scenario_id', absint( $data['scenario_id'] ?? 0 ) );
 		update_post_meta( $partie_id, 'lieu', sanitize_text_field( $data['lieu'] ?? '' ) );
+		update_post_meta( $partie_id, 'ville', sanitize_text_field( $data['ville'] ?? '' ) );
 		update_post_meta( $partie_id, 'places_max', absint( $data['places_max'] ?? 0 ) ?: '' );
 		update_post_meta( $partie_id, 'persos_visibilite', isset( Partie::PERSOS_VISIBILITES[ $visibilite ] ) ? $visibilite : Partie::PERSOS_MASQUES );
 		update_post_meta( $partie_id, 'distribution_visible', empty( $data['distribution_visible'] ) ? 0 : 1 );

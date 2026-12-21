@@ -72,8 +72,12 @@ $dates_form   = $retenue ? array( $retenue ) : $dates;
 					À définir
 				<?php endif; ?>
 			</dd>
-			<?php if ( Partie::lieu( $partie_id ) ) : ?>
-				<dt>Lieu</dt><dd><?php echo esc_html( Partie::lieu( $partie_id ) ); ?></dd>
+			<?php $lieu = Partie::lieu_pour( $partie_id, $user_id ); ?>
+			<?php if ( $lieu ) : ?>
+				<dt>Lieu</dt><dd><?php echo esc_html( $lieu ); ?></dd>
+			<?php endif; ?>
+			<?php if ( Partie::lieu( $partie_id ) && ! Partie::adresse_visible( $partie_id, $user_id ) ) : ?>
+				<dt>Adresse</dt><dd class="mm-muted">communiquée aux joueureuses retenu·es</dd>
 			<?php endif; ?>
 			<?php if ( $scenario_id && Scenario::get( $scenario_id, 'duree' ) ) : ?>
 				<dt>Durée</dt><dd><?php echo esc_html( Scenario::get( $scenario_id, 'duree' ) ); ?></dd>

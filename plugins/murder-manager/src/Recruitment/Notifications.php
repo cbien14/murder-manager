@@ -74,7 +74,7 @@ final class Notifications {
 			case Repository::STATUT_RETENU:
 				$body = sprintf( '<p>Bonne nouvelle : tu es retenu·e pour <em>%s</em> !</p>', $titre );
 				if ( $date ) {
-					$body .= sprintf( '<p>Rendez-vous le <strong>%s</strong>%s.</p>', esc_html( Util::format_datetime( $date->debut ) ), Partie::lieu( (int) $c->partie_id ) ? ' — ' . esc_html( Partie::lieu( (int) $c->partie_id ) ) : '' );
+					$body .= sprintf( '<p>Rendez-vous le <strong>%s</strong>%s.</p>', esc_html( Util::format_datetime( $date->debut ) ), Partie::lieu_pour( (int) $c->partie_id, (int) $c->user_id ) ? ' — ' . esc_html( Partie::lieu_pour( (int) $c->partie_id, (int) $c->user_id ) ) : '' );
 				}
 				$body .= '<p>Prochaine étape : remplis le questionnaire de casting pour aider les MJ à te trouver un rôle. Le casting et les fiches arriveront ensuite dans ton espace.</p>'
 					. Mail::link( Pages::espace_url( (int) $c->partie_id ) . '#mm-questionnaire', 'Remplir le questionnaire' );

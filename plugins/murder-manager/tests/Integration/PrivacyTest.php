@@ -111,4 +111,41 @@ class PrivacyTest extends TestCase {
 
 		$this->assertSame( 0, Privacy::purger()['parties'], 'une seule fois par partie' );
 	}
+
+	/** D4 : la ville est publique, l'adresse précise réservée aux MJ et aux retenu·es. */
+	public function test_adresse_precise_reservee(): void {
+		reset_phpmailer_instance();
+		[ $pid, $dates ] = $this->make_partie();
+		update_post_meta( $pid, 'ville', 'Rennes centre' );
+		update_post_meta( $pid, 'lieu', '12 rue des Lilas, 3e étage' );
+		$mj       = (int) get_post_field( 'post_author', $pid );
+		$candidat = $this->make_joueur();
+		$retenu   = $this->make_joueur();
+		Repository::insert( array( 'partie_id' => $pid, 'user_id' => $candidat ) );
+		$cid = Repository::insert( array( 'partie_id' => $pid, 'user_id' => $retenu ) );
+
+		$this->assertSame( 'Rennes centre', Partie::lieu_pour( $pid, 0 ), 'visiteur·se' );
+		$this->assertSame( 'Rennes centre', Partie::lieu_pour( $pid, $candidat ), 'simple candidat·e' );
+		$this->assertSame( 'Rennes centre — 12 rue des Lilas, 3e étage', Partie::lieu_pour( $pid, $mj ) );
+
+		wp_set_current_user( 0 );
+		$page = \MurderManager\Front\PartieView::render( $pid );
+		$this->assertStringContainsString( 'Rennes centre', $page );
+		$this->assertStringNotContainsString( 'rue des Lilas', $page );
+		$this->assertStringContainsString( 'communiquée aux joueureuses retenu·es', $page );
+		$champs = wp_json_encode( \MurderManager\Discord\Publisher::embed( $pid ), JSON_UNESCAPED_UNICODE );
+		$this->assertStringContainsString( 'Rennes centre', $champs );
+		$this->assertStringNotContainsString( 'rue des Lilas', $champs, 'jamais sur Discord' );
+
+		\MurderManager\Recruitment\Service::fix_date( $pid, $dates[0] );
+		\MurderManager\Recruitment\Service::set_status( $cid, Repository::STATUT_RETENU );
+		$this->assertSame( 'Rennes centre — 12 rue des Lilas, 3e étage', Partie::lieu_pour( $pid, $retenu ) );
+		$mails = tests_retrieve_phpmailer_instance()->mock_sent;
+		$selection = array_values( array_filter( $mails, static fn( $m ) => str_contains( $m['subject'], 'retenu' ) ) );
+		$this->assertNotEmpty( $selection );
+		$this->assertStringContainsString( 'rue des Lilas', $selection[0]['body'] );
+
+		wp_set_current_user( $retenu );
+		$this->assertStringContainsString( 'rue des Lilas', \MurderManager\Front\PartieView::render( $pid ) );
+	}
 }

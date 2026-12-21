@@ -308,7 +308,7 @@ final class Privacy {
 		wp_add_privacy_policy_content(
 			'Murder Manager',
 			'<p>Pour organiser les parties, le site enregistre : ton compte (nom affiché, e-mail), ton identifiant Discord si tu le relies, tes candidatures, disponibilités et réponses au questionnaire de casting, le paiement de ton PAF et, si tu es adhérent·e, ton adhésion lue chez HelloAsso.</p>'
-			. '<p>Qui les voit : les MJ de la partie (candidature, disponibilités, réponses, PAF payé ou non) et les admins de l\'association. Les annonces publiées sur Discord indiquent le titre, les dates, le lieu et les MJ.</p>'
+			. '<p>Qui les voit : les MJ de la partie (candidature, disponibilités, réponses, PAF payé ou non) et les admins de l\'association. Les annonces publiées sur Discord indiquent le titre, les dates, la ville et les MJ ; l\'adresse précise n\'est donnée qu\'aux joueureuses retenu·es.</p>'
 			. '<p>Combien de temps : les réponses au questionnaire, les disponibilités et les commentaires sont effacés ' . self::MOIS_REPONSES . ' mois après la partie ; le texte des messages Discord importés après ' . self::MOIS_IMPORTS . ' mois ; le journal des documents téléchargés après ' . self::MOIS_TELECHARGEMENTS . ' mois ; les adhésions ' . self::MOIS_ADHESIONS . ' mois après leur fin. Les paiements sont gardés pour la comptabilité.</p>'
 			. '<p>Tu peux demander une copie de tes données ou leur effacement aux admins de l\'association.</p>'
 		);

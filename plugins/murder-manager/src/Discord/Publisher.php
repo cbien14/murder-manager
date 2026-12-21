@@ -136,8 +136,8 @@ final class Publisher {
 				'value' => implode( "\n", array_map( static fn( $d ) => '<t:' . Util::timestamp( $d->debut ) . ':F>', $dates ) ),
 			);
 		}
-		if ( Partie::lieu( $partie_id ) ) {
-			$fields[] = array( 'name' => 'Lieu', 'value' => Partie::lieu( $partie_id ) );
+		if ( Partie::ville( $partie_id ) ) {
+			$fields[] = array( 'name' => 'Lieu', 'value' => Partie::ville( $partie_id ) );
 		}
 		if ( Partie::reservee_adherents( $partie_id ) ) {
 			$fields[] = array( 'name' => 'Accès', 'value' => 'Réservée aux adhérent·es' );

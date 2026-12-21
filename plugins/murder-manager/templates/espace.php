@@ -76,7 +76,7 @@ $onglets = array(
 							<?php else : ?>
 								Date à fixer (<?php echo count( Partie::dates( $pid ) ); ?> proposée·s)
 							<?php endif; ?>
-							<?php if ( Partie::lieu( $pid ) ) : ?> · <?php echo esc_html( Partie::lieu( $pid ) ); ?><?php endif; ?>
+							<?php $lieu = Partie::lieu_pour( $pid, $user_id ); ?><?php if ( $lieu ) : ?> · <?php echo esc_html( $lieu ); ?><?php endif; ?>
 						</div>
 						<?php if ( 'a_venir' === $tab && ! Partie::casting_publie( $pid ) && ! \MurderManager\Forms\Questionnaire::is_filled( (int) $c->id ) && true === \MurderManager\Forms\Questionnaire::can_fill( $pid, $user_id ) ) : ?>
 							<div><span class="mm-badge mm-badge-adherents">Questionnaire de casting à remplir</span></div>

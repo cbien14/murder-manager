@@ -51,7 +51,7 @@ defined( 'ABSPATH' ) || exit;
 									echo esc_html( count( $dates ) . ' date(s) proposée(s) — à partir du ' . Util::format_datetime( $dates[0]->debut, 'j F' ) );
 								}
 								?>
-								<?php if ( Partie::lieu( $pid ) ) : ?><br><?php echo esc_html( Partie::lieu( $pid ) ); ?><?php endif; ?>
+								<?php if ( Partie::ville( $pid ) ) : ?><br><?php echo esc_html( Partie::ville( $pid ) ); ?><?php endif; ?>
 							</p>
 							<?php if ( $ouverte ) : ?>
 								<p class="mm-places"><strong><?php echo (int) Service::places_restantes( $pid ); ?></strong> / <?php echo (int) Partie::places_max( $pid ); ?> places disponibles</p>

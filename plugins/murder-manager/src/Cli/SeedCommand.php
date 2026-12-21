@@ -548,7 +548,7 @@ final class SeedCommand {
 	}
 
 	private function partie( int $scenario_id, int $mj, array $o ): int {
-		$o   = array_merge( array( 'mj_ids' => array(), 'lieu' => '', 'annonce' => '', 'dates' => array(), 'adherents' => false, 'limite' => null, 'publie' => false ), $o );
+		$o   = array_merge( array( 'mj_ids' => array(), 'lieu' => '', 'ville' => 'Rennes', 'annonce' => '', 'dates' => array(), 'adherents' => false, 'limite' => null, 'publie' => false ), $o );
 		$tz  = wp_timezone();
 		$fmt = static fn( string $rel ) => ( new \DateTimeImmutable( 'now', $tz ) )->modify( $rel )->format( 'Y-m-d H:i:00' );
 
@@ -566,6 +566,7 @@ final class SeedCommand {
 		update_post_meta( $id, 'scenario_id', $scenario_id );
 		update_post_meta( $id, 'mj_ids', $o['mj_ids'] );
 		update_post_meta( $id, 'lieu', $o['lieu'] );
+		update_post_meta( $id, 'ville', $o['ville'] );
 		update_post_meta( $id, 'persos_visibilite', $o['persos'] ?? Partie::PERSOS_MASQUES );
 		update_post_meta( $id, 'distribution_visible', empty( $o['distribution'] ) ? 0 : 1 );
 		update_post_meta( $id, 'reservee_adherents', $o['adherents'] ? 1 : 0 );

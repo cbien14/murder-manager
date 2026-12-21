@@ -43,7 +43,8 @@ final class Partie {
 	public const META = array(
 		'scenario_id'             => 'integer',
 		'mj_ids'                  => 'array',
-		'lieu'                    => 'string',
+		'lieu'                    => 'string', // Adresse précise : MJ, admins et joueureuses retenu·es seulement.
+		'ville'                   => 'string', // Ville ou quartier : public (site, Discord).
 		'places_max'              => 'integer',
 		'reservee_adherents'      => 'boolean',
 		'date_limite_candidature' => 'string',
@@ -162,8 +163,33 @@ final class Partie {
 		return $v ?: null;
 	}
 
+	/** Adresse précise (privée) : à n'afficher que si adresse_visible(). */
 	public static function lieu( int $id ): string {
 		return (string) get_post_meta( $id, 'lieu', true );
+	}
+
+	/** Ville ou quartier : public. */
+	public static function ville( int $id ): string {
+		return (string) get_post_meta( $id, 'ville', true );
+	}
+
+	/** L'adresse précise est réservée aux MJ, aux admins et aux joueureuses retenu·es. */
+	public static function adresse_visible( int $id, int $user_id ): bool {
+		if ( ! $user_id ) {
+			return false;
+		}
+		if ( \MurderManager\Roles::can_manage_partie( $user_id, $id ) ) {
+			return true;
+		}
+		$c = \MurderManager\Recruitment\Repository::find( $id, $user_id );
+		return $c && \MurderManager\Recruitment\Repository::STATUT_RETENU === $c->statut;
+	}
+
+	/** Lieu à afficher à cette personne : « ville — adresse » si elle y a droit, sinon la ville. */
+	public static function lieu_pour( int $id, int $user_id ): string {
+		$ville   = self::ville( $id );
+		$adresse = self::adresse_visible( $id, $user_id ) ? self::lieu( $id ) : '';
+		return implode( ' — ', array_filter( array( $ville, $adresse ) ) );
 	}
 
 	public static function casting_publie( int $id ): bool {

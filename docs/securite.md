@@ -18,7 +18,7 @@ Le plugin est globalement solide : pas d'injection SQL, pas de XSS trouvée, cha
 | D1 | Moyenne | Pas d'export ni d'effacement RGPD des données du plugin — **corrigé** |
 | D2 | Moyenne | La suppression d'un compte laisse ses données dans les tables du plugin — **corrigé** |
 | D3 | Moyenne | Aucune durée de conservation (imports Discord, réponses, journaux, adhésions) — **corrigé** |
-| D4 | Moyenne | Le lieu de la partie est public (site et Discord), souvent une adresse personnelle |
+| D4 | Moyenne | Le lieu de la partie est public (site et Discord), souvent une adresse personnelle — **corrigé** |
 | D5 | Faible | Toute la liste des adhérent·es HelloAsso est copiée, même sans compte sur le site |
 | D6 | Faible | Les réponses au questionnaire peuvent contenir des données sensibles — **corrigé** |
 | D7 | Prod | Politique de confidentialité à rédiger (page en brouillon) — texte type fourni |
@@ -113,7 +113,7 @@ Rien n'est jamais purgé. Proposition (à valider par le bureau) :
 
 Le lieu de la partie est affiché à tout le monde, même non connecté, sur la page de la partie et dans l'annonce Discord. Pour une murder chez quelqu'un, c'est une adresse personnelle publiée.
 
-**Correction proposée** : deux champs, « Ville / quartier » (public) et « Adresse précise » (visible seulement par les joueureuses retenu·es et les MJ, dans Mon espace et le mail de confirmation).
+**Corrigé** : deux champs, « Ville ou quartier » (public, seul envoyé à Discord) et « Adresse précise » (MJ, admins et joueureuses retenu·es : page de la partie, Mon espace, mail de sélection). Les autres voient « Adresse communiquée aux joueureuses retenu·es ». Le lieu des parties existantes est devenu leur adresse précise.
 
 ### D5 — Faible — Copie de toute la liste des adhérent·es
 

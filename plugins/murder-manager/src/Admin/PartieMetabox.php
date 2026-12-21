@@ -88,8 +88,12 @@ final class PartieMetabox {
 				</td>
 			</tr>
 			<tr>
-				<th><label for="mm_lieu">Lieu</label></th>
-				<td><input type="text" id="mm_lieu" name="mm_data[lieu]" value="<?php echo esc_attr( Partie::lieu( $post->ID ) ); ?>" class="regular-text"></td>
+				<th><label for="mm_ville">Ville ou quartier</label></th>
+				<td><input type="text" id="mm_ville" name="mm_data[ville]" value="<?php echo esc_attr( Partie::ville( $post->ID ) ); ?>" class="regular-text"><p class="description">Public (annonce, Discord).</p></td>
+			</tr>
+			<tr>
+				<th><label for="mm_lieu">Adresse précise</label></th>
+				<td><input type="text" id="mm_lieu" name="mm_data[lieu]" value="<?php echo esc_attr( Partie::lieu( $post->ID ) ); ?>" class="regular-text"><p class="description">Visible seulement des MJ et des joueureuses retenu·es.</p></td>
 			</tr>
 			<tr>
 				<th><label for="mm_places_max">Places</label></th>

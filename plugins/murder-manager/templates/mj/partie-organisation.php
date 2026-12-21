@@ -93,9 +93,14 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 			<span class="mm-help">Ambiance, infos pratiques, costumes… Ce texte est public.</span>
 		</p>
 		<p>
-			<label for="mm_lieu">Lieu</label>
+			<label for="mm_ville">Ville ou quartier</label>
+			<input type="text" id="mm_ville" name="mm_data[ville]" value="<?php echo esc_attr( Router::old( 'ville', $partie_id ? Partie::ville( $partie_id ) : '' ) ); ?>" placeholder="Rennes centre">
+			<span class="mm-help">Public : affiché sur l'annonce et sur Discord.</span>
+		</p>
+		<p>
+			<label for="mm_lieu">Adresse précise</label>
 			<input type="text" id="mm_lieu" name="mm_data[lieu]" value="<?php echo esc_attr( Router::old( 'lieu', $partie_id ? Partie::lieu( $partie_id ) : '' ) ); ?>">
-			<span class="mm-help">Public aussi : évite d'indiquer une adresse personnelle précise.</span>
+			<span class="mm-help">Visible seulement des MJ et des joueureuses retenu·es (Mon espace, mail de sélection).</span>
 		</p>
 	</fieldset>
 
