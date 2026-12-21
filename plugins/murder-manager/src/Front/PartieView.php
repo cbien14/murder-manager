@@ -17,6 +17,21 @@ final class PartieView {
 	public static function register(): void {
 		add_filter( 'the_content', array( self::class, 'content' ), 20 );
 		add_action( 'wp_enqueue_scripts', array( self::class, 'assets' ) );
+		add_filter( 'single_template_hierarchy', array( self::class, 'gabarit_page' ) );
+	}
+
+	/**
+	 * Parties et scénarios s'affichent avec le gabarit « page » du thème, pas celui des articles
+	 * de blog (auteur, commentaires, « Lire la suite » vers les derniers articles).
+	 * Un gabarit single-mm_partie / single-mm_scenario du thème reste prioritaire.
+	 */
+	public static function gabarit_page( array $templates ): array {
+		if ( ! is_singular( array( Partie::TYPE, Scenario::TYPE ) ) ) {
+			return $templates;
+		}
+		$i = array_search( 'single.php', $templates, true );
+		array_splice( $templates, false === $i ? count( $templates ) : $i, 0, array( 'page.php' ) );
+		return $templates;
 	}
 
 	public static function assets(): void {
