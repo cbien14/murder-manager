@@ -301,7 +301,7 @@ class HelloAssoTest extends TestCase {
 		$this->assertTrue( Contributions::doit_payer( Repository::get( $cid ) ), 'tarifs pas encore relus : le lien reste proposé' );
 		$rendu = \MurderManager\Front\Templates::render( 'contribution', array( 'candidature' => Repository::get( $cid ) ) );
 		$this->assertStringContainsString( 'Ton tarif : <strong>Adhérent·e</strong>', $rendu );
-		$this->assertStringContainsString( 'Prendre mon billet sur HelloAsso', $rendu );
+		$this->assertStringContainsString( 'Payer mon PAF sur HelloAsso', $rendu );
 
 		// Billet gratuit pour son tarif : rien à payer.
 		update_post_meta( $pid, 'billet_tarifs', array( 'tiers' => self::tiers( array( 'Non adhérent' => 500, 'Adhérent' => 0 ) ), 'lu' => '2026-01-01 00:00:00' ) );
@@ -347,7 +347,7 @@ class HelloAssoTest extends TestCase {
 		$items[] = self::billet( '6', $email, 800 );
 		$this->billets( $items );
 		Billetterie::relire( $pid );
-		$this->assertSame( 'Billet en double', Contributions::par_item( '6' )->note );
+		$this->assertSame( 'PAF payé en double', Contributions::par_item( '6' )->note );
 		$this->assertSame( Contributions::A_REMBOURSER, Contributions::par_item( '6' )->statut );
 
 		// Billet remboursé dans HelloAsso.
@@ -433,9 +433,9 @@ class HelloAssoTest extends TestCase {
 		[ $pid, $joueur, $cid ] = $this->partie_payante();
 		$rendu = static fn() => \MurderManager\Front\Templates::render( 'contribution', array( 'candidature' => Repository::get( $cid ) ) );
 		$this->assertStringContainsString( 'Adhérent·e — 8 €', $rendu() );
-		$this->assertStringContainsString( 'Prendre mon billet sur HelloAsso', $rendu() );
+		$this->assertStringContainsString( 'Payer mon PAF sur HelloAsso', $rendu() );
 		Contributions::marquer_liquide( $cid, $this->admin() );
-		$this->assertStringContainsString( 'Tu as pris ton billet', $rendu() );
+		$this->assertStringContainsString( 'Tu as payé ton PAF', $rendu() );
 		$this->assertNotNull( $joueur );
 	}
 

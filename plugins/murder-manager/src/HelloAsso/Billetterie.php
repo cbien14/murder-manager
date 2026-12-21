@@ -351,7 +351,7 @@ final class Billetterie {
 						'candidature_id' => 0,
 						'user_id'        => $user ? (int) $user->ID : null,
 						'statut'         => Contributions::PAYE,
-						'note'           => mb_substr( 'Billet de ' . ( $email ?: 'e-mail inconnu' ) . self::nom_item( $item ), 0, 250 ),
+						'note'           => mb_substr( 'PAF payé par ' . ( $email ?: 'e-mail inconnu' ) . self::nom_item( $item ), 0, 250 ),
 					)
 				);
 			}
@@ -366,10 +366,10 @@ final class Billetterie {
 		);
 		if ( Contributions::est_paye( (int) $c->id ) ) {
 			$ligne['statut'] = Contributions::A_REMBOURSER;
-			$ligne['note']   = 'Billet en double';
+			$ligne['note']   = 'PAF payé en double';
 		} elseif ( ! in_array( $c->statut, Repository::ACTIFS, true ) || Partie::STATUT_ANNULEE === Partie::statut( $partie_id ) ) {
 			$ligne['statut'] = Contributions::A_REMBOURSER;
-			$ligne['note']   = 'Billet pris sans place dans la partie';
+			$ligne['note']   = 'PAF payé sans place dans la partie';
 		}
 		if ( $existant ) {
 			Contributions::modifier( (int) $existant->id, $ligne );
@@ -379,8 +379,8 @@ final class Billetterie {
 		if ( Contributions::PAYE === $ligne['statut'] ) {
 			Mail::to_users(
 				(int) $c->user_id,
-				'Billet reçu : ' . wp_specialchars_decode( get_the_title( $partie_id ), ENT_QUOTES ),
-				sprintf( '<p>Nous avons bien reçu ton billet de %s pour <strong>%s</strong>. Merci !</p>', esc_html( Contributions::euros( $ligne['montant'] ) ), esc_html( get_the_title( $partie_id ) ) )
+				'PAF reçu : ' . wp_specialchars_decode( get_the_title( $partie_id ), ENT_QUOTES ),
+				sprintf( '<p>Nous avons bien reçu ton PAF de %s pour <strong>%s</strong>. Merci !</p>', esc_html( Contributions::euros( $ligne['montant'] ) ), esc_html( get_the_title( $partie_id ) ) )
 			);
 			do_action( 'mm_contribution_payee', $c->id );
 		}
@@ -509,7 +509,7 @@ final class Billetterie {
 		switch ( $do ) {
 			case 'relire':
 				$r   = self::relire( $id );
-				$msg = is_wp_error( $r ) ? array( 'mm_err' => $r->get_error_message() ) : array( 'mm_ok' => sprintf( '%d billet(s) lu(s), %d relié(s) à un·e joueureuse, %d sans joueureuse. %s', $r['lus'], $r['relies'], $r['orphelins'], self::resume_tarifs( $id ) ) );
+				$msg = is_wp_error( $r ) ? array( 'mm_err' => $r->get_error_message() ) : array( 'mm_ok' => sprintf( '%d paiement(s) lu(s), %d relié(s) à un·e joueureuse, %d sans joueureuse. %s', $r['lus'], $r['relies'], $r['orphelins'], self::resume_tarifs( $id ) ) );
 				break;
 			case 'accepter':
 				Contributions::modifier( $id, array( 'tarif_attendu' => '', 'note' => 'Tarif accepté par ' . Util::user_name( get_current_user_id() ) ) );
@@ -521,7 +521,7 @@ final class Billetterie {
 				break;
 			case 'ignorer':
 				Contributions::modifier( $id, array( 'statut' => Contributions::IGNORE ) );
-				$msg = array( 'mm_ok' => 'Billet retiré de la liste.' );
+				$msg = array( 'mm_ok' => 'Paiement retiré de la liste.' );
 				break;
 			default:
 				$msg = array();

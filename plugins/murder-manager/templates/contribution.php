@@ -27,18 +27,18 @@ if ( ! $paie && ( 'ouverte' !== Billetterie::etat( $pid ) || 0 === $prix ) ) {
 }
 ?>
 <section class="mm-section" id="mm-contribution">
-	<h3>Billet</h3>
+	<h3>PAF</h3>
 	<?php if ( $paie && Contributions::PAYE === $paie->statut ) : ?>
-		<p>Tu as pris ton billet (<?php echo esc_html( Contributions::euros( (int) $paie->montant ) ); ?>) le <?php echo esc_html( Util::format_datetime( $paie->paye_le, 'j F Y' ) ); ?>. Merci !</p>
+		<p>Tu as payé ton PAF (<?php echo esc_html( Contributions::euros( (int) $paie->montant ) ); ?>) le <?php echo esc_html( Util::format_datetime( $paie->paye_le, 'j F Y' ) ); ?>. Merci !</p>
 	<?php elseif ( $paie && Contributions::A_REMBOURSER === $paie->statut ) : ?>
-		<p>Ton billet de <?php echo esc_html( Contributions::euros( (int) $paie->montant ) ); ?> va t'être remboursé.</p>
+		<p>Ton PAF de <?php echo esc_html( Contributions::euros( (int) $paie->montant ) ); ?> va t'être remboursé.</p>
 	<?php elseif ( $paie && Contributions::REMBOURSE === $paie->statut && ! Contributions::doit_payer( $candidature ) ) : ?>
-		<p>Ton billet t'a été remboursé.</p>
+		<p>Ton PAF t'a été remboursé.</p>
 	<?php elseif ( Contributions::doit_payer( $candidature ) ) : ?>
 		<p>Ton tarif : <strong><?php echo esc_html( $tarif_txt ); ?></strong>.</p>
-		<p><a class="mm-button" href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener">Prendre mon billet sur HelloAsso</a></p>
-		<p class="mm-help mm-muted">Choisis le tarif « <?php echo esc_html( $nom ); ?> » et utilise la même adresse e-mail que sur ce site : c'est grâce à elle que ton billet est relié à ta place. Il apparaît ici dans l'heure. HelloAsso te proposera aussi de laisser un pourboire : il est facultatif.</p>
+		<p><a class="mm-button" href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener">Payer mon PAF sur HelloAsso</a></p>
+		<p class="mm-help mm-muted">Choisis le tarif « <?php echo esc_html( $nom ); ?> » et utilise la même adresse e-mail que sur ce site : c'est grâce à elle que ton paiement est relié à ta place. Il apparaît ici dans l'heure. HelloAsso te proposera aussi de laisser un pourboire : il est facultatif.</p>
 	<?php elseif ( Repository::STATUT_RETENU === $candidature->statut && 'casting' === Billetterie::moment( $pid ) ) : ?>
-		<p class="mm-muted">Ton billet (tarif <?php echo esc_html( mb_strtolower( $tarif_txt ) ); ?>) sera à prendre après la publication du casting.</p>
+		<p class="mm-muted">Ton PAF (tarif <?php echo esc_html( mb_strtolower( $tarif_txt ) ); ?>) sera à payer après la publication du casting.</p>
 	<?php endif; ?>
 </section>

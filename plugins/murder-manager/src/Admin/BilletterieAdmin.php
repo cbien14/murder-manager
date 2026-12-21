@@ -85,7 +85,7 @@ final class BilletterieAdmin {
 	private static function render_liste(): void {
 		echo '<h1>Billetteries</h1>';
 		self::notices();
-		echo '<p>Chaque partie payante a sa billetterie, créée dans HelloAsso avec les tarifs « Non adhérent·e », « Adhérent·e » et « MJ adhérent·e ». Collez son adresse sur la page de la partie : le site relit ses tarifs et ses billets.</p>';
+		echo '<p>Chaque partie payante a sa billetterie, créée dans HelloAsso avec les tarifs « Non adhérent·e », « Adhérent·e » et « MJ adhérent·e ». Collez son adresse sur la page de la partie : le site relit ses tarifs et les PAF payés.</p>';
 		if ( ! Client::is_configured() ) {
 			printf( '<div class="notice notice-warning inline"><p>HelloAsso n\'est pas configuré : <a href="%s">Réglages</a>.</p></div>', esc_url( SettingsPage::url() ) );
 		}
@@ -152,7 +152,7 @@ final class BilletterieAdmin {
 			$url = Billetterie::url( $pid );
 			printf( ' — <a href="%s" target="_blank" rel="noopener">%s</a>', esc_url( $url ), esc_html( $url ) );
 			$lu = (string) get_post_meta( $pid, 'billet_lu', true );
-			printf( '<br><span class="description">Billets relus %s.</span>', esc_html( $lu ? 'le ' . Util::format_datetime( $lu ) : 'jamais' ) );
+			printf( '<br><span class="description">Paiements relus %s.</span>', esc_html( $lu ? 'le ' . Util::format_datetime( $lu ) : 'jamais' ) );
 		}
 		echo '</p>';
 		if ( 'a_lier' === $etat ) {
@@ -216,7 +216,7 @@ final class BilletterieAdmin {
 				esc_html( Contributions::doit_payer( $c ) || $paie ? Contributions::libelle( $paie ) : '—' )
 			);
 			if ( Contributions::doit_payer( $c ) ) {
-				printf( '<a class="button button-small" href="%s">Payé hors billetterie</a>', esc_url( Billetterie::lien( 'liquide', (int) $c->id ) ) );
+				printf( '<a class="button button-small" href="%s">PAF payé hors HelloAsso</a>', esc_url( Billetterie::lien( 'liquide', (int) $c->id ) ) );
 			}
 			echo '</td></tr>';
 		}

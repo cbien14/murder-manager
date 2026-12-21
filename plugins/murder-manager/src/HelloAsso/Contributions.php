@@ -169,7 +169,7 @@ final class Contributions {
 
 	public static function marquer_liquide( int $candidature_id, int $user_id ): bool|WP_Error {
 		if ( ! Roles::is_admin( $user_id ) ) {
-			return new WP_Error( 'mm_droit', 'Seuls les admins notent un paiement hors billetterie.' );
+			return new WP_Error( 'mm_droit', 'Seuls les admins notent un PAF payé hors HelloAsso.' );
 		}
 		$c = Repository::get( $candidature_id );
 		if ( ! $c || Repository::STATUT_RETENU !== $c->statut ) {
@@ -204,7 +204,7 @@ final class Contributions {
 		Mail::to_users(
 			(int) $c->user_id,
 			'Place à régler : ' . wp_specialchars_decode( get_the_title( $pid ), ENT_QUOTES ),
-			sprintf( '<p>Pour confirmer ta place à <strong>%s</strong>, il reste ton billet à prendre (tarif %s).</p>', esc_html( get_the_title( $pid ) ), esc_html( $tarif ) ) . Mail::link( Pages::espace_url( $pid ), 'Prendre mon billet' )
+			sprintf( '<p>Pour confirmer ta place à <strong>%s</strong>, il reste ton PAF à payer (tarif %s).</p>', esc_html( get_the_title( $pid ) ), esc_html( $tarif ) ) . Mail::link( Pages::espace_url( $pid ), 'Payer mon PAF' )
 		);
 		return true;
 	}
@@ -261,7 +261,7 @@ final class Contributions {
 			return 'À payer';
 		}
 		return match ( $p->statut ) {
-			self::PAYE         => ( self::MOYEN_LIQUIDE === $p->moyen ? 'Payé hors billetterie' : 'Billet pris (' . self::euros( (int) $p->montant ) . ')' ) . ' le ' . Util::format_datetime( $p->paye_le, 'j M' ),
+			self::PAYE         => ( self::MOYEN_LIQUIDE === $p->moyen ? 'PAF payé hors HelloAsso' : 'PAF payé (' . self::euros( (int) $p->montant ) . ')' ) . ' le ' . Util::format_datetime( $p->paye_le, 'j M' ),
 			self::A_REMBOURSER => 'À rembourser (' . self::euros( (int) $p->montant ) . ')',
 			self::REMBOURSE    => 'Remboursé',
 			default            => 'À payer',

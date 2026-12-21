@@ -61,7 +61,7 @@ final class HelloAssoAdmin {
 		}
 		$rembourser = Contributions::a_rembourser();
 		if ( $rembourser ) {
-			echo '<h2>Billets à rembourser</h2><p>Remboursez dans HelloAsso (Paiements › la commande › Rembourser), puis notez-le ici. Un billet remboursé dans HelloAsso est aussi noté tout seul à la relecture de la billetterie.</p>';
+			echo '<h2>PAF à rembourser</h2><p>Remboursez dans HelloAsso (Paiements › la commande › Rembourser), puis notez-le ici. Un PAF remboursé dans HelloAsso est aussi noté tout seul à la relecture de la billetterie.</p>';
 			echo '<table class="widefat striped"><thead><tr><th>Joueureuse</th><th>Partie</th><th>Montant</th><th>Raison</th><th></th></tr></thead><tbody>';
 			foreach ( $rembourser as $p ) {
 				$c = Repository::get( (int) $p->candidature_id );
@@ -70,7 +70,7 @@ final class HelloAssoAdmin {
 					esc_html( $c ? Repository::display_name( $c ) : Util::user_name( (int) $p->user_id ) ),
 					esc_url( Contributions::url_partie( (int) $p->partie_id ) ),
 					esc_html( get_the_title( (int) $p->partie_id ) ?: 'Partie supprimée' ),
-					esc_html( Contributions::euros( (int) $p->montant ) . ( Contributions::MOYEN_LIQUIDE === $p->moyen ? ' (hors billetterie)' : ' — commande ' . $p->order_id ) ),
+					esc_html( Contributions::euros( (int) $p->montant ) . ( Contributions::MOYEN_LIQUIDE === $p->moyen ? ' (hors HelloAsso)' : ' — commande ' . $p->order_id ) ),
 					esc_html( (string) $p->note ),
 					esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=mm_helloasso_rembourse&paiement=' . (int) $p->id ), 'mm_helloasso_rembourse_' . (int) $p->id ) )
 				);
@@ -83,8 +83,8 @@ final class HelloAssoAdmin {
 		}
 		$verifier = Billetterie::tarifs_a_verifier();
 		if ( $verifier ) {
-			echo '<h2>Tarifs à vérifier</h2><p>Ces joueureuses ont pris un billet moins cher que leur tarif. Demandez-leur le complément, ou acceptez le tarif.</p>';
-			echo '<table class="widefat striped"><thead><tr><th>Joueureuse</th><th>Partie</th><th>Billet pris</th><th>Tarif attendu</th><th></th></tr></thead><tbody>';
+			echo '<h2>Tarifs à vérifier</h2><p>Ces joueureuses ont payé un PAF moins cher que leur tarif. Demandez-leur le complément, ou acceptez le tarif.</p>';
+			echo '<table class="widefat striped"><thead><tr><th>Joueureuse</th><th>Partie</th><th>PAF payé</th><th>Tarif attendu</th><th></th></tr></thead><tbody>';
 			foreach ( $verifier as $p ) {
 				$prix = Billetterie::prix( (int) $p->partie_id );
 				printf(
@@ -101,7 +101,7 @@ final class HelloAssoAdmin {
 		}
 		$orphelins = Billetterie::orphelins();
 		if ( $orphelins ) {
-			echo '<h2>Billets sans joueureuse</h2><p>Billets vendus que le site n\'a pas pu relier à un·e joueureuse de la partie (adresse e-mail différente de celle du compte, ou personne sans candidature). Corrigez l\'e-mail du compte ou la candidature puis relisez la billetterie, ou retirez le billet de la liste.</p><ul>';
+			echo '<h2>PAF sans joueureuse</h2><p>Paiements que le site n\'a pas pu relier à un·e joueureuse de la partie (adresse e-mail différente de celle du compte, ou personne sans candidature). Corrigez l\'e-mail du compte ou la candidature puis relisez la billetterie, ou retirez le paiement de la liste.</p><ul>';
 			foreach ( $orphelins as $p ) {
 				printf(
 					'<li><a href="%s">%s</a> : %s, %s <a href="%s">Retirer de la liste</a></li>',

@@ -133,15 +133,15 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 
 	<?php if ( $partie_id ) : ?>
 		<fieldset class="mm-fieldset">
-			<legend>Billetterie</legend>
+			<legend>PAF</legend>
 			<?php $etat = Billetterie::etat( $partie_id ); ?>
 			<?php $prix = Billetterie::prix( $partie_id ); ?>
 			<?php if ( 'gratuite' === $etat ) : ?>
 				<p>Partie gratuite.</p>
 			<?php elseif ( 'a_lier' === $etat ) : ?>
-				<p class="mm-muted">Les admins créent la billetterie HelloAsso de la partie et fixent ses prix (non adhérent·e, adhérent·e, MJ adhérent·e).</p>
+				<p class="mm-muted">Les admins créent la page de paiement HelloAsso de la partie et fixent le PAF (non adhérent·e, adhérent·e, MJ adhérent·e).</p>
 			<?php else : ?>
-				<p><a href="<?php echo esc_url( Billetterie::url( $partie_id ) ); ?>" target="_blank" rel="noopener">Billetterie HelloAsso</a></p>
+				<p><a href="<?php echo esc_url( Billetterie::url( $partie_id ) ); ?>" target="_blank" rel="noopener">Page de paiement HelloAsso</a></p>
 				<?php if ( $prix ) : ?>
 					<p>
 						<?php foreach ( Billetterie::TARIFS as $tarif => $label ) : ?>
