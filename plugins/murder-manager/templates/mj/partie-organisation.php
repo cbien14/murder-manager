@@ -134,18 +134,22 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 	<?php if ( $partie_id ) : ?>
 		<fieldset class="mm-fieldset">
 			<legend>Billetterie</legend>
+			<?php $etat = Billetterie::etat( $partie_id ); ?>
 			<?php $prix = Billetterie::prix( $partie_id ); ?>
-			<?php if ( null === $prix ) : ?>
-				<p class="mm-muted">Les admins fixent les prix de la partie (non adhérent, adhérent, MJ adhérent) et créent sa billetterie HelloAsso.</p>
-			<?php elseif ( ! max( $prix ) ) : ?>
+			<?php if ( 'gratuite' === $etat ) : ?>
 				<p>Partie gratuite.</p>
+			<?php elseif ( 'a_lier' === $etat ) : ?>
+				<p class="mm-muted">Les admins créent la billetterie HelloAsso de la partie et fixent ses prix (non adhérent, adhérent, MJ adhérent).</p>
 			<?php else : ?>
-				<p>
-					<?php foreach ( Billetterie::TARIFS as $tarif => $label ) : ?>
-						<?php echo esc_html( $label . ' : ' . Contributions::euros( $prix[ $tarif ] ) ); ?><br>
-					<?php endforeach; ?>
-				</p>
-				<p class="mm-muted"><?php echo esc_html( Billetterie::ETATS[ Billetterie::etat( $partie_id ) ] . ' — à payer ' . mb_strtolower( Billetterie::MOMENTS[ Billetterie::moment( $partie_id ) ] ) ); ?>. Prix fixés par les admins.</p>
+				<p><a href="<?php echo esc_url( Billetterie::url( $partie_id ) ); ?>" target="_blank" rel="noopener">Billetterie HelloAsso</a></p>
+				<?php if ( $prix ) : ?>
+					<p>
+						<?php foreach ( Billetterie::TARIFS as $tarif => $label ) : ?>
+							<?php echo esc_html( $label . ' : ' . Contributions::euros( $prix[ $tarif ] ) ); ?><br>
+						<?php endforeach; ?>
+					</p>
+				<?php endif; ?>
+				<p class="mm-muted">À payer <?php echo esc_html( mb_strtolower( Billetterie::MOMENTS[ Billetterie::moment( $partie_id ) ] ) ); ?>. Prix fixés par les admins.</p>
 			<?php endif; ?>
 		</fieldset>
 	<?php endif; ?>

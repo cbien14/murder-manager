@@ -8,7 +8,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	public const DB_VERSION = '3';
+	public const DB_VERSION = '4';
 
 	/** Noms courts des tables (sans préfixe). */
 	public const TABLES = array(
@@ -188,20 +188,20 @@ final class Schema {
 		}
 
 		self::migrer_contributions();
+		self::migrer_prix_billetterie();
 		update_option( 'mm_db_version', self::DB_VERSION );
 	}
 
 	/**
-	 * Version 3 : l'ancien montant unique fixé par le MJ devient le tarif non adhérent de la billetterie,
-	 * à revoir par les admins (les autres tarifs restent à 0).
+	 * Version 3 : l'ancien montant unique fixé par le MJ disparaît (les prix sont désormais ceux de la
+	 * billetterie HelloAsso) ; seul le moment du paiement est gardé.
 	 */
 	private static function migrer_contributions(): void {
 		global $wpdb;
 		$rows = $wpdb->get_results( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = 'contribution'" ); // phpcs:ignore WordPress.DB
 		foreach ( $rows as $row ) {
 			$pid = (int) $row->post_id;
-			if ( (int) $row->meta_value > 0 && '' === get_post_meta( $pid, 'billet_prix', true ) ) {
-				update_post_meta( $pid, 'billet_prix', array( 'non_adherent' => (int) $row->meta_value, 'adherent' => 0, 'mj_adherent' => 0 ) );
+			if ( (int) $row->meta_value > 0 ) {
 				$moment = (string) get_post_meta( $pid, 'contribution_moment', true );
 				update_post_meta( $pid, 'billet_moment', 'casting' === $moment ? 'casting' : 'retenu' );
 			}
@@ -209,6 +209,29 @@ final class Schema {
 			delete_post_meta( $pid, 'contribution_moment' );
 		}
 		$wpdb->query( 'UPDATE ' . self::table( 'paiements' ) . " SET statut = 'ignore' WHERE statut IN ('en_cours', 'abandonne')" ); // phpcs:ignore WordPress.DB
+	}
+
+	/**
+	 * Version 4 : les prix ne se saisissent plus sur le site, ils sont relus dans la billetterie HelloAsso.
+	 * Une partie dont tous les prix valaient 0 reste gratuite.
+	 */
+	private static function migrer_prix_billetterie(): void {
+		global $wpdb;
+		$rows = $wpdb->get_results( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = 'billet_prix'" ); // phpcs:ignore WordPress.DB
+		foreach ( $rows as $row ) {
+			$prix = maybe_unserialize( $row->meta_value );
+			if ( is_array( $prix ) && 0 === (int) max( array_map( 'intval', $prix ?: array( 0 ) ) ) ) {
+				update_post_meta( (int) $row->post_id, 'billet_gratuite', 1 );
+			}
+			delete_post_meta( (int) $row->post_id, 'billet_prix' );
+		}
+		$reglages = get_option( 'mm_settings' );
+		if ( is_array( $reglages ) ) {
+			foreach ( array( 'billet_prix_non_adherent', 'billet_prix_adherent', 'billet_prix_mj_adherent', 'helloasso_creation_api' ) as $cle ) {
+				unset( $reglages[ $cle ] );
+			}
+			update_option( 'mm_settings', $reglages );
+		}
 	}
 
 	public static function uninstall(): void {

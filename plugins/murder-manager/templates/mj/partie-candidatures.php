@@ -22,7 +22,7 @@ use MurderManager\Util;
 defined( 'ABSPATH' ) || exit;
 
 $retenue = (int) get_post_meta( $partie_id, 'date_retenue_id', true );
-$prix    = in_array( Billetterie::etat( $partie_id ), array( 'prete', 'ouverte' ), true );
+$prix    = 'ouverte' === Billetterie::etat( $partie_id );
 $admin   = \MurderManager\Roles::is_admin( get_current_user_id() );
 $finie   = in_array( Partie::statut( $partie_id ), array( Partie::STATUT_JOUEE, Partie::STATUT_ANNULEE ), true );
 echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpcs:ignore WordPress.Security.EscapeOutput

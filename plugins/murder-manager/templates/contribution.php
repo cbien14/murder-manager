@@ -20,7 +20,9 @@ $prix  = Contributions::a_payer( $candidature );
 $paie  = Contributions::pour( (int) $candidature->id );
 $tarif = Billetterie::tarif_joueur( (int) $candidature->user_id );
 $url   = Billetterie::url( $pid );
-if ( ! $prix && ! $paie ) {
+$nom   = Billetterie::TARIFS[ $tarif ];
+$tarif_txt = null === $prix ? $nom : $nom . ' — ' . Contributions::euros( $prix );
+if ( ! $paie && ( 'ouverte' !== Billetterie::etat( $pid ) || 0 === $prix ) ) {
 	return;
 }
 ?>
@@ -33,14 +35,10 @@ if ( ! $prix && ! $paie ) {
 	<?php elseif ( $paie && Contributions::REMBOURSE === $paie->statut && ! Contributions::doit_payer( $candidature ) ) : ?>
 		<p>Ton billet t'a été remboursé.</p>
 	<?php elseif ( Contributions::doit_payer( $candidature ) ) : ?>
-		<p>Ton tarif : <strong><?php echo esc_html( Billetterie::TARIFS[ $tarif ] ); ?> — <?php echo esc_html( Contributions::euros( (int) $prix ) ); ?></strong>.</p>
-		<?php if ( $url ) : ?>
-			<p><a class="mm-button" href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener">Prendre mon billet sur HelloAsso</a></p>
-			<p class="mm-help mm-muted">Choisis le tarif « <?php echo esc_html( Billetterie::TARIFS[ $tarif ] ); ?> » et utilise la même adresse e-mail que sur ce site : c'est grâce à elle que ton billet est relié à ta place. Il apparaît ici dans l'heure. HelloAsso te proposera aussi de laisser un pourboire : il est facultatif.</p>
-		<?php else : ?>
-			<p class="mm-muted">La billetterie n'est pas encore ouverte : le lien apparaîtra ici.</p>
-		<?php endif; ?>
+		<p>Ton tarif : <strong><?php echo esc_html( $tarif_txt ); ?></strong>.</p>
+		<p><a class="mm-button" href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener">Prendre mon billet sur HelloAsso</a></p>
+		<p class="mm-help mm-muted">Choisis le tarif « <?php echo esc_html( $nom ); ?> » et utilise la même adresse e-mail que sur ce site : c'est grâce à elle que ton billet est relié à ta place. Il apparaît ici dans l'heure. HelloAsso te proposera aussi de laisser un pourboire : il est facultatif.</p>
 	<?php elseif ( Repository::STATUT_RETENU === $candidature->statut && 'casting' === Billetterie::moment( $pid ) ) : ?>
-		<p class="mm-muted">Ton billet (tarif <?php echo esc_html( mb_strtolower( Billetterie::TARIFS[ $tarif ] ) ); ?>, <?php echo esc_html( Contributions::euros( (int) $prix ) ); ?>) sera à prendre après la publication du casting.</p>
+		<p class="mm-muted">Ton billet (tarif <?php echo esc_html( mb_strtolower( $tarif_txt ) ); ?>) sera à prendre après la publication du casting.</p>
 	<?php endif; ?>
 </section>

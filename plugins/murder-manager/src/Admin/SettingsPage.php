@@ -133,13 +133,9 @@ final class SettingsPage {
 				</table>
 
 				<h2>Billetteries des parties</h2>
-				<p>Chaque partie payante a sa billetterie HelloAsso, avec trois tarifs fixés par les admins dans Murders › Billetteries. Ces prix par défaut y sont proposés.</p>
+				<p>Chaque partie payante a sa billetterie, créée dans HelloAsso avec les tarifs « Non adhérent », « Adhérent » et « MJ adhérent » (adhérent ayant mené une partie jouée cette saison), puis liée à la partie dans Murders › Billetteries.</p>
 				<table class="form-table">
 					<?php
-					self::field( 'billet_prix_non_adherent', 'Prix non adhérent (€)' );
-					self::field( 'billet_prix_adherent', 'Prix adhérent (€)' );
-					self::field( 'billet_prix_mj_adherent', 'Prix MJ adhérent (€)', 'Adhérent ayant mené au moins une partie jouée depuis le début de la saison.' );
-					self::field( 'helloasso_creation_api', 'Création par l\'API', 'Ma clé d\'API a le droit de créer des billetteries (privilège FormAdministration, accordé par HelloAsso à ses partenaires). Sinon, les billetteries se créent dans HelloAsso puis se lient par leur adresse.', 'checkbox' );
 					self::field( 'billet_apres_casting', 'Moment du paiement', 'Par défaut, faire payer après la publication du casting (sinon dès que le joueur est retenu)', 'checkbox' );
 					?>
 				</table>
@@ -221,9 +217,6 @@ final class SettingsPage {
 				continue;
 			}
 			$value = trim( sanitize_text_field( (string) $input[ $key ] ) );
-			if ( str_starts_with( $key, 'billet_prix_' ) && null === \MurderManager\HelloAsso\Contributions::parse_euros( $value ) ) {
-				continue; // Prix illisible : on garde l'ancien.
-			}
 			if ( in_array( $key, self::SECRETS, true ) && '' === $value ) {
 				continue; // Secret laissé vide : on garde l'ancien.
 			}

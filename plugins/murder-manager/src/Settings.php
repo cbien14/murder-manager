@@ -41,12 +41,6 @@ final class Settings {
 			'helloasso_saison_debut'   => '01/09',
 			'helloasso_grace_jours'    => 30,
 			'helloasso_page_adhesion'  => '',
-			// Création des billetteries par l'API : demande le privilège FormAdministration, réservé aux partenaires HelloAsso.
-			'helloasso_creation_api'   => 0,
-			// Prix par défaut des billetteries (euros saisis), proposés pour chaque nouvelle partie.
-			'billet_prix_non_adherent' => '',
-			'billet_prix_adherent'     => '',
-			'billet_prix_mj_adherent'  => '',
 			'billet_apres_casting'     => 0,
 		);
 	}

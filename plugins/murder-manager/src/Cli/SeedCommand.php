@@ -408,16 +408,20 @@ final class SeedCommand {
 	}
 
 	/**
-	 * Billetteries : partie à date fixée à 10 / 8 / 5 € avec une fausse billetterie (deux billets pris),
-	 * partie castée à 15 / 12 / 8 € à payer après le casting, billetterie encore à créer.
+	 * Billetteries : partie à date fixée liée à une fausse billetterie à 10 / 8 / 5 € (deux billets pris),
+	 * partie castée à payer après le casting, billetterie encore à lier.
 	 */
 	private function contributions( array $p ): void {
 		global $wpdb;
-		update_post_meta( $p['date_figee'], 'billet_prix', array( 'non_adherent' => 1000, 'adherent' => 800, 'mj_adherent' => 500 ) );
+		$tiers = array(
+			array( 'label' => 'Non adhérent', 'price' => 1000 ),
+			array( 'label' => 'Adhérent', 'price' => 800 ),
+			array( 'label' => 'MJ adhérent', 'price' => 500 ),
+		);
+		update_post_meta( $p['date_figee'], 'billet_tarifs', array( 'tiers' => $tiers, 'lu' => \MurderManager\Util::now() ) );
 		update_post_meta( $p['date_figee'], 'billet_moment', 'retenu' );
 		update_post_meta( $p['date_figee'], 'billet_slug', 'seed-billetterie-test' );
 		update_post_meta( $p['date_figee'], 'billet_url', 'https://www.helloasso-sandbox.com/associations/seed/evenements/seed-billetterie-test' );
-		update_post_meta( $p['casting'], 'billet_prix', array( 'non_adherent' => 1500, 'adherent' => 1200, 'mj_adherent' => 800 ) );
 		update_post_meta( $p['casting'], 'billet_moment', 'casting' );
 		$retenus = Repository::for_partie( $p['date_figee'], array( Repository::STATUT_RETENU ) );
 		foreach ( array_slice( $retenus, 0, 2 ) as $n => $c ) {

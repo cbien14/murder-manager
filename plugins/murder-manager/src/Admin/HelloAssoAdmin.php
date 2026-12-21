@@ -79,7 +79,7 @@ final class HelloAssoAdmin {
 		}
 		$preparer = Billetterie::a_preparer();
 		if ( $preparer ) {
-			printf( '<p><strong>%d partie(s)</strong> attendent leur billetterie (prix à définir ou billetterie à créer). <a href="%s">Voir les billetteries</a></p>', count( $preparer ), esc_url( BilletterieAdmin::url() ) );
+			printf( '<p><strong>%d partie(s)</strong> attendent leur billetterie (à créer dans HelloAsso et à lier, ou à marquer gratuite). <a href="%s">Voir les billetteries</a></p>', count( $preparer ), esc_url( BilletterieAdmin::url() ) );
 		}
 		$verifier = Billetterie::tarifs_a_verifier();
 		if ( $verifier ) {

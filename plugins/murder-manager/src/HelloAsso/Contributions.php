@@ -58,7 +58,7 @@ final class Contributions {
 		return str_replace( ' €', '', self::euros( $centimes ) );
 	}
 
-	/** Prix que doit le joueur de cette candidature (centimes), ou null si les prix ne sont pas fixés. */
+	/** Prix que doit le joueur de cette candidature (centimes), ou null s'il n'est pas connu. */
 	public static function a_payer( object $c ): ?int {
 		return $c->user_id ? Billetterie::prix_joueur( (int) $c->partie_id, (int) $c->user_id ) : null;
 	}
@@ -103,8 +103,11 @@ final class Contributions {
 	/** Le joueur doit-il payer maintenant ? */
 	public static function doit_payer( object $c ): bool {
 		$pid = (int) $c->partie_id;
+		$prix = self::a_payer( $c );
 		return Repository::STATUT_RETENU === $c->statut
-			&& (int) self::a_payer( $c ) > 0
+			&& $c->user_id
+			&& 'ouverte' === Billetterie::etat( $pid )
+			&& ( null === $prix || $prix > 0 )
 			&& Partie::STATUT_ANNULEE !== Partie::statut( $pid )
 			&& ( 'retenu' === Billetterie::moment( $pid ) || Partie::casting_publie( $pid ) )
 			&& ! self::est_paye( (int) $c->id );
@@ -195,11 +198,13 @@ final class Contributions {
 		if ( ! $c || ! self::doit_payer( $c ) || ! $c->user_id ) {
 			return new WP_Error( 'mm_paiement', 'Ce joueur n\'a rien à payer.' );
 		}
-		$pid = (int) $c->partie_id;
+		$pid   = (int) $c->partie_id;
+		$prix  = self::a_payer( $c );
+		$tarif = mb_strtolower( Billetterie::TARIFS[ Billetterie::tarif_joueur( (int) $c->user_id ) ] ) . ( null === $prix ? '' : ' : ' . self::euros( $prix ) );
 		Mail::to_users(
 			(int) $c->user_id,
 			'Place à régler : ' . wp_specialchars_decode( get_the_title( $pid ), ENT_QUOTES ),
-			sprintf( '<p>Pour confirmer ta place à <strong>%s</strong>, il reste ton billet à prendre (tarif %s : %s).</p>', esc_html( get_the_title( $pid ) ), esc_html( mb_strtolower( Billetterie::TARIFS[ Billetterie::tarif_joueur( (int) $c->user_id ) ] ) ), esc_html( self::euros( (int) self::a_payer( $c ) ) ) ) . Mail::link( Pages::espace_url( $pid ), 'Prendre mon billet' )
+			sprintf( '<p>Pour confirmer ta place à <strong>%s</strong>, il reste ton billet à prendre (tarif %s).</p>', esc_html( get_the_title( $pid ) ), esc_html( $tarif ) ) . Mail::link( Pages::espace_url( $pid ), 'Prendre mon billet' )
 		);
 		return true;
 	}

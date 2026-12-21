@@ -158,11 +158,17 @@ class HelloAssoTest extends TestCase {
 	/** @return array{0:int,1:int,2:int} partie, joueur adhérent, candidature retenue */
 	private function partie_payante( string $moment = 'retenu', bool $adherent = true ): array {
 		[ $pid ] = $this->make_partie();
-		update_post_meta( $pid, 'billet_prix', array( 'non_adherent' => 1000, 'adherent' => 800, 'mj_adherent' => 500 ) );
+		update_post_meta( $pid, 'billet_slug', 'ma-partie' );
+		update_post_meta( $pid, 'billet_url', 'https://www.helloasso.com/associations/mon-asso/evenements/ma-partie' );
+		update_post_meta( $pid, 'billet_tarifs', array( 'tiers' => self::tiers( array( 'Non adhérent' => 1000, 'Adhérent' => 800, 'MJ adhérent' => 500 ) ), 'lu' => '2026-01-01 00:00:00' ) );
 		update_post_meta( $pid, 'billet_moment', $moment );
 		$joueur = $this->make_joueur( $adherent );
 		Service::add_player( $pid, $joueur, true );
 		return array( $pid, $joueur, (int) Repository::find( $pid, $joueur )->id );
+	}
+
+	private static function tiers( array $prix ): array {
+		return array_map( static fn( $l, $p ) => array( 'label' => $l, 'price' => $p ), array_keys( $prix ), $prix );
 	}
 
 	private static function billet( string $id, string $email, int $amount, string $state = 'Processed', string $type = 'Registration' ): array {
@@ -208,82 +214,98 @@ class HelloAssoTest extends TestCase {
 		$this->assertSame( 'non_adherent', Billetterie::tarif_joueur( $mj_simple ) );
 	}
 
-	public function test_prices_are_set_by_admins_not_by_mj(): void {
+	public function test_tier_labels_are_recognised(): void {
+		$attendus = array(
+			'Non adhérent'           => 'non_adherent',
+			'Non-adhérent·e'         => 'non_adherent',
+			'NON ADHERENTS'          => 'non_adherent',
+			'Adhérent'               => 'adherent',
+			'Tarif adhérent·e'       => 'adherent',
+			'MJ adhérent'            => 'mj_adherent',
+			'Adhérent MJ'            => 'mj_adherent',
+			'Place'                  => null,
+		);
+		foreach ( $attendus as $label => $tarif ) {
+			$this->assertSame( $tarif, Billetterie::tarif_du_label( $label ), $label );
+		}
+	}
+
+	public function test_prices_come_from_the_helloasso_billetterie(): void {
 		$mj  = $this->make_joueur();
 		$pid = Parties::save( 0, $mj, array( 'nouveau_scenario' => 'X', 'contribution' => '8,50' ), array() );
 		$this->assertNull( Billetterie::prix( $pid ), 'le MJ ne fixe pas de prix' );
-		$this->assertSame( 'a_definir', Billetterie::etat( $pid ) );
+		$this->assertSame( 'a_lier', Billetterie::etat( $pid ) );
+		$this->assertContains( $pid, Billetterie::a_preparer() );
 
-		$this->assertWPError( Billetterie::save_reglages( $pid, array( 'billet_prix' => array( 'non_adherent' => 'huit' ) ) ) );
-		$this->assertTrue( Billetterie::save_reglages( $pid, array( 'billet_prix' => array( 'non_adherent' => '10', 'adherent' => '8,50', 'mj_adherent' => '5' ), 'billet_moment' => 'casting' ) ) );
-		$this->assertSame( array( 'non_adherent' => 1000, 'adherent' => 850, 'mj_adherent' => 500 ), Billetterie::prix( $pid ) );
+		$tiers           = array(
+			array( 'label' => 'Non adhérent', 'price' => 1000, 'tierType' => 'Registration' ),
+			array( 'label' => 'Adhérent', 'price' => 850, 'tierType' => 'Registration' ),
+			array( 'label' => 'Don libre', 'price' => 0, 'tierType' => 'Donation' ),
+		);
+		$this->responder = static function ( $m, $url ) use ( &$tiers ) {
+			return str_ends_with( $url, '/organizations/mon-asso/forms/Event/ma-partie/public' ) ? array( 200, array( 'tiers' => $tiers ) ) : array( 404, array() );
+		};
+
+		$this->assertWPError( Billetterie::save_reglages( $pid, array( 'billet_url' => 'https://pirate.example.com/associations/mon-asso/evenements/x' ) ) );
+		$this->assertWPError( Billetterie::save_reglages( $pid, array( 'billet_url' => 'https://www.helloasso.com/associations/autre-asso/evenements/x' ) ) );
+		$r = Billetterie::save_reglages( $pid, array( 'billet_url' => 'https://www.helloasso-sandbox.com/beta/associations/mon-asso/evenements/ma-partie?utm=1', 'billet_moment' => 'casting' ) );
+		$this->assertStringContainsString( 'Billetterie liée', $r );
+		$this->assertStringContainsString( '« MJ adhérent »', $r, 'tarif manquant signalé' );
+		$this->assertSame( 'ma-partie', Billetterie::slug( $pid ) );
+		$this->assertSame( 'https://www.helloasso-sandbox.com/beta/associations/mon-asso/evenements/ma-partie', Billetterie::url( $pid ) );
+		$this->assertSame( 'ouverte', Billetterie::etat( $pid ) );
 		$this->assertSame( 'casting', Billetterie::moment( $pid ) );
-		$this->assertSame( 'prete', Billetterie::etat( $pid ) );
+		$this->assertCount( 2, Billetterie::tiers( $pid ), 'le don est ignoré' );
+		$this->assertSame( array( 'non_adherent' => 1000, 'adherent' => 850, 'mj_adherent' => 850 ), Billetterie::prix( $pid ), 'MJ adhérent → tarif adhérent' );
+		$this->assertNotContains( $pid, Billetterie::a_preparer() );
 
-		// Le MJ réenregistre sa partie : les prix restent.
+		// Le MJ réenregistre sa partie : rien ne change.
 		Parties::save_reglages( $pid, array( 'scenario_id' => Partie::scenario_id( $pid ), 'contribution' => '1' ) );
 		$this->assertSame( 850, Billetterie::prix( $pid )['adherent'] );
 
-		$this->assertTrue( Billetterie::save_reglages( $pid, array( 'billet_prix' => array(), 'gratuite' => 1 ) ) );
+		// Prix changé dans HelloAsso : relu.
+		$tiers[1]['price'] = 700;
+		$this->assertTrue( Billetterie::lire_tarifs( $pid ) );
+		$this->assertSame( 700, Billetterie::prix( $pid )['adherent'] );
+
+		// Tarif unique : vaut pour tous.
+		$tiers = array( array( 'label' => 'Place', 'price' => 1200 ) );
+		Billetterie::lire_tarifs( $pid );
+		$this->assertSame( array( 'non_adherent' => 1200, 'adherent' => 1200, 'mj_adherent' => 1200 ), Billetterie::prix( $pid ) );
+
+		// Billetterie introuvable (brouillon) : message clair, anciens tarifs gardés.
+		$this->responder = static fn() => array( 404, array() );
+		$e               = Billetterie::lire_tarifs( $pid );
+		$this->assertWPError( $e );
+		$this->assertStringContainsString( 'publiée', $e->get_error_message() );
+		$this->assertSame( 1200, Billetterie::prix( $pid )['adherent'] );
+
+		// Partie gratuite : la billetterie est détachée.
+		Billetterie::save_reglages( $pid, array( 'gratuite' => 1, 'billet_url' => Billetterie::url( $pid ) ) );
 		$this->assertSame( 'gratuite', Billetterie::etat( $pid ) );
+		$this->assertSame( '', Billetterie::slug( $pid ) );
+		$this->assertNull( Billetterie::prix( $pid ) );
+
 		$this->assertSame( '8,50 €', Contributions::euros( 850 ) );
 		$this->assertSame( '8 €', Contributions::euros( 800 ) );
 	}
 
-	public function test_create_billetterie_sends_three_tiers_and_checks_them(): void {
-		[ $pid ] = $this->partie_payante();
-		$this->assertWPError( Billetterie::creer( $pid ), 'création par l\'API non activée' );
-		$this->assertSame( array(), $this->calls );
-		Settings::set( 'helloasso_creation_api', 1 );
-		$publies = array( 1000, 800, 500 );
-		$this->responder = static function ( $m, $url ) use ( &$publies ) {
-			if ( 'POST' === $m && str_ends_with( $url, '/organizations/mon-asso/forms/Event/action/quick-create' ) ) {
-				return array( 200, array( 'formSlug' => 'ma-partie', 'organizationSlug' => 'mon-asso', 'publicUrl' => 'https://www.helloasso-sandbox.com/associations/mon-asso/evenements/ma-partie' ) );
-			}
-			if ( str_ends_with( $url, '/forms/Event/ma-partie/public' ) ) {
-				return array( 200, array( 'tiers' => array_map( static fn( $p ) => array( 'price' => $p ), $publies ) ) );
-			}
-			return array( 404, array() );
-		};
-		$this->assertSame( '', Billetterie::creer( $pid ) );
-		$posts = array_values( array_filter( $this->calls, static fn( $c ) => 'POST' === $c['method'] && str_contains( $c['url'], 'quick-create' ) ) );
-		$envoi = json_decode( (string) $posts[0]['body'], true );
-		$this->assertSame( array( 'Non adhérent', 'Adhérent', 'MJ adhérent' ), wp_list_pluck( $envoi['tierList'], 'label' ) );
-		$this->assertSame( array( 1000, 800, 500 ), wp_list_pluck( $envoi['tierList'], 'price' ) );
-		$this->assertSame( 3, $envoi['maxEntries'] );
-		$this->assertSame( 'ma-partie', Billetterie::slug( $pid ) );
-		$this->assertSame( 'ouverte', Billetterie::etat( $pid ) );
-		$this->assertStringStartsWith( 'https://www.helloasso-sandbox.com/', Billetterie::url( $pid ) );
-		$this->assertWPError( Billetterie::creer( $pid ), 'pas deux fois' );
+	public function test_player_without_known_price_still_gets_the_link(): void {
+		[ $pid, , $cid ] = $this->partie_payante();
+		delete_post_meta( $pid, 'billet_tarifs' );
+		$this->assertNull( Contributions::a_payer( Repository::get( $cid ) ) );
+		$this->assertTrue( Contributions::doit_payer( Repository::get( $cid ) ), 'tarifs pas encore relus : le lien reste proposé' );
+		$rendu = \MurderManager\Front\Templates::render( 'contribution', array( 'candidature' => Repository::get( $cid ) ) );
+		$this->assertStringContainsString( 'Ton tarif : <strong>Adhérent</strong>', $rendu );
+		$this->assertStringContainsString( 'Prendre mon billet sur HelloAsso', $rendu );
 
-		// Prix compris autrement par HelloAsso (euros au lieu de centimes) : avertissement.
-		$publies = array( 10, 8, 5 );
-		$this->assertStringContainsString( 'ne correspondent pas', Billetterie::verifier_tarifs( $pid ) );
-	}
-
-	public function test_create_refused_without_privilege_then_manual_link(): void {
-		[ $pid ] = $this->partie_payante();
-		Settings::set( 'helloasso_creation_api', 1 );
-		$this->responder = static fn() => array( 403, array() );
-		$r = Billetterie::creer( $pid );
-		$this->assertWPError( $r );
-		$this->assertStringContainsString( 'FormAdministration', $r->get_error_message() );
-		$this->assertSame( '', Billetterie::slug( $pid ) );
-
-		$this->assertWPError( Billetterie::lier( $pid, 'https://pirate.example.com/associations/mon-asso/evenements/x' ) );
-		$this->assertWPError( Billetterie::lier( $pid, 'https://www.helloasso.com/associations/autre-asso/evenements/x' ) );
-		$this->assertTrue( Billetterie::lier( $pid, 'https://www.helloasso.com/associations/mon-asso/evenements/ma-partie?utm=1' ) );
-		$this->assertSame( 'ma-partie', Billetterie::slug( $pid ) );
-		$this->assertSame( 'https://www.helloasso.com/associations/mon-asso/evenements/ma-partie', Billetterie::url( $pid ) );
-
-		// Adresse du bac à sable, préfixée par /beta/.
-		$this->assertTrue( Billetterie::lier( $pid, 'https://www.helloasso-sandbox.com/beta/associations/mon-asso/evenements/test' ) );
-		$this->assertSame( 'test', Billetterie::slug( $pid ) );
+		// Billet gratuit pour son tarif : rien à payer.
+		update_post_meta( $pid, 'billet_tarifs', array( 'tiers' => self::tiers( array( 'Non adhérent' => 500, 'Adhérent' => 0 ) ), 'lu' => '2026-01-01 00:00:00' ) );
+		$this->assertFalse( Contributions::doit_payer( Repository::get( $cid ) ) );
 	}
 
 	public function test_reading_tickets_links_players_and_flags_wrong_tariff(): void {
 		[ $pid, $adherent, $cid_a ] = $this->partie_payante();
-		update_post_meta( $pid, 'billet_slug', 'ma-partie' );
 		$simple = self::factory()->user->create( array( 'role' => 'subscriber', 'user_email' => 'simple@exemple.fr' ) );
 		Service::add_player( $pid, $simple, true );
 		$cid_s = (int) Repository::find( $pid, $simple )->id;
@@ -338,7 +360,6 @@ class HelloAssoTest extends TestCase {
 
 	public function test_ticket_without_place_must_be_refunded(): void {
 		[ $pid, , $cid ] = $this->partie_payante();
-		update_post_meta( $pid, 'billet_slug', 'ma-partie' );
 		$refuse = self::factory()->user->create( array( 'role' => 'subscriber', 'user_email' => 'refuse@exemple.fr' ) );
 		Service::add_player( $pid, $refuse, false );
 		Service::set_status( (int) Repository::find( $pid, $refuse )->id, Repository::STATUT_REFUSE );
@@ -408,23 +429,26 @@ class HelloAssoTest extends TestCase {
 		[ $pid, $joueur, $cid ] = $this->partie_payante();
 		$rendu = static fn() => \MurderManager\Front\Templates::render( 'contribution', array( 'candidature' => Repository::get( $cid ) ) );
 		$this->assertStringContainsString( 'Adhérent — 8 €', $rendu() );
-		$this->assertStringContainsString( 'pas encore ouverte', $rendu() );
-		update_post_meta( $pid, 'billet_url', 'https://www.helloasso.com/associations/mon-asso/evenements/ma-partie' );
 		$this->assertStringContainsString( 'Prendre mon billet sur HelloAsso', $rendu() );
 		Contributions::marquer_liquide( $cid, $this->admin() );
 		$this->assertStringContainsString( 'Tu as pris ton billet', $rendu() );
 		$this->assertNotNull( $joueur );
 	}
 
-	public function test_old_contribution_becomes_non_member_price(): void {
-		[ $pid ] = $this->make_partie();
-		update_post_meta( $pid, 'contribution', 700 );
-		update_post_meta( $pid, 'contribution_moment', 'casting' );
-		$m = new \ReflectionMethod( \MurderManager\Schema::class, 'migrer_contributions' );
+	public function test_old_prices_are_dropped_free_parties_stay_free(): void {
+		[ $payante ] = $this->make_partie();
+		[ $gratuite ] = $this->make_partie();
+		update_post_meta( $payante, 'billet_prix', array( 'non_adherent' => 700, 'adherent' => 0, 'mj_adherent' => 0 ) );
+		update_post_meta( $gratuite, 'billet_prix', array( 'non_adherent' => 0, 'adherent' => 0, 'mj_adherent' => 0 ) );
+		update_option( 'mm_settings', array_merge( (array) get_option( 'mm_settings' ), array( 'billet_prix_adherent' => '8', 'helloasso_creation_api' => 1 ) ) );
+		$m = new \ReflectionMethod( \MurderManager\Schema::class, 'migrer_prix_billetterie' );
 		$m->setAccessible( true );
 		$m->invoke( null );
-		$this->assertSame( array( 'non_adherent' => 700, 'adherent' => 0, 'mj_adherent' => 0 ), Billetterie::prix( $pid ) );
-		$this->assertSame( 'casting', Billetterie::moment( $pid ) );
-		$this->assertSame( '', get_post_meta( $pid, 'contribution', true ) );
+		$this->assertSame( 'a_lier', Billetterie::etat( $payante ) );
+		$this->assertSame( '', get_post_meta( $payante, 'billet_prix', true ) );
+		$this->assertSame( 'gratuite', Billetterie::etat( $gratuite ) );
+		$this->assertArrayNotHasKey( 'billet_prix_adherent', get_option( 'mm_settings' ) );
+		$this->assertArrayNotHasKey( 'helloasso_creation_api', get_option( 'mm_settings' ) );
 	}
+
 }

@@ -16,8 +16,9 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Billetterie HelloAsso d'une partie.
  *
- * Les admins fixent trois tarifs (non adhérent, adhérent, MJ adhérent) ; le site crée la billetterie
- * chez HelloAsso, puis relit les billets vendus et les relie aux joueurs par e-mail.
+ * Les admins créent la billetterie dans HelloAsso et collent son adresse. Le site relit ses tarifs
+ * (« Non adhérent », « Adhérent », « MJ adhérent ») pour montrer à chaque joueur le sien, puis relit
+ * les billets vendus et les relie aux joueurs par e-mail.
  * HelloAsso montre tous les tarifs à tout le monde : un billet moins cher que le tarif du joueur est signalé aux admins.
  */
 final class Billetterie {
@@ -32,10 +33,9 @@ final class Billetterie {
 	);
 
 	public const ETATS = array(
-		'a_definir' => 'Prix à définir',
-		'prete'     => 'Billetterie à créer',
-		'ouverte'   => 'Billetterie créée',
-		'gratuite'  => 'Partie gratuite',
+		'a_lier'   => 'Billetterie à lier',
+		'ouverte'  => 'Billetterie liée',
+		'gratuite' => 'Partie gratuite',
 	);
 
 	public const MOMENTS = array(
@@ -62,28 +62,62 @@ final class Billetterie {
 		}
 	}
 
-	/* ---- Prix et réglages ---- */
+	/* ---- Tarifs et réglages ---- */
 
-	/** Prix par défaut des réglages, en centimes. */
-	public static function prix_defaut(): array {
-		$out = array();
-		foreach ( array_keys( self::TARIFS ) as $tarif ) {
-			$out[ $tarif ] = (int) Contributions::parse_euros( (string) Settings::get( 'billet_prix_' . $tarif ) );
-		}
-		return $out;
+	/**
+	 * Tarifs de la billetterie tels que relus chez HelloAsso.
+	 *
+	 * @return array<int,array{label:string,price:int}>|null null s'ils n'ont jamais pu être relus
+	 */
+	public static function tiers( int $partie_id ): ?array {
+		$lu = get_post_meta( $partie_id, 'billet_tarifs', true );
+		return is_array( $lu ) && isset( $lu['tiers'] ) ? (array) $lu['tiers'] : null;
 	}
 
-	/** Prix fixés par les admins pour cette partie (centimes), ou null s'ils ne sont pas encore définis. */
+	/** Reconnaît un tarif HelloAsso d'après son nom : « Non-adhérent », « MJ adhérent·e »… ou null. */
+	public static function tarif_du_label( string $label ): ?string {
+		$l = trim( (string) preg_replace( '/[^a-z0-9]+/', ' ', strtolower( remove_accents( $label ) ) ) );
+		if ( preg_match( '/\bmj\b|maitre du jeu|meneu/', $l ) ) {
+			return 'mj_adherent';
+		}
+		if ( preg_match( '/\bnon adherent|\bexterieur|\bnon membre/', $l ) ) {
+			return 'non_adherent';
+		}
+		return preg_match( '/\badherent|\bmembre/', $l ) ? 'adherent' : null;
+	}
+
+	/**
+	 * Prix de chaque tarif (centimes), déduits des tarifs HelloAsso, ou null tant qu'ils n'ont pas été relus.
+	 * Un tarif absent reprend le plus proche : MJ adhérent → adhérent → non adhérent.
+	 * Une billetterie sans tarif reconnu (tarif unique…) fait payer à tous son prix le plus bas.
+	 */
 	public static function prix( int $partie_id ): ?array {
-		$prix = get_post_meta( $partie_id, 'billet_prix', true );
-		if ( ! is_array( $prix ) ) {
+		$tiers = self::tiers( $partie_id );
+		if ( null === $tiers || ! $tiers ) {
 			return null;
 		}
-		$out = array();
-		foreach ( array_keys( self::TARIFS ) as $tarif ) {
-			$out[ $tarif ] = max( 0, (int) ( $prix[ $tarif ] ?? 0 ) );
+		$trouves = array();
+		foreach ( $tiers as $t ) {
+			$tarif = self::tarif_du_label( (string) $t['label'] );
+			if ( $tarif ) {
+				$trouves[ $tarif ] = min( $trouves[ $tarif ] ?? PHP_INT_MAX, (int) $t['price'] );
+			}
 		}
-		return $out;
+		if ( ! $trouves ) {
+			$min = min( array_map( static fn( $t ) => (int) $t['price'], $tiers ) );
+			return array_fill_keys( array_keys( self::TARIFS ), $min );
+		}
+		$non  = $trouves['non_adherent'] ?? max( $trouves );
+		$adh  = $trouves['adherent'] ?? $non;
+		$mj   = $trouves['mj_adherent'] ?? $adh;
+		return array( 'non_adherent' => $non, 'adherent' => $adh, 'mj_adherent' => $mj );
+	}
+
+	/** Tarifs attendus absents de la billetterie (noms à ajouter dans HelloAsso). @return string[] */
+	public static function tarifs_manquants( int $partie_id ): array {
+		$tiers = (array) self::tiers( $partie_id );
+		$vus   = array_filter( array_map( static fn( $t ) => self::tarif_du_label( (string) $t['label'] ), $tiers ) );
+		return $tiers ? array_values( array_diff_key( self::TARIFS, array_flip( $vus ) ) ) : array();
 	}
 
 	public static function moment( int $partie_id ): string {
@@ -102,48 +136,66 @@ final class Billetterie {
 		return (string) get_post_meta( $partie_id, 'billet_url', true );
 	}
 
+	public static function gratuite( int $partie_id ): bool {
+		return (bool) get_post_meta( $partie_id, 'billet_gratuite', true );
+	}
+
 	public static function etat( int $partie_id ): string {
-		$prix = self::prix( $partie_id );
-		if ( null === $prix ) {
-			return 'a_definir';
-		}
-		if ( 0 === max( $prix ) ) {
+		if ( self::gratuite( $partie_id ) ) {
 			return 'gratuite';
 		}
-		return '' !== self::slug( $partie_id ) ? 'ouverte' : 'prete';
+		return '' !== self::slug( $partie_id ) ? 'ouverte' : 'a_lier';
 	}
 
 	/**
-	 * Enregistre prix, moment et éventuelle billetterie créée à la main. Réservé aux admins (vérifié par l'appelant).
+	 * Enregistre la billetterie d'une partie. Réservé aux admins (vérifié par l'appelant).
 	 *
-	 * @param array $data billet_prix[tarif] (euros saisis), billet_moment, billet_url
+	 * @param array $data billet_url, billet_moment, gratuite
+	 * @return string|WP_Error message à afficher
 	 */
-	public static function save_reglages( int $partie_id, array $data ): true|WP_Error {
-		$saisie = (array) ( $data['billet_prix'] ?? array() );
-		$prix   = array();
-		foreach ( self::TARIFS as $tarif => $label ) {
-			$cents = Contributions::parse_euros( (string) ( $saisie[ $tarif ] ?? '' ) );
-			if ( null === $cents ) {
-				return new WP_Error( 'mm_billet', sprintf( 'Prix « %s » illisible : écris par exemple 8 ou 8,50.', $label ) );
-			}
-			$prix[ $tarif ] = $cents;
-		}
-		$vides = '' === implode( '', array_map( static fn( $v ) => trim( (string) $v ), $saisie ) );
-		if ( $vides && empty( $data['gratuite'] ) ) {
-			delete_post_meta( $partie_id, 'billet_prix' );
-		} else {
-			update_post_meta( $partie_id, 'billet_prix', $prix );
-		}
+	public static function save_reglages( int $partie_id, array $data ): string|WP_Error {
 		$moment = sanitize_key( $data['billet_moment'] ?? '' );
 		update_post_meta( $partie_id, 'billet_moment', isset( self::MOMENTS[ $moment ] ) ? $moment : 'retenu' );
-		$url = trim( (string) ( $data['billet_url'] ?? '' ) );
-		if ( '' !== $url && $url !== self::url( $partie_id ) ) {
-			$r = self::lier( $partie_id, $url );
-			if ( is_wp_error( $r ) ) {
-				return $r;
-			}
+		if ( ! empty( $data['gratuite'] ) ) {
+			update_post_meta( $partie_id, 'billet_gratuite', 1 );
+			self::delier( $partie_id );
+			return 'Partie gratuite : pas de billetterie.';
 		}
-		return true;
+		delete_post_meta( $partie_id, 'billet_gratuite' );
+		$url = trim( (string) ( $data['billet_url'] ?? '' ) );
+		if ( '' === $url ) {
+			self::delier( $partie_id );
+			return 'Billetterie enregistrée.';
+		}
+		if ( $url === self::url( $partie_id ) ) {
+			return 'Billetterie enregistrée.';
+		}
+		$r = self::lier( $partie_id, $url );
+		if ( is_wp_error( $r ) ) {
+			return $r;
+		}
+		$lu = self::lire_tarifs( $partie_id );
+		return is_wp_error( $lu ) ? 'Billetterie liée. ' . $lu->get_error_message() : 'Billetterie liée. ' . self::resume_tarifs( $partie_id );
+	}
+
+	private static function delier( int $partie_id ): void {
+		foreach ( array( 'billet_slug', 'billet_url', 'billet_tarifs' ) as $cle ) {
+			delete_post_meta( $partie_id, $cle );
+		}
+	}
+
+	/** Phrase qui résume les tarifs relus, pour les admins. */
+	public static function resume_tarifs( int $partie_id ): string {
+		$prix = self::prix( $partie_id );
+		if ( null === $prix ) {
+			return 'Aucun tarif relu chez HelloAsso.';
+		}
+		$txt = 'Tarifs : ' . implode( ', ', array_map( static fn( $t, $l ) => $l . ' ' . Contributions::euros( $prix[ $t ] ), array_keys( self::TARIFS ), self::TARIFS ) ) . '.';
+		$manque = self::tarifs_manquants( $partie_id );
+		if ( $manque ) {
+			$txt .= ' Pas de tarif nommé « ' . implode( ' », « ', $manque ) . ' » dans HelloAsso : le tarif le plus proche est appliqué.';
+		}
+		return $txt;
 	}
 
 	/* ---- Tarif d'un joueur ---- */
@@ -180,9 +232,9 @@ final class Billetterie {
 		return self::est_mj_saison( $user_id ) ? 'mj_adherent' : 'adherent';
 	}
 
-	/** Prix que doit payer ce joueur pour cette partie (centimes), ou null si les prix ne sont pas fixés. */
+	/** Prix que doit payer ce joueur (centimes), ou null s'il n'est pas connu (pas de billetterie ou tarifs pas encore relus). */
 	public static function prix_joueur( int $partie_id, int $user_id ): ?int {
-		$prix = self::prix( $partie_id );
+		$prix = 'ouverte' === self::etat( $partie_id ) ? self::prix( $partie_id ) : null;
 		return null === $prix ? null : $prix[ self::tarif_joueur( $user_id ) ];
 	}
 
@@ -190,75 +242,6 @@ final class Billetterie {
 
 	private static function chemin( string $suite = '' ): string {
 		return '/organizations/' . rawurlencode( Client::org() ) . '/forms/Event' . $suite;
-	}
-
-	/** Titre de la billetterie : partie et date si elle est connue. */
-	public static function titre( int $partie_id ): string {
-		$titre = wp_specialchars_decode( get_the_title( $partie_id ), ENT_QUOTES );
-		$date  = Partie::date_retenue( $partie_id );
-		if ( $date && ! str_contains( $titre, Util::format_datetime( $date->debut, 'j F Y' ) ) ) {
-			$titre .= ' — ' . Util::format_datetime( $date->debut, 'j F Y' );
-		}
-		return mb_substr( $titre, 0, 250 );
-	}
-
-	/** Crée la billetterie chez HelloAsso. Renvoie un avertissement éventuel ('' si tout va bien). */
-	/** La clé d'API peut-elle créer des billetteries (privilège FormAdministration) ? */
-	public static function creation_api(): bool {
-		return (bool) Settings::get( 'helloasso_creation_api' );
-	}
-
-	public static function creer( int $partie_id ): string|WP_Error {
-		if ( ! Client::is_configured() ) {
-			return new WP_Error( 'mm_billet', 'HelloAsso n\'est pas configuré (Murders › Réglages).' );
-		}
-		if ( ! self::creation_api() ) {
-			return new WP_Error( 'mm_billet', 'La création par l\'API n\'est pas activée : crée la billetterie dans HelloAsso et colle son adresse.' );
-		}
-		if ( '' !== self::slug( $partie_id ) ) {
-			return new WP_Error( 'mm_billet', 'La billetterie de cette partie existe déjà.' );
-		}
-		$prix = self::prix( $partie_id );
-		if ( null === $prix ) {
-			return new WP_Error( 'mm_billet', 'Définis d\'abord les prix.' );
-		}
-		if ( 0 === max( $prix ) ) {
-			return new WP_Error( 'mm_billet', 'Partie gratuite : pas de billetterie.' );
-		}
-		$tiers = array();
-		foreach ( self::TARIFS as $tarif => $label ) {
-			$tiers[] = array( 'label' => $label, 'price' => $prix[ $tarif ] );
-		}
-		$body = array(
-			'title'       => self::titre( $partie_id ),
-			'description' => mb_substr( 'Places pour la partie de murder « ' . wp_specialchars_decode( get_the_title( $partie_id ), ENT_QUOTES ) . ' ». Choisis le tarif qui correspond à ton statut et utilise l\'adresse e-mail de ton compte sur le site.', 0, 250 ),
-			'tierList'    => $tiers,
-		);
-		$date = Partie::date_retenue( $partie_id );
-		if ( $date ) {
-			$debut             = new \DateTimeImmutable( $date->debut, wp_timezone() );
-			$fin               = $date->fin ? new \DateTimeImmutable( $date->fin, wp_timezone() ) : $debut->modify( '+4 hours' );
-			$body['startDate'] = $debut->format( 'c' );
-			$body['endDate']   = $fin->format( 'c' );
-		}
-		if ( Partie::places_max( $partie_id ) > 0 ) {
-			$body['maxEntries'] = Partie::places_max( $partie_id );
-		}
-		$r = Client::request( 'POST', self::chemin( '/action/quick-create' ), array(), $body );
-		if ( is_wp_error( $r ) ) {
-			if ( 403 === ( $r->get_error_data()['status'] ?? 0 ) ) {
-				return new WP_Error( 'mm_billet', 'HelloAsso refuse : la clé d\'API n\'a pas le droit de créer des billetteries (privilège « FormAdministration », à demander à HelloAsso). En attendant, crée la billetterie dans HelloAsso et colle son adresse ici.' );
-			}
-			return new WP_Error( 'mm_billet', 'HelloAsso n\'a pas créé la billetterie : ' . $r->get_error_message() );
-		}
-		$slug = sanitize_title( (string) ( $r['formSlug'] ?? '' ) );
-		$url  = (string) ( $r['publicUrl'] ?? '' );
-		if ( '' === $slug ) {
-			return new WP_Error( 'mm_billet', 'Réponse HelloAsso inattendue : pas d\'identifiant de billetterie.' );
-		}
-		update_post_meta( $partie_id, 'billet_slug', $slug );
-		update_post_meta( $partie_id, 'billet_url', Client::is_helloasso_url( $url ) ? $url : '' );
-		return self::verifier_tarifs( $partie_id );
 	}
 
 	/** Relie une billetterie créée à la main, d'après son adresse publique. */
@@ -275,27 +258,33 @@ final class Billetterie {
 		return true;
 	}
 
-	/** Compare les tarifs publiés chez HelloAsso aux prix du site. Renvoie '' s'ils concordent. */
-	public static function verifier_tarifs( int $partie_id ): string {
-		$r = Client::request( 'GET', self::chemin( '/' . rawurlencode( self::slug( $partie_id ) ) . '/public' ) );
+	/** Relit les tarifs publiés de la billetterie et les garde sur la partie. */
+	public static function lire_tarifs( int $partie_id ): true|WP_Error {
+		$slug = self::slug( $partie_id );
+		if ( '' === $slug || ! Client::is_configured() ) {
+			return new WP_Error( 'mm_billet', 'Les tarifs n\'ont pas pu être relus : HelloAsso n\'est pas configuré.' );
+		}
+		$r = Client::request( 'GET', self::chemin( '/' . rawurlencode( $slug ) . '/public' ) );
 		if ( is_wp_error( $r ) ) {
-			return 'Billetterie créée, mais ses tarifs n\'ont pas pu être relus : vérifie-les dans HelloAsso.';
-		}
-		if ( ! empty( $r['url'] ) && Client::is_helloasso_url( (string) $r['url'] ) && '' === self::url( $partie_id ) ) {
-			update_post_meta( $partie_id, 'billet_url', (string) $r['url'] );
-		}
-		$publies = array_map( static fn( $t ) => (int) ( $t['price'] ?? -1 ), (array) ( $r['tiers'] ?? array() ) );
-		$voulus  = array_values( (array) self::prix( $partie_id ) );
-		sort( $publies );
-		sort( $voulus );
-		if ( $publies !== $voulus ) {
-			return sprintf(
-				'Les tarifs publiés chez HelloAsso (%s) ne correspondent pas à ceux du site (%s) : corrige-les dans HelloAsso.',
-				implode( ', ', array_map( array( Contributions::class, 'euros' ), $publies ) ) ?: 'aucun',
-				implode( ', ', array_map( array( Contributions::class, 'euros' ), $voulus ) )
+			return new WP_Error(
+				'mm_billet',
+				404 === ( $r->get_error_data()['status'] ?? 0 )
+					? 'HelloAsso ne trouve pas cette billetterie : vérifie l\'adresse et que la billetterie est publiée.'
+					: 'Les tarifs n\'ont pas pu être relus : ' . $r->get_error_message()
 			);
 		}
-		return '';
+		$tiers = array();
+		foreach ( (array) ( $r['tiers'] ?? array() ) as $t ) {
+			if ( isset( $t['tierType'] ) && 'Registration' !== $t['tierType'] ) {
+				continue; // Dons, options.
+			}
+			$tiers[] = array(
+				'label' => mb_substr( sanitize_text_field( (string) ( $t['label'] ?? '' ) ), 0, 100 ),
+				'price' => max( 0, (int) ( $t['price'] ?? 0 ) ),
+			);
+		}
+		update_post_meta( $partie_id, 'billet_tarifs', array( 'tiers' => $tiers, 'lu' => Util::now() ) );
+		return true;
 	}
 
 	/**
@@ -308,6 +297,7 @@ final class Billetterie {
 		if ( '' === $slug || ! Client::is_configured() ) {
 			return new WP_Error( 'mm_billet', 'Pas de billetterie HelloAsso pour cette partie.' );
 		}
+		self::lire_tarifs( $partie_id ); // Les admins ont pu changer un prix dans HelloAsso.
 		$items = Client::all_pages( self::chemin( '/' . rawurlencode( $slug ) . '/items' ), array( 'withDetails' => 'true' ) );
 		if ( is_wp_error( $items ) ) {
 			return $items;
@@ -499,7 +489,7 @@ final class Billetterie {
 				),
 			)
 		);
-		return array_values( array_filter( array_map( 'intval', $ids ), static fn( $id ) => in_array( self::etat( $id ), array( 'a_definir', 'prete' ), true ) ) );
+		return array_values( array_filter( array_map( 'intval', $ids ), static fn( $id ) => 'a_lier' === self::etat( $id ) ) );
 	}
 
 	/* ---- Actions admin ---- */
@@ -517,13 +507,9 @@ final class Billetterie {
 		}
 		$retour = wp_get_referer() ?: admin_url( 'admin.php?page=mm-billetteries' );
 		switch ( $do ) {
-			case 'creer':
-				$r   = self::creer( $id );
-				$msg = is_wp_error( $r ) ? array( 'mm_err' => $r->get_error_message() ) : ( $r ? array( 'mm_err' => $r ) : array( 'mm_ok' => 'Billetterie créée chez HelloAsso. Vérifie-la et publie-la dans HelloAsso si elle n\'est pas encore en ligne.' ) );
-				break;
 			case 'relire':
 				$r   = self::relire( $id );
-				$msg = is_wp_error( $r ) ? array( 'mm_err' => $r->get_error_message() ) : array( 'mm_ok' => sprintf( '%d billet(s) lu(s), %d relié(s) à un joueur, %d sans joueur.', $r['lus'], $r['relies'], $r['orphelins'] ) );
+				$msg = is_wp_error( $r ) ? array( 'mm_err' => $r->get_error_message() ) : array( 'mm_ok' => sprintf( '%d billet(s) lu(s), %d relié(s) à un joueur, %d sans joueur. %s', $r['lus'], $r['relies'], $r['orphelins'], self::resume_tarifs( $id ) ) );
 				break;
 			case 'accepter':
 				Contributions::modifier( $id, array( 'tarif_attendu' => '', 'note' => 'Tarif accepté par ' . Util::user_name( get_current_user_id() ) ) );
