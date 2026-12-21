@@ -129,6 +129,7 @@ final class SettingsPage {
 					self::field( 'helloasso_saison_debut', 'Début de saison', 'Jour/mois où les adhésions repartent (ex. 01/09). Une adhésion vaut jusqu\'à la veille de la saison suivante.' );
 					self::field( 'helloasso_grace_jours', 'Délai de grâce (jours)', 'Après la fin de saison, le statut adhérent est gardé ce nombre de jours avant d\'être retiré.' );
 					self::field( 'helloasso_page_adhesion', 'Page d\'adhésion', 'Adresse de la page HelloAsso où adhérer, proposée dans Mon espace aux non-adhérents.' );
+					self::field( 'helloasso_url_publique', 'Adresse publique du site', 'Facultatif. HelloAsso ne renvoie les joueurs que vers une adresse https publique. À remplir seulement si le site n\'en a pas (ex. en local : l\'adresse https d\'un tunnel vers http://localhost:8090). Vide = adresse du site.' );
 					?>
 				</table>
 
@@ -209,6 +210,9 @@ final class SettingsPage {
 				continue;
 			}
 			$value = trim( sanitize_text_field( (string) $input[ $key ] ) );
+			if ( 'helloasso_url_publique' === $key ) {
+				$value = untrailingslashit( esc_url_raw( $value, array( 'https' ) ) );
+			}
 			if ( in_array( $key, self::SECRETS, true ) && '' === $value ) {
 				continue; // Secret laissé vide : on garde l'ancien.
 			}

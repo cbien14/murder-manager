@@ -34,6 +34,9 @@ final class HelloAssoAdmin {
 		if ( 'test' === $outil ) {
 			$r   = Client::is_configured() ? Client::test() : new \WP_Error( 'mm', 'Renseigne l\'identifiant, le secret et l\'organisation.' );
 			$arg = is_wp_error( $r ) ? array( 'mm_err' => $r->get_error_message() ) : array( 'mm_ok' => 'Connecté à HelloAsso : ' . $r . ( Client::sandbox() ? ' (mode test).' : ' (mode réel).' ) );
+			if ( ! is_wp_error( $r ) && '' !== Client::probleme_retour() ) {
+				$arg = array( 'mm_err' => 'Connecté à HelloAsso : ' . $r . '. Mais les paiements ne marcheront pas : ' . Client::probleme_retour() );
+			}
 		} elseif ( 'adhesions' === $outil ) {
 			$r   = Adhesions::sync();
 			$msg = sprintf( '%d adhésion(s) lue(s), %d compte(s) adhérent(s) grâce à HelloAsso.', $r['lues'], $r['reliees'] );

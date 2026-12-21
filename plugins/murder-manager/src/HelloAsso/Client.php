@@ -39,6 +39,40 @@ final class Client {
 		return 'https' === wp_parse_url( $url, PHP_URL_SCHEME ) && (bool) preg_match( '/(^|\.)helloasso(-sandbox)?\.com$/', $host );
 	}
 
+	/**
+	 * Adresse du site telle que HelloAsso doit la voir pour y renvoyer le joueur.
+	 * Le réglage « adresse publique » remplace l'adresse du site (ex. un tunnel https en local).
+	 */
+	public static function url_publique( string $url ): string {
+		$publique = untrailingslashit( (string) Settings::get( 'helloasso_url_publique' ) );
+		$site     = untrailingslashit( home_url() );
+		if ( '' !== $publique && str_starts_with( $url, $site ) ) {
+			return $publique . substr( $url, strlen( $site ) );
+		}
+		return $url;
+	}
+
+	/** HelloAsso refuse les adresses de retour qui ne sont pas en https sur un domaine public. */
+	public static function adresse_acceptee( string $url ): bool {
+		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+		if ( 'https' !== wp_parse_url( $url, PHP_URL_SCHEME ) || '' === $host || ! str_contains( $host, '.' ) ) {
+			return false;
+		}
+		if ( filter_var( $host, FILTER_VALIDATE_IP ) ) {
+			return false;
+		}
+		return ! preg_match( '/\.(localhost|local|test|internal|lan)$/', $host );
+	}
+
+	/** Raison pour laquelle le paiement en ligne ne peut pas marcher sur ce site, ou '' si tout va bien. */
+	public static function probleme_retour(): string {
+		$url = self::url_publique( home_url( '/' ) );
+		if ( self::adresse_acceptee( $url ) ) {
+			return '';
+		}
+		return sprintf( 'HelloAsso n\'accepte pas de renvoyer les joueurs vers %s : il faut une adresse publique en https. Renseigne « Adresse publique du site » dans les réglages HelloAsso.', untrailingslashit( $url ) );
+	}
+
 	public static function forget_token(): void {
 		delete_transient( self::TOKEN );
 	}

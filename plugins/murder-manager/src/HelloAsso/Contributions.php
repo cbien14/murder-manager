@@ -183,6 +183,9 @@ final class Contributions {
 		if ( ! Client::is_configured() ) {
 			return new WP_Error( 'mm_paiement', 'Le paiement en ligne n\'est pas disponible : vois avec les MJ.' );
 		}
+		if ( '' !== Client::probleme_retour() ) {
+			return new WP_Error( 'mm_paiement', 'Le paiement en ligne n\'est pas encore disponible sur ce site : préviens les MJ.' );
+		}
 		$pid     = (int) $c->partie_id;
 		$montant = self::montant( $pid );
 		$user    = get_userdata( $user_id );
@@ -196,7 +199,7 @@ final class Contributions {
 				'moyen'          => self::MOYEN_HA,
 			)
 		);
-		$retour = admin_url( 'admin-post.php?action=mm_paiement_retour&paiement=' . $id );
+		$retour = Client::url_publique( admin_url( 'admin-post.php?action=mm_paiement_retour&paiement=' . $id ) );
 		$payer  = array( 'email' => $user->user_email );
 		if ( $user->first_name && $user->last_name ) {
 			$payer += array( 'firstName' => $user->first_name, 'lastName' => $user->last_name );
@@ -209,7 +212,7 @@ final class Contributions {
 				'totalAmount'      => $montant,
 				'initialAmount'    => $montant,
 				'itemName'         => mb_substr( 'Contribution — ' . wp_specialchars_decode( get_the_title( $pid ), ENT_QUOTES ), 0, 250 ),
-				'backUrl'          => Pages::espace_url( $pid ),
+				'backUrl'          => Client::url_publique( Pages::espace_url( $pid ) ),
 				'errorUrl'         => $retour,
 				'returnUrl'        => $retour,
 				'containsDonation' => false,

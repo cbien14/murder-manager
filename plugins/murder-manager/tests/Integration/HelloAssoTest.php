@@ -32,6 +32,7 @@ class HelloAssoTest extends TestCase {
 		Settings::set( 'helloasso_forms_adhesion', 'adhesion-saison' );
 		Settings::set( 'helloasso_saison_debut', '01/09' );
 		Settings::set( 'helloasso_grace_jours', 30 );
+		Settings::set( 'helloasso_url_publique', 'https://murders.example.org' );
 		Client::forget_token();
 		$this->calls     = array();
 		$this->responder = static fn() => array( 404, array() );
@@ -182,6 +183,9 @@ class HelloAssoTest extends TestCase {
 		$posts = array_values( array_filter( $this->calls, static fn( $c ) => 'POST' === $c['method'] && str_contains( $c['url'], 'checkout-intents' ) ) );
 		$envoi = json_decode( (string) $posts[0]['body'], true );
 		$this->assertSame( 800, $envoi['totalAmount'] );
+		foreach ( array( 'backUrl', 'returnUrl', 'errorUrl' ) as $champ ) {
+			$this->assertStringStartsWith( 'https://murders.example.org/', $envoi[ $champ ] );
+		}
 		$paiement = (int) $envoi['metadata']['mm_paiement'];
 
 		// Le joueur revient sans avoir payé : rien n'est validé.
@@ -201,6 +205,22 @@ class HelloAssoTest extends TestCase {
 		$this->assertSame( Contributions::PAYE, Contributions::verifier( $paiement ) );
 		$this->assertFalse( Contributions::doit_payer( Repository::get( $cid ) ) );
 		$this->assertWPError( Contributions::demarrer( $cid, $joueur ), 'déjà payé' );
+	}
+
+	public function test_no_payment_without_public_https_address(): void {
+		[ , $joueur, $cid ] = $this->partie_payante();
+		foreach ( array( '', 'http://murders.example.org', 'https://localhost:8090', 'https://127.0.0.1', 'https://site.local' ) as $adresse ) {
+			Settings::set( 'helloasso_url_publique', $adresse );
+			if ( '' === $adresse ) {
+				update_option( 'home', 'http://localhost:8090' );
+			}
+			$this->assertNotSame( '', Client::probleme_retour(), $adresse );
+			$this->assertWPError( Contributions::demarrer( $cid, $joueur ) );
+		}
+		$this->assertSame( array(), array_filter( $this->calls, static fn( $c ) => str_contains( $c['url'], 'checkout-intents' ) ), 'rien envoyé à HelloAsso' );
+		$this->assertNull( Contributions::pour( $cid ) );
+		Settings::set( 'helloasso_url_publique', 'https://abc.trycloudflare.com' );
+		$this->assertSame( '', Client::probleme_retour() );
 	}
 
 	public function test_only_the_player_can_pay_and_only_to_helloasso(): void {
