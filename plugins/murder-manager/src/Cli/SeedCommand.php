@@ -160,7 +160,6 @@ final class SeedCommand {
 				'max'     => 8,
 				'duree'   => '4 h',
 				'auteur'  => 'Collectif de l\'asso',
-				'age'     => 16,
 				'persos'  => array(
 					array( 'Rose Dalmaine', 'f', 'Doublure ambitieuse, elle connaît le rôle par cœur depuis des mois.' ),
 					array( 'Victor Saule', 'm', 'Directeur du théâtre, criblé de dettes, sourire de façade.' ),
@@ -182,7 +181,6 @@ final class SeedCommand {
 				'max'     => 7,
 				'duree'   => '3 h 30',
 				'auteur'  => 'Morgane',
-				'age'     => 14,
 				'persos'  => array(
 					array( 'Dr Yara Okonkwo', 'f', 'Biologiste en chef, obsédée par ses cultures.' ),
 					array( 'Ingénieur Malo Keller', 'm', 'Le seul à savoir réparer le réacteur.' ),
@@ -203,7 +201,6 @@ final class SeedCommand {
 				'max'     => 10,
 				'duree'   => '5 h',
 				'auteur'  => 'Théo',
-				'age'     => 12,
 				'persos'  => array(
 					array( 'Héloïse de Valcourt', 'f', 'Fille aînée, gardienne du domaine.' ),
 					array( 'Gaspard de Valcourt', 'm', 'Fils cadet, joueur invétéré revenu de Paris.' ),
@@ -239,7 +236,6 @@ final class SeedCommand {
 			update_post_meta( $id, 'joueurs_max', $s['max'] );
 			update_post_meta( $id, 'duree', $s['duree'] );
 			update_post_meta( $id, 'auteur', $s['auteur'] );
-			update_post_meta( $id, 'age_min', $s['age'] );
 			wp_set_object_terms( $id, $s['genre'], Scenario::TAXONOMY );
 
 			$persos = array();

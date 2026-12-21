@@ -26,7 +26,6 @@ $champs = array(
 	'joueurs_max' => array( 'Joueureuses maximum', 'number' ),
 	'duree'       => array( 'Durée (ex. 4 h)', 'text' ),
 	'auteur'      => array( 'Auteur·ice ou éditeur·ice du scénario', 'text' ),
-	'age_min'     => array( 'Âge minimum', 'number' ),
 );
 ?>
 <p><a href="<?php echo esc_url( Router::url() ); ?>">← J'organise</a></p>

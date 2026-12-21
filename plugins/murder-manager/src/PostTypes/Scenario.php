@@ -17,7 +17,6 @@ final class Scenario {
 		'joueurs_max' => 'integer',
 		'duree'       => 'string',
 		'auteur'      => 'string',
-		'age_min'     => 'integer',
 	);
 
 	public static function register(): void {
@@ -203,7 +202,6 @@ final class Scenario {
 			'joueurs_max' => array( 'Joueureuses max.', 'number' ),
 			'duree'       => array( 'Durée (ex. 4 h)', 'text' ),
 			'auteur'      => array( 'Auteur·ice', 'text' ),
-			'age_min'     => array( 'Âge minimum', 'number' ),
 		);
 		echo '<div class="mm-fields">';
 		foreach ( $fields as $key => [ $label, $type ] ) {
