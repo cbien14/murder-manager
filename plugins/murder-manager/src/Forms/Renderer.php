@@ -24,6 +24,10 @@ final class Renderer {
 		echo '<input type="hidden" name="partie" value="' . (int) $partie_id . '">';
 		echo '<input type="hidden" name="redirect" value="' . esc_attr( $redirect ) . '">';
 		echo '<fieldset class="mm-fieldset mm-casting-form"><legend>Questionnaire de casting</legend>';
+		printf(
+			'<p class="mm-help mm-muted">Tes réponses ne sont lues que par les MJ de la partie. Ne partage que ce que tu veux qu\'iels sachent (par exemple sur ta santé) : elles sont effacées %d mois après la partie.</p>',
+			(int) \MurderManager\Privacy::MOIS_REPONSES
+		);
 		foreach ( $schema as $f ) {
 			self::field( $f, $values[ $f['id'] ] ?? null, $partie_id );
 		}

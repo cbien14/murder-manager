@@ -40,6 +40,7 @@ final class Plugin {
 		HelloAsso\Billetterie::class,
 		Admin\BilletterieAdmin::class,
 		Admin\HelloAssoAdmin::class,
+		Privacy::class,
 	);
 
 	public static function boot(): void {
@@ -69,6 +70,7 @@ final class Plugin {
 	public static function deactivate(): void {
 		wp_clear_scheduled_hook( Lifecycle::HOOK );
 		wp_clear_scheduled_hook( Discord\Importer::HOOK );
+		wp_clear_scheduled_hook( Privacy::HOOK );
 		flush_rewrite_rules();
 	}
 }

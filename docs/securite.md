@@ -15,13 +15,13 @@ Le plugin est globalement solide : pas d'injection SQL, pas de XSS trouvée, cha
 | S3 | Moyenne | Connexion Discord rattachée par e-mail à n'importe quel compte, administrateurs compris — **corrigé** |
 | S4 | Faible | Identifiants de connexion visibles publiquement (API REST, pages auteur) |
 | S5 | Faible | Le champ « membre » permet de tester si une adresse e-mail a un compte |
-| D1 | Moyenne | Pas d'export ni d'effacement RGPD des données du plugin |
-| D2 | Moyenne | La suppression d'un compte laisse ses données dans les tables du plugin |
-| D3 | Moyenne | Aucune durée de conservation (imports Discord, réponses, journaux, adhésions) |
+| D1 | Moyenne | Pas d'export ni d'effacement RGPD des données du plugin — **corrigé** |
+| D2 | Moyenne | La suppression d'un compte laisse ses données dans les tables du plugin — **corrigé** |
+| D3 | Moyenne | Aucune durée de conservation (imports Discord, réponses, journaux, adhésions) — **corrigé** |
 | D4 | Moyenne | Le lieu de la partie est public (site et Discord), souvent une adresse personnelle |
 | D5 | Faible | Toute la liste des adhérent·es HelloAsso est copiée, même sans compte sur le site |
-| D6 | Faible | Les réponses au questionnaire peuvent contenir des données sensibles |
-| D7 | Prod | Politique de confidentialité à rédiger (page en brouillon) |
+| D6 | Faible | Les réponses au questionnaire peuvent contenir des données sensibles — **corrigé** |
+| D7 | Prod | Politique de confidentialité à rédiger (page en brouillon) — texte type fourni |
 | P1–P5 | Prod | Durcissement de l'hébergement (force brute, XML-RPC, debug.log, nginx, secrets) |
 
 ## 1. Anti-intrusion
@@ -89,13 +89,13 @@ Données envoyées à l'extérieur : **Discord** (annonces : titre, MJ mentionn�
 
 WordPress propose des outils « Exporter / Effacer les données personnelles » (Outils › …), mais le plugin ne s'y branche pas : une demande d'accès ou d'effacement ne couvre pas les candidatures, réponses, paiements, adhésions, téléchargements ni l'identité Discord.
 
-**Correction** : déclarer un exporteur et un effaceur (`wp_privacy_personal_data_exporters` / `_erasers`). L'effacement anonymise ce qui doit rester pour la comptabilité (paiements : montant et date gardés, lien à la personne retiré).
+**Corrigé** (`src/Privacy.php`) : exporteur et effaceur « Murders » branchés sur Outils › Exporter / Effacer les données personnelles. L'export couvre compte Discord, candidatures (dispos, réponses lisibles, commentaire), PAF, téléchargements, adhésions et messages Discord importés. L'effacement supprime tout cela et anonymise les paiements (montant et date gardés, lien à la personne et e-mail retirés).
 
 ### D2 — Moyenne — Suppression d'un compte
 
 Supprimer un utilisateur laisse ses candidatures, disponibilités, réponses, téléchargements et paiements avec son `user_id`, et ses adhésions avec son e-mail.
 
-**Correction** : sur `delete_user`, supprimer candidatures, disponibilités, réponses et téléchargements, anonymiser les paiements.
+**Corrigé** : la suppression d'un compte déclenche le même effacement que D1.
 
 ### D3 — Moyenne — Durées de conservation
 
@@ -107,7 +107,7 @@ Rien n'est jamais purgé. Proposition (à valider par le bureau) :
 - adhésions HelloAsso : supprimées 1 an après la fin de l'adhésion ;
 - paiements : gardés le temps légal comptable, puis anonymisés.
 
-À mettre en place par une tâche planifiée quotidienne.
+**Corrigé** : tâche quotidienne `mm_purge_donnees` (4 h 30) avec ces durées, sauf les paiements (laissés à la comptabilité). Pour les messages Discord, la ligne reste (texte, auteur·ice et données effacés) pour que le message ne soit pas réimporté ; un import encore « à valider » passe en « ignoré ». Les durées sont des constantes de `Privacy`.
 
 ### D4 — Moyenne — Lieu public
 
@@ -123,11 +123,11 @@ La synchronisation HelloAsso enregistre e-mail, nom et tarif de **toutes** les a
 
 Les questions libres et le champ « à éviter » peuvent recueillir des informations de santé (phobies, traumatismes, handicap). Elles sont visibles par tous les MJ de la partie, y compris les co-MJ ajouté·es après coup.
 
-**Correction** : une phrase sous le questionnaire (« Ne partage que ce que tu veux que les MJ sachent ; tes réponses sont effacées 6 mois après la partie ») et l'effacement de D3.
+**Corrigé** : une phrase en tête du questionnaire (lu seulement par les MJ, ne partager que ce qu'on veut, effacement 6 mois après la partie) et la purge de D3.
 
 ### D7 — Prod — Politique de confidentialité
 
-La page « Privacy Policy » est en brouillon et en anglais. À rédiger en reprenant l'inventaire ci-dessus : responsable (l'association), finalités (organisation des parties, PAF, adhésions), destinataires (MJ de la partie, admins, Discord, HelloAsso), durées (D3), droits et contact. Le plugin peut proposer un texte type via `wp_add_privacy_policy_content`.
+La page « Privacy Policy » est en brouillon et en anglais. À rédiger en reprenant l'inventaire ci-dessus : responsable (l'association), finalités (organisation des parties, PAF, adhésions), destinataires (MJ de la partie, admins, Discord, HelloAsso), durées (D3), droits et contact. Le plugin propose désormais un texte type (Réglages › Confidentialité › guide de la politique), à reprendre dans la page.
 
 ## 3. Durcissement de la prod (hors plugin)
 

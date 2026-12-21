@@ -1,0 +1,114 @@
+<?php
+namespace MurderManager\Tests\Integration;
+
+use MurderManager\Forms\FormSchema;
+use MurderManager\HelloAsso\Contributions;
+use MurderManager\PostTypes\Partie;
+use MurderManager\Privacy;
+use MurderManager\Recruitment\Repository;
+use MurderManager\Schema;
+use MurderManager\Tests\TestCase;
+use MurderManager\Util;
+
+/**
+ * RGPD : export, effacement, suppression de compte, purge.
+ */
+class PrivacyTest extends TestCase {
+
+	/** Joueureuse avec candidature, dispos, réponses, PAF, téléchargement, adhésion et message Discord. */
+	private function personne( string $email = 'rgpd@example.org' ): array {
+		global $wpdb;
+		[ $pid, $dates, $persos ] = $this->make_partie();
+		$uid = self::factory()->user->create( array( 'user_email' => $email ) );
+		update_user_meta( $uid, 'mm_discord_id', '9090' );
+		update_user_meta( $uid, 'mm_discord_username', 'rgpd' );
+		$cid = Repository::insert( array( 'partie_id' => $pid, 'user_id' => $uid, 'statut' => Repository::STATUT_RETENU, 'commentaire' => 'J\'ai le vertige' ) );
+		Repository::save_dispos( $cid, $pid, array( $dates[0] => Repository::DISPO_OUI ) );
+		FormSchema::save_responses( $cid, array( 'voeux' => array( 'choix' => array( $persos[0] ), 'eviter' => array( $persos[1] ) ), 'envies' => 'Un rôle discret' ) );
+		Contributions::ajouter( array( 'partie_id' => $pid, 'candidature_id' => $cid, 'user_id' => $uid, 'montant' => 500, 'statut' => Contributions::PAYE, 'order_id' => '42', 'paye_le' => Util::now() ) );
+		Contributions::ajouter( array( 'partie_id' => $pid, 'candidature_id' => 0, 'montant' => 500, 'statut' => Contributions::PAYE, 'item_id' => 'orph', 'note' => "PAF payé par $email" ) );
+		$wpdb->insert( Schema::table( 'telechargements' ), array( 'document_id' => 1, 'user_id' => $uid, 'created_at' => Util::now() ) );
+		$wpdb->insert( Schema::table( 'adhesions' ), array( 'item_id' => 'a' . $uid, 'form_slug' => 'adh', 'email' => $email, 'nom' => 'Camille R.', 'date_adhesion' => Util::now(), 'fin' => '2099-01-01 00:00:00', 'updated_at' => Util::now() ) );
+		$wpdb->insert( Schema::table( 'discord_imports' ), array( 'message_id' => 'm' . $uid, 'channel_id' => '1', 'auteur_discord_id' => '9090', 'auteur_nom' => 'rgpd', 'contenu' => 'Murder chez moi, 12 rue des Lilas', 'poste_le' => Util::now(), 'created_at' => Util::now() ) );
+		return array( $uid, $cid, $pid );
+	}
+
+	private function lignes( string $table, string $where ): int {
+		global $wpdb;
+		return (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Schema::table( $table ) . ' WHERE ' . $where ); // phpcs:ignore WordPress.DB
+	}
+
+	public function test_export_contient_les_donnees_du_plugin(): void {
+		$this->personne();
+		$export = Privacy::exporter( 'rgpd@example.org' );
+		$this->assertTrue( $export['done'] );
+		$groupes = array_count_values( array_column( $export['data'], 'group_id' ) );
+		foreach ( array( 'mm-compte', 'mm-candidatures', 'mm-paiements', 'mm-telechargements', 'mm-adhesions', 'mm-discord' ) as $g ) {
+			$this->assertArrayHasKey( $g, $groupes, $g );
+		}
+		$texte = wp_json_encode( $export['data'], JSON_UNESCAPED_UNICODE );
+		$this->assertStringContainsString( 'Un rôle discret', $texte );
+		$this->assertStringContainsString( 'à éviter : Perso 2', $texte );
+		$this->assertStringContainsString( 'J\'ai le vertige', $texte );
+		$this->assertStringContainsString( '5,00 €', $texte );
+		$this->assertArrayHasKey( 'murder-manager', apply_filters( 'wp_privacy_personal_data_exporters', array() ) );
+	}
+
+	public function test_effacement_supprime_et_anonymise_les_paiements(): void {
+		[ $uid, $cid ] = $this->personne();
+		$r = Privacy::effacer( 'rgpd@example.org' );
+		$this->assertTrue( $r['items_removed'] );
+		$this->assertTrue( $r['items_retained'], 'paiements gardés pour la comptabilité' );
+		$this->assertNull( Repository::get( $cid ) );
+		$this->assertSame( 0, $this->lignes( 'disponibilites', "candidature_id = $cid" ) );
+		$this->assertSame( 0, $this->lignes( 'reponses', "candidature_id = $cid" ) );
+		$this->assertSame( 0, $this->lignes( 'telechargements', "user_id = $uid" ) );
+		$this->assertSame( 0, $this->lignes( 'adhesions', "email = 'rgpd@example.org'" ) );
+		$this->assertSame( 0, $this->lignes( 'paiements', "user_id = $uid OR note LIKE '%rgpd@example.org%'" ) );
+		$this->assertSame( 2, $this->lignes( 'paiements', "note = 'Données personnelles effacées'" ) );
+		$this->assertSame( 0, $this->lignes( 'discord_imports', "contenu LIKE '%Lilas%'" ) );
+		$this->assertSame( '', get_user_meta( $uid, 'mm_discord_id', true ) );
+		$this->assertSame( array(), Privacy::exporter( 'rgpd@example.org' )['data'], 'plus rien à exporter' );
+	}
+
+	public function test_suppression_du_compte_nettoie_les_tables(): void {
+		require_once ABSPATH . 'wp-admin/includes/user.php';
+		[ $uid, $cid ] = $this->personne( 'parti@example.org' );
+		wp_delete_user( $uid );
+		$this->assertNull( Repository::get( $cid ) );
+		$this->assertSame( 0, $this->lignes( 'reponses', "candidature_id = $cid" ) );
+		$this->assertSame( 0, $this->lignes( 'paiements', "user_id = $uid" ) );
+		$this->assertSame( 0, $this->lignes( 'adhesions', "email = 'parti@example.org'" ) );
+	}
+
+	public function test_purge_selon_les_durees(): void {
+		global $wpdb;
+		[ $uid, $cid, $pid ] = $this->personne();
+		[ $recente ]         = $this->make_partie();
+		$c2                  = Repository::insert( array( 'partie_id' => $recente, 'user_id' => $uid ) );
+		FormSchema::save_responses( $c2, array( 'envies' => 'gardé' ) );
+		Partie::set_statut( $pid, Partie::STATUT_JOUEE );
+		Partie::set_statut( $recente, Partie::STATUT_JOUEE );
+		Partie::save_dates( $pid, array( array( 'debut' => gmdate( 'Y-m-d 20:00:00', strtotime( '-8 months' ) ) ) ) );
+		Partie::save_dates( $recente, array( array( 'debut' => gmdate( 'Y-m-d 20:00:00', strtotime( '-2 months' ) ) ) ) );
+
+		$vieux = gmdate( 'Y-m-d H:i:s', strtotime( '-13 months' ) );
+		$wpdb->update( Schema::table( 'discord_imports' ), array( 'poste_le' => $vieux ), array( 'auteur_discord_id' => '9090' ) );
+		$wpdb->update( Schema::table( 'telechargements' ), array( 'created_at' => $vieux ), array( 'user_id' => $uid ) );
+		$wpdb->insert( Schema::table( 'adhesions' ), array( 'item_id' => 'vieille', 'form_slug' => 'adh', 'email' => 'old@example.org', 'date_adhesion' => $vieux, 'fin' => $vieux, 'updated_at' => $vieux ) );
+
+		$bilan = Privacy::purger();
+		$this->assertSame( 1, $bilan['parties'] );
+		$this->assertSame( 0, $this->lignes( 'reponses', "candidature_id = $cid" ) );
+		$this->assertNull( Repository::get( $cid )->commentaire );
+		$this->assertSame( Repository::STATUT_RETENU, Repository::get( $cid )->statut, 'l\'historique reste' );
+		$this->assertSame( 1, $this->lignes( 'reponses', "candidature_id = $c2" ), 'partie récente gardée' );
+		$this->assertSame( 0, $this->lignes( 'discord_imports', "contenu <> ''" ) );
+		$this->assertSame( 1, $this->lignes( 'discord_imports', "auteur_discord_id = '9090'" ), 'la ligne reste contre la réimportation' );
+		$this->assertSame( 0, $this->lignes( 'telechargements', "user_id = $uid" ) );
+		$this->assertSame( 0, $this->lignes( 'adhesions', "item_id = 'vieille'" ) );
+		$this->assertSame( 1, $this->lignes( 'adhesions', "email = 'rgpd@example.org'" ), 'adhésion en cours gardée' );
+
+		$this->assertSame( 0, Privacy::purger()['parties'], 'une seule fois par partie' );
+	}
+}
