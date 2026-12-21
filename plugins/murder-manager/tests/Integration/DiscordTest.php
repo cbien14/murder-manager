@@ -247,7 +247,7 @@ class DiscordTest extends TestCase {
 		[ $pid ] = $this->make_partie();
 		Repository::insert( array( 'partie_id' => $pid, 'discord_id' => '3003', 'discord_nom' => 'nouveau', 'source' => 'discord' ) );
 
-		$uid = OAuth::resolve_user( array( 'id' => '3003', 'username' => 'nouveau', 'global_name' => 'Nouvelle Joueuse', 'email' => 'n@example.org', 'verified' => true ) );
+		$uid = OAuth::resolve_user( array( 'id' => '3003', 'username' => 'nouveau', 'global_name' => 'Nouvelle Joueuse', 'email' => 'n@example.org', 'verified' => true ), 0, true );
 		$this->assertIsInt( $uid );
 		$this->assertSame( 'Nouvelle Joueuse', get_userdata( $uid )->display_name );
 		$this->assertSame( $uid, (int) Repository::find_by_discord( $pid, '3003' )->user_id, 'candidature Discord rattachée' );
@@ -262,6 +262,56 @@ class DiscordTest extends TestCase {
 		// Liaison refusée si le compte Discord appartient déjà à quelqu'un d'autre.
 		$other = $this->make_joueur();
 		$this->assertWPError( OAuth::resolve_user( array( 'id' => '3003', 'username' => 'nouveau' ), $other ) );
+	}
+
+	/** S2 : la création de compte par Discord suit le réglage (membres du serveur par défaut). */
+	public function test_oauth_creation_de_compte_selon_reglage(): void {
+		$me = static fn( string $id ) => array( 'id' => $id, 'username' => 'inconnu' . $id );
+		$this->assertWPError( OAuth::resolve_user( $me( '7001' ) ), 'hors du serveur : refusé par défaut' );
+		$this->assertIsInt( OAuth::resolve_user( $me( '7002' ), 0, true ), 'membre du serveur : accepté' );
+		Settings::set( 'discord_inscription', 'jamais' );
+		$this->assertWPError( OAuth::resolve_user( $me( '7003' ), 0, true ) );
+		$this->assertIsInt( OAuth::resolve_user( $me( '7002' ) ), 'un compte déjà relié se reconnecte toujours' );
+		Settings::set( 'discord_inscription', 'tous' );
+		$this->assertIsInt( OAuth::resolve_user( $me( '7004' ) ) );
+	}
+
+	/** S3 : pas de rattachement automatique par e-mail à un compte qui a des droits d'édition ou d'administration. */
+	public function test_oauth_pas_de_rattachement_admin_par_email(): void {
+		foreach ( array( 'administrator', 'editor' ) as $i => $role ) {
+			$uid = self::factory()->user->create( array( 'role' => $role, 'user_email' => "chef$i@example.org" ) );
+			$this->assertWPError( OAuth::resolve_user( array( 'id' => "800$i", 'username' => 'x', 'email' => "chef$i@example.org", 'verified' => true ), 0, true ) );
+			$this->assertSame( '', get_user_meta( $uid, 'mm_discord_id', true ) );
+			// Relier depuis son propre profil reste possible.
+			$this->assertSame( $uid, OAuth::resolve_user( array( 'id' => "800$i", 'username' => 'x' ), $uid ) );
+		}
+		// E-mail non vérifié chez Discord : jamais de rattachement.
+		$joueur = self::factory()->user->create( array( 'user_email' => 'nv@example.org' ) );
+		$this->assertNotSame( $joueur, OAuth::resolve_user( array( 'id' => '8100', 'username' => 'nv', 'email' => 'nv@example.org' ), 0, true ) );
+	}
+
+	/** S1 : le retour de Discord doit arriver dans le navigateur qui a démarré la connexion. */
+	public function test_oauth_state_lie_au_navigateur(): void {
+		$data = array( 'navigateur' => wp_hash( 'cookie-du-navigateur' ) );
+		$this->assertTrue( OAuth::meme_navigateur( $data, 'cookie-du-navigateur' ) );
+		$this->assertFalse( OAuth::meme_navigateur( $data, '' ), 'lien de retour ouvert dans un autre navigateur' );
+		$this->assertFalse( OAuth::meme_navigateur( $data, 'autre-cookie' ) );
+		$this->assertFalse( OAuth::meme_navigateur( array(), 'cookie-du-navigateur' ), 'ancienne session sans empreinte' );
+	}
+
+	public function test_oauth_code_refuse_hors_serveur(): void {
+		Settings::set( 'discord_guild_id', '888' );
+		$this->responder = static function ( $m, $url ) {
+			if ( false !== strpos( $url, '/oauth2/token' ) ) {
+				return array( 200, array( 'access_token' => 'user-token' ) );
+			}
+			if ( false !== strpos( $url, '/guilds/888/member' ) ) {
+				return array( 404, array( 'message' => 'Unknown Guild', 'code' => 10004 ) );
+			}
+			return array( 200, array( 'id' => '6006', 'username' => 'etranger' ) );
+		};
+		$this->assertWPError( OAuth::handle_code( 'abc' ) );
+		$this->assertSame( array(), get_users( array( 'meta_key' => 'mm_discord_id', 'meta_value' => '6006' ) ) );
 	}
 
 	public function test_oauth_full_code_exchange_with_member_role(): void {

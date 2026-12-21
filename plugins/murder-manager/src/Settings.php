@@ -30,6 +30,8 @@ final class Settings {
 			'discord_import_channels'  => '',
 			'discord_signup_emoji'     => '✅',
 			'discord_adherent_role_id' => '',
+			// Création de compte par « Se connecter avec Discord » : serveur, tous, jamais (Discord\OAuth::INSCRIPTIONS).
+			'discord_inscription'      => 'serveur',
 			'discord_import_enabled'   => 0,
 			'discord_publish_enabled'  => 0,
 			'helloasso_client_id'      => '',

@@ -162,6 +162,16 @@ final class SettingsPage {
 					self::field( 'discord_import_channels', 'Salons à lire', 'IDs séparés par des virgules. Vide = salon d\'annonces.' );
 					self::field( 'discord_signup_emoji', 'Emoji d\'inscription', 'Réaction qui vaut manifestation d\'intérêt (ex. ✅).' );
 					self::field( 'discord_adherent_role_id', 'ID du rôle Discord « adhérent·e »', 'Optionnel : à la connexion avec Discord, ce rôle donne le rôle adhérent·e sur le site.' );
+					?>
+					<tr><th><label for="mm-discord_inscription">Création de compte par Discord</label></th><td>
+						<select id="mm-discord_inscription" name="mm_settings[discord_inscription]" <?php disabled( self::locked( 'discord_inscription' ) ); ?>>
+							<?php foreach ( OAuth::INSCRIPTIONS as $value => $label ) : ?>
+								<option value="<?php echo esc_attr( $value ); ?>" <?php selected( Settings::get( 'discord_inscription' ), $value ); ?>><?php echo esc_html( $label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<p class="description">Qui peut se créer un compte sur le site avec « Se connecter avec Discord ». « Membres du serveur » demande l'ID du serveur ci-dessus. Une personne qui a déjà un compte peut toujours relier Discord.</p>
+					</td></tr>
+					<?php
 					self::field( 'discord_publish_enabled', 'Publication', 'Publier les appels à joueureuses sur Discord', 'checkbox' );
 					self::field( 'discord_import_enabled', 'Import', 'Lire les salons toutes les 15 minutes (annonces et réactions)', 'checkbox' );
 					?>
@@ -219,6 +229,9 @@ final class SettingsPage {
 			$value = trim( sanitize_text_field( (string) $input[ $key ] ) );
 			if ( in_array( $key, self::SECRETS, true ) && '' === $value ) {
 				continue; // Secret laissé vide : on garde l'ancien.
+			}
+			if ( 'discord_inscription' === $key && ! isset( OAuth::INSCRIPTIONS[ $value ] ) ) {
+				$value = 'serveur';
 			}
 			$clean[ $key ] = 'adherent_role' === $key && $value && ! get_role( $value ) ? Roles::ROLE_ADHERENT : $value;
 		}

@@ -10,9 +10,9 @@ Le plugin est globalement solide : pas d'injection SQL, pas de XSS trouvée, cha
 
 | # | Gravité | Sujet |
 |---|---|---|
-| S1 | Moyenne | Connexion Discord : le `state` OAuth n'est pas lié au navigateur (CSRF de connexion) |
-| S2 | Moyenne | N'importe quel compte Discord peut créer un compte sur le site |
-| S3 | Moyenne | Connexion Discord rattachée par e-mail à n'importe quel compte, administrateurs compris |
+| S1 | Moyenne | Connexion Discord : le `state` OAuth n'est pas lié au navigateur (CSRF de connexion) — **corrigé** |
+| S2 | Moyenne | N'importe quel compte Discord peut créer un compte sur le site — **corrigé** |
+| S3 | Moyenne | Connexion Discord rattachée par e-mail à n'importe quel compte, administrateurs compris — **corrigé** |
 | S4 | Faible | Identifiants de connexion visibles publiquement (API REST, pages auteur) |
 | S5 | Faible | Le champ « membre » permet de tester si une adresse e-mail a un compte |
 | D1 | Moyenne | Pas d'export ni d'effacement RGPD des données du plugin |
@@ -42,19 +42,19 @@ Le plugin est globalement solide : pas d'injection SQL, pas de XSS trouvée, cha
 
 `OAuth::callback` retrouve la session par `state` stocké en transient, sans le lier au navigateur qui a démarré la connexion. Un attaquant peut démarrer une connexion avec **son** compte Discord, arrêter juste avant le retour sur le site, et envoyer le lien de retour (`?mm_discord=callback&state=…&code=…`) à une victime : la victime est alors connectée **au compte de l'attaquant** sans s'en rendre compte, et ce qu'elle saisit (candidatures, réponses au questionnaire) arrive chez l'attaquant.
 
-**Correction** : poser un cookie aléatoire au départ (`mm_oauth`) et exiger au retour que le `state` corresponde à ce cookie.
+**Corrigé** : un cookie aléatoire `mm_oauth` (HttpOnly, SameSite=Lax) est posé au départ ; le retour est refusé si son empreinte ne correspond pas à celle enregistrée avec le `state`.
 
 ### S2 — Moyenne — Inscription ouverte à tout Discord
 
 Les inscriptions WordPress sont fermées (`users_can_register = 0`), mais la connexion Discord crée un compte pour **toute personne ayant un compte Discord**, membre du serveur de l'association ou non (le filtre `mm_discord_allow_signup` vaut `true` par défaut, la condition ne bloque donc jamais). Ces comptes peuvent candidater aux parties ouvertes à tous.
 
-**Correction proposée** : ne créer un compte que si la personne est membre du serveur Discord de l'association (scope `guilds.members.read`, déjà utilisé pour le rôle adhérent·e), et proposer un réglage « Création de compte par Discord : membres du serveur / tout le monde / jamais ».
+**Corrigé** : nouveau réglage « Création de compte par Discord » (Réglages › Discord) : *membres du serveur* (par défaut, vérifié via `guilds.members.read`), *tout compte Discord* ou *jamais*. Une personne déjà inscrite peut toujours relier Discord ; le filtre `mm_discord_allow_signup` peut encore trancher.
 
 ### S3 — Moyenne — Rattachement automatique par e-mail
 
 Si l'e-mail vérifié du compte Discord est celui d'un compte existant, la connexion Discord ouvre ce compte, **y compris un compte administrateur**. Discord devient ainsi une porte d'entrée vers l'admin, qui contourne les protections qu'on mettra sur la connexion WordPress (double authentification, limitation des essais). Un compte Discord compromis = un admin compromis.
 
-**Correction** : ne jamais rattacher automatiquement un compte administrateur par e-mail (il doit relier Discord lui-même depuis son profil), et envisager de réserver le rattachement par e-mail aux comptes sans rôle d'administration.
+**Corrigé** : le rattachement automatique par e-mail est refusé pour tout compte ayant des droits d'édition ou d'administration (`edit_posts`) ; ces personnes relient Discord elles-mêmes depuis leur profil, en connaissance de cause.
 
 ### S4 — Faible — Identifiants de connexion publics
 

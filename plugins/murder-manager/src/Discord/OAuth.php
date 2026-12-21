@@ -18,6 +18,16 @@ final class OAuth {
 
 	public const AUTHORIZE = 'https://discord.com/oauth2/authorize';
 
+	/** Cookie qui lie la connexion en cours au navigateur qui l'a démarrée (contre le CSRF de connexion). */
+	public const COOKIE = 'mm_oauth';
+
+	/** Création de compte par Discord : réglage discord_inscription. */
+	public const INSCRIPTIONS = array(
+		'serveur' => 'Membres du serveur Discord de l\'association',
+		'tous'    => 'Tout compte Discord',
+		'jamais'  => 'Jamais (seulement relier un compte existant)',
+	);
+
 	public static function register(): void {
 		add_action( 'init', array( self::class, 'route' ) );
 		add_action( 'mm_login_buttons', array( self::class, 'button' ) );
@@ -97,7 +107,7 @@ final class OAuth {
 
 	private static function scopes(): string {
 		$scopes = array( 'identify', 'email' );
-		if ( Settings::get( 'discord_guild_id' ) && Settings::get( 'discord_adherent_role_id' ) ) {
+		if ( Settings::get( 'discord_guild_id' ) ) {
 			$scopes[] = 'guilds.members.read';
 		}
 		return implode( ' ', $scopes );
@@ -107,10 +117,24 @@ final class OAuth {
 		if ( ! self::is_configured() ) {
 			wp_die( 'La connexion Discord n\'est pas configurée.' );
 		}
-		$state = wp_generate_password( 32, false );
+		$state   = wp_generate_password( 32, false );
+		$cookie  = wp_generate_password( 32, false );
+		setcookie(
+			self::COOKIE,
+			$cookie,
+			array(
+				'expires'  => time() + 15 * MINUTE_IN_SECONDS,
+				'path'     => COOKIEPATH ?: '/',
+				'domain'   => COOKIE_DOMAIN ?: '',
+				'secure'   => is_ssl(),
+				'httponly' => true,
+				'samesite' => 'Lax', // Le retour de Discord est une navigation : le cookie doit suivre.
+			)
+		);
 		set_transient(
 			'mm_oauth_' . $state,
 			array(
+				'navigateur' => wp_hash( $cookie ),
 				'redirect' => wp_validate_redirect( esc_url_raw( wp_unslash( $_GET['redirect'] ?? '' ) ), Pages::espace_url() ), // phpcs:ignore WordPress.Security.NonceVerification
 				'link'     => ! empty( $_GET['link'] ) ? get_current_user_id() : 0, // phpcs:ignore WordPress.Security.NonceVerification
 			),
@@ -133,12 +157,14 @@ final class OAuth {
 	}
 
 	private static function callback(): void {
-		$state = sanitize_text_field( wp_unslash( $_GET['state'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
-		$data  = $state ? get_transient( 'mm_oauth_' . $state ) : false;
-		if ( ! $data ) {
+		$state  = sanitize_text_field( wp_unslash( $_GET['state'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		$data   = $state ? get_transient( 'mm_oauth_' . $state ) : false;
+		$cookie = sanitize_text_field( wp_unslash( $_COOKIE[ self::COOKIE ] ?? '' ) );
+		if ( ! $data || ! self::meme_navigateur( (array) $data, $cookie ) ) {
 			wp_die( 'Session de connexion expirée, recommence.', 'Discord', array( 'response' => 400 ) );
 		}
 		delete_transient( 'mm_oauth_' . $state );
+		setcookie( self::COOKIE, '', array( 'expires' => time() - HOUR_IN_SECONDS, 'path' => COOKIEPATH ?: '/', 'domain' => COOKIE_DOMAIN ?: '' ) );
 
 		if ( ! empty( $_GET['error'] ) || empty( $_GET['code'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			wp_safe_redirect( $data['redirect'] );
@@ -153,6 +179,11 @@ final class OAuth {
 		Templates::flash( $data['link'] ? 'Ton compte Discord est relié.' : 'Connecté avec Discord.' );
 		wp_safe_redirect( $data['redirect'] );
 		exit;
+	}
+
+	/** Le retour de Discord arrive-t-il dans le navigateur qui a démarré la connexion ? */
+	public static function meme_navigateur( array $data, string $cookie ): bool {
+		return '' !== $cookie && ! empty( $data['navigateur'] ) && hash_equals( (string) $data['navigateur'], wp_hash( $cookie ) );
 	}
 
 	/**
@@ -183,20 +214,23 @@ final class OAuth {
 		if ( is_wp_error( $me ) ) {
 			return $me;
 		}
-		$user_id = self::resolve_user( $me, $link_user_id );
+		$guild  = (string) Settings::get( 'discord_guild_id' );
+		$member = $guild ? Client::request( 'GET', '/users/@me/guilds/' . rawurlencode( $guild ) . '/member', null, $token['access_token'] ) : null;
+		$user_id = self::resolve_user( $me, $link_user_id, is_array( $member ) );
 		if ( is_wp_error( $user_id ) ) {
 			return $user_id;
 		}
-		self::sync_member_role( $user_id, $token['access_token'] );
+		self::sync_member_role( $user_id, $member );
 		return $user_id;
 	}
 
 	/**
 	 * Trouve, relie ou crée le compte WordPress correspondant à l'identité Discord.
 	 *
-	 * @param array $me réponse de /users/@me
+	 * @param array $me             réponse de /users/@me
+	 * @param bool  $membre_serveur la personne est membre du serveur Discord de l'association
 	 */
-	public static function resolve_user( array $me, int $link_user_id = 0 ): int|WP_Error {
+	public static function resolve_user( array $me, int $link_user_id = 0, bool $membre_serveur = false ): int|WP_Error {
 		$discord_id = (string) ( $me['id'] ?? '' );
 		if ( '' === $discord_id ) {
 			return new WP_Error( 'mm_oauth', 'Identité Discord invalide.' );
@@ -215,11 +249,15 @@ final class OAuth {
 		} else {
 			$email   = ! empty( $me['verified'] ) ? sanitize_email( (string) ( $me['email'] ?? '' ) ) : '';
 			$by_mail = $email ? get_user_by( 'email', $email ) : false;
-			if ( $by_mail ) {
+			if ( $by_mail && user_can( $by_mail, 'edit_posts' ) ) {
+				// Compte avec des droits d'édition ou d'administration : Discord ne doit pas devenir une porte d'entrée.
+				return new WP_Error( 'mm_oauth', 'Un compte existe déjà avec cette adresse e-mail. Connecte-toi avec ton mot de passe, puis relie Discord depuis ton profil.' );
+			} elseif ( $by_mail ) {
 				$user_id = (int) $by_mail->ID;
 			} else {
-				if ( ! get_option( 'users_can_register' ) && ! apply_filters( 'mm_discord_allow_signup', true ) ) {
-					return new WP_Error( 'mm_oauth', 'Les inscriptions sont fermées.' );
+				$refus = self::refus_inscription( $me, $membre_serveur );
+				if ( $refus ) {
+					return $refus;
 				}
 				$login = sanitize_user( (string) ( $me['username'] ?? 'discord' ), true ) ?: 'discord';
 				$base  = $login;
@@ -263,15 +301,30 @@ final class OAuth {
 		}
 	}
 
-	/** Rôle Discord « adhérent » → rôle WordPress adhérent (si configuré). */
-	public static function sync_member_role( int $user_id, string $access_token ): void {
-		$guild = (string) Settings::get( 'discord_guild_id' );
-		$role  = (string) Settings::get( 'discord_adherent_role_id' );
-		if ( ! $guild || ! $role ) {
-			return;
+	/** Création d'un compte par Discord refusée ? Réglage discord_inscription, puis filtre mm_discord_allow_signup. */
+	public static function refus_inscription( array $me, bool $membre_serveur ): ?WP_Error {
+		$mode = (string) Settings::get( 'discord_inscription' );
+		$mode = isset( self::INSCRIPTIONS[ $mode ] ) ? $mode : 'serveur';
+		$ok   = 'tous' === $mode || ( 'serveur' === $mode && $membre_serveur );
+		if ( apply_filters( 'mm_discord_allow_signup', $ok, $me ) ) {
+			return null;
 		}
-		$member = Client::request( 'GET', '/users/@me/guilds/' . rawurlencode( $guild ) . '/member', null, $access_token );
-		if ( is_wp_error( $member ) ) {
+		return new WP_Error(
+			'mm_oauth',
+			'serveur' === $mode
+				? 'Ce compte Discord n\'est pas membre du serveur de l\'association : rejoins-le d\'abord, ou demande un compte aux admins.'
+				: 'La création de compte par Discord est fermée : demande un compte aux admins, puis relie Discord depuis ton espace.'
+		);
+	}
+
+	/**
+	 * Rôle Discord « adhérent » → rôle WordPress adhérent (si configuré).
+	 *
+	 * @param array|WP_Error|null $member réponse de /users/@me/guilds/{serveur}/member
+	 */
+	public static function sync_member_role( int $user_id, $member ): void {
+		$role = (string) Settings::get( 'discord_adherent_role_id' );
+		if ( ! $role || ! is_array( $member ) ) {
 			return;
 		}
 		$user = get_userdata( $user_id );
