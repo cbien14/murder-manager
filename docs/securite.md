@@ -1,0 +1,146 @@
+# Étude de sécurité — plugin Murder Manager
+
+*Décembre 2026. Audit du code du plugin (`plugins/murder-manager`, ~11 500 lignes) et tests d'attaque sur l'environnement Docker local uniquement. La prod n'a pas été touchée.*
+
+Gravités : **Moyenne** = à corriger avant la mise en prod ; **Faible** = à corriger quand possible ; **Prod** = réglage d'hébergement à faire en prod, pas dans le plugin.
+
+## Synthèse
+
+Le plugin est globalement solide : pas d'injection SQL, pas de XSS trouvée, chaque action vérifie un jeton (nonce) **et** les droits, et les fiches protégées ne fuient pas. Les points faibles sont concentrés sur **la connexion Discord** et sur **la gestion RGPD** (pas d'export ni d'effacement des données du plugin, pas de durée de conservation).
+
+| # | Gravité | Sujet |
+|---|---|---|
+| S1 | Moyenne | Connexion Discord : le `state` OAuth n'est pas lié au navigateur (CSRF de connexion) |
+| S2 | Moyenne | N'importe quel compte Discord peut créer un compte sur le site |
+| S3 | Moyenne | Connexion Discord rattachée par e-mail à n'importe quel compte, administrateurs compris |
+| S4 | Faible | Identifiants de connexion visibles publiquement (API REST, pages auteur) |
+| S5 | Faible | Le champ « membre » permet de tester si une adresse e-mail a un compte |
+| D1 | Moyenne | Pas d'export ni d'effacement RGPD des données du plugin |
+| D2 | Moyenne | La suppression d'un compte laisse ses données dans les tables du plugin |
+| D3 | Moyenne | Aucune durée de conservation (imports Discord, réponses, journaux, adhésions) |
+| D4 | Moyenne | Le lieu de la partie est public (site et Discord), souvent une adresse personnelle |
+| D5 | Faible | Toute la liste des adhérent·es HelloAsso est copiée, même sans compte sur le site |
+| D6 | Faible | Les réponses au questionnaire peuvent contenir des données sensibles |
+| D7 | Prod | Politique de confidentialité à rédiger (page en brouillon) |
+| P1–P5 | Prod | Durcissement de l'hébergement (force brute, XML-RPC, debug.log, nginx, secrets) |
+
+## 1. Anti-intrusion
+
+### Ce qui a été vérifié et tient
+
+- **Droits sur chaque action** : les 23 actions `admin-post` et les 27 actions de l'espace « J'organise » vérifient le jeton puis les droits (`Roles::can_manage_partie`, `is_admin`, `can_edit_scenario`…). Les objets secondaires (candidature, document, paiement, date, personnage du casting) sont contrôlés comme appartenant **à la partie** : un·e MJ ne peut pas agir sur la partie d'un·e autre en changeant un identifiant (pas d'IDOR).
+- **Tests d'attaque en local** (compte joueur3, ni MJ ni retenu·e) : téléchargement des 3 documents de la partie 362 → 403 ; onglets Organisation / Candidatures / Documents d'autres parties → 403 ; réglages admin → inaccessibles.
+- **Fiches protégées** : stockées sous des noms aléatoires de 32 caractères dans `uploads/murder-manager/`, accès direct → 403, dossier → 403, téléchargement anonyme → redirection vers la connexion. Une fiche personnage n'est servie qu'au joueur·euse retenu·e qui a ce personnage, après publication du casting. Types de fichiers en liste blanche, contrôle du contenu réel (`wp_check_filetype_and_ext`), `nosniff`.
+- **SQL** : toutes les requêtes passent par `$wpdb->prepare`, ou par des entiers forcés (`intval`) / constantes échappées.
+- **XSS** : les textes libres (annonces, descriptions, personnages) passent par `wp_kses_post` ; les genres, trigger warnings, réponses et messages Discord importés sont échappés à l'affichage.
+- **Webhook HelloAsso** (`/wp-json/mm/v1/helloasso`, public par nécessité) : il ne croit rien de ce qu'il reçoit, il programme seulement une relecture chez HelloAsso, limitée à une par minute et par partie (une par 5 min pour les adhésions). Au pire, un attaquant déclenche des relectures.
+- **Redirections** : `wp_safe_redirect` / `wp_validate_redirect` partout, pas de redirection ouverte.
+- **Secrets** : jamais réaffichés dans les réglages (champ mot de passe vide), surchargeables par des constantes dans `wp-config.php`.
+- **API REST** : les parties et les personnages n'y sont pas exposés ; seuls les scénarios du catalogue (déjà publics) le sont, sans leurs métadonnées.
+
+### S1 — Moyenne — CSRF de connexion Discord
+
+`OAuth::callback` retrouve la session par `state` stocké en transient, sans le lier au navigateur qui a démarré la connexion. Un attaquant peut démarrer une connexion avec **son** compte Discord, arrêter juste avant le retour sur le site, et envoyer le lien de retour (`?mm_discord=callback&state=…&code=…`) à une victime : la victime est alors connectée **au compte de l'attaquant** sans s'en rendre compte, et ce qu'elle saisit (candidatures, réponses au questionnaire) arrive chez l'attaquant.
+
+**Correction** : poser un cookie aléatoire au départ (`mm_oauth`) et exiger au retour que le `state` corresponde à ce cookie.
+
+### S2 — Moyenne — Inscription ouverte à tout Discord
+
+Les inscriptions WordPress sont fermées (`users_can_register = 0`), mais la connexion Discord crée un compte pour **toute personne ayant un compte Discord**, membre du serveur de l'association ou non (le filtre `mm_discord_allow_signup` vaut `true` par défaut, la condition ne bloque donc jamais). Ces comptes peuvent candidater aux parties ouvertes à tous.
+
+**Correction proposée** : ne créer un compte que si la personne est membre du serveur Discord de l'association (scope `guilds.members.read`, déjà utilisé pour le rôle adhérent·e), et proposer un réglage « Création de compte par Discord : membres du serveur / tout le monde / jamais ».
+
+### S3 — Moyenne — Rattachement automatique par e-mail
+
+Si l'e-mail vérifié du compte Discord est celui d'un compte existant, la connexion Discord ouvre ce compte, **y compris un compte administrateur**. Discord devient ainsi une porte d'entrée vers l'admin, qui contourne les protections qu'on mettra sur la connexion WordPress (double authentification, limitation des essais). Un compte Discord compromis = un admin compromis.
+
+**Correction** : ne jamais rattacher automatiquement un compte administrateur par e-mail (il doit relier Discord lui-même depuis son profil), et envisager de réserver le rattachement par e-mail aux comptes sans rôle d'administration.
+
+### S4 — Faible — Identifiants de connexion publics
+
+`/wp-json/wp/v2/users` et `/?author=1` → `/author/admin/` donnent les **identifiants de connexion** des MJ et de l'admin (`admin`, `mj`, `joueur2`…). Cela facilite les attaques par force brute.
+
+**Correction** : réserver `/wp/v2/users` aux personnes connectées et rediriger les archives d'auteur (filtres `rest_endpoints` et `template_redirect` dans le plugin).
+
+### S5 — Faible — Test d'existence d'un e-mail
+
+`Util::find_member` (ajout d'un co-MJ, d'un·e joueureuse, partage d'un scénario) répond « Aucun membre trouvé » ou agit : un membre qui a proposé une partie peut ainsi vérifier si une adresse e-mail a un compte. Impact limité (il faut être membre), mais c'est une donnée personnelle.
+
+**Correction** : limiter le nombre de recherches par membre et par heure.
+
+## 2. Données personnelles (RGPD)
+
+### Inventaire
+
+| Donnée | Où | Qui la voit |
+|---|---|---|
+| Compte : identifiant, e-mail, nom affiché | `wp_users` | admins |
+| Identifiant et pseudo Discord | user meta `mm_discord_*`, `candidatures.discord_*` | admins, MJ de la partie |
+| Candidatures, statut, disponibilités | `wp_mm_candidatures`, `wp_mm_disponibilites` | MJ de la partie, la personne |
+| Réponses au questionnaire (vœux, « à éviter », texte libre) | `wp_mm_reponses` | MJ de la partie, la personne |
+| Paiements du PAF (montant, tarif, n° de commande) | `wp_mm_paiements` | admins, MJ (payé ou non) |
+| Adhésions HelloAsso (e-mail, nom, tarif, dates) | `wp_mm_adhesions` | admins |
+| Téléchargements des fiches (qui, quand) | `wp_mm_telechargements` | MJ de la partie |
+| Messages Discord importés (texte brut, auteur·ice) | `wp_mm_discord_imports` | MJ, admins |
+
+Données envoyées à l'extérieur : **Discord** (annonces : titre, MJ mentionné·es, dates, lieu, places) et les e-mails de notification. **HelloAsso** : le site ne fait que lire.
+
+### D1 — Moyenne — Ni export ni effacement
+
+WordPress propose des outils « Exporter / Effacer les données personnelles » (Outils › …), mais le plugin ne s'y branche pas : une demande d'accès ou d'effacement ne couvre pas les candidatures, réponses, paiements, adhésions, téléchargements ni l'identité Discord.
+
+**Correction** : déclarer un exporteur et un effaceur (`wp_privacy_personal_data_exporters` / `_erasers`). L'effacement anonymise ce qui doit rester pour la comptabilité (paiements : montant et date gardés, lien à la personne retiré).
+
+### D2 — Moyenne — Suppression d'un compte
+
+Supprimer un utilisateur laisse ses candidatures, disponibilités, réponses, téléchargements et paiements avec son `user_id`, et ses adhésions avec son e-mail.
+
+**Correction** : sur `delete_user`, supprimer candidatures, disponibilités, réponses et téléchargements, anonymiser les paiements.
+
+### D3 — Moyenne — Durées de conservation
+
+Rien n'est jamais purgé. Proposition (à valider par le bureau) :
+
+- messages Discord importés : texte brut effacé une fois l'import converti ou ignoré, ligne supprimée après 6 mois ;
+- réponses au questionnaire et disponibilités : effacées 6 mois après la partie jouée (le casting et l'historique restent) ;
+- journal des téléchargements : 1 an ;
+- adhésions HelloAsso : supprimées 1 an après la fin de l'adhésion ;
+- paiements : gardés le temps légal comptable, puis anonymisés.
+
+À mettre en place par une tâche planifiée quotidienne.
+
+### D4 — Moyenne — Lieu public
+
+Le lieu de la partie est affiché à tout le monde, même non connecté, sur la page de la partie et dans l'annonce Discord. Pour une murder chez quelqu'un, c'est une adresse personnelle publiée.
+
+**Correction proposée** : deux champs, « Ville / quartier » (public) et « Adresse précise » (visible seulement par les joueureuses retenu·es et les MJ, dans Mon espace et le mail de confirmation).
+
+### D5 — Faible — Copie de toute la liste des adhérent·es
+
+La synchronisation HelloAsso enregistre e-mail, nom et tarif de **toutes** les adhésions, même des personnes sans compte sur le site. Il suffirait de garder l'e-mail (haché) et la date de fin pour reconnaître un·e adhérent·e qui crée son compte plus tard.
+
+### D6 — Faible — Données sensibles dans le questionnaire
+
+Les questions libres et le champ « à éviter » peuvent recueillir des informations de santé (phobies, traumatismes, handicap). Elles sont visibles par tous les MJ de la partie, y compris les co-MJ ajouté·es après coup.
+
+**Correction** : une phrase sous le questionnaire (« Ne partage que ce que tu veux que les MJ sachent ; tes réponses sont effacées 6 mois après la partie ») et l'effacement de D3.
+
+### D7 — Prod — Politique de confidentialité
+
+La page « Privacy Policy » est en brouillon et en anglais. À rédiger en reprenant l'inventaire ci-dessus : responsable (l'association), finalités (organisation des parties, PAF, adhésions), destinataires (MJ de la partie, admins, Discord, HelloAsso), durées (D3), droits et contact. Le plugin peut proposer un texte type via `wp_add_privacy_policy_content`.
+
+## 3. Durcissement de la prod (hors plugin)
+
+- **P1 — Force brute** : WordPress ne limite pas les essais de connexion. Activer la limitation chez l'hébergeur ou via une extension reconnue, et la double authentification pour les admins.
+- **P2 — XML-RPC** (`/xmlrpc.php` répond) : le désactiver, il sert surtout aux attaques par force brute.
+- **P3 — debug.log** : en local `wp-content/debug.log` est lisible depuis le web. En prod : `WP_DEBUG` et `WP_DEBUG_LOG` à `false`, ou journal hors du dossier public.
+- **P4 — Serveur nginx** : la protection des fiches repose sur un `.htaccess`, ignoré par nginx. Si la prod est sous nginx, ajouter `location ^~ /wp-content/uploads/murder-manager/ { deny all; }`.
+- **P5 — Secrets** : définir `MM_DISCORD_BOT_TOKEN` et `MM_HELLOASSO_CLIENT_SECRET` dans `wp-config.php` plutôt qu'en base. Garder WordPress, le thème et les extensions à jour ; HTTPS obligatoire ; masquer l'en-tête `X-Powered-By`.
+
+## 4. Ordre de correction proposé
+
+1. S1, S2, S3 (connexion Discord) — une seule branche, tests à l'appui.
+2. D1, D2, D3 (export, effacement, purge) — avec D6 (phrase sous le questionnaire).
+3. D4 (lieu public / adresse privée).
+4. S4, S5, D5.
+5. Checklist prod P1–P5 et D7 au moment de la mise en ligne.
