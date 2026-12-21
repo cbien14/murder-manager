@@ -24,6 +24,9 @@ final class Scenario {
 		add_action( 'init', array( self::class, 'register_type' ) );
 		add_action( 'add_meta_boxes_' . self::TYPE, array( self::class, 'add_meta_boxes' ) );
 		add_action( 'save_post_' . self::TYPE, array( self::class, 'save' ), 10, 2 );
+		add_filter( 'wp_insert_post_data', array( self::class, 'statut_catalogue' ), 10, 2 );
+		add_action( 'quick_edit_custom_box', array( self::class, 'edition_rapide' ), 10, 2 );
+		add_action( 'admin_footer-edit.php', array( self::class, 'edition_rapide_js' ) );
 		add_filter( 'manage_' . self::TYPE . '_posts_columns', array( self::class, 'columns' ) );
 		add_action( 'manage_' . self::TYPE . '_posts_custom_column', array( self::class, 'column' ), 10, 2 );
 	}
@@ -186,6 +189,15 @@ final class Scenario {
 
 	public static function render_infos( \WP_Post $post ): void {
 		wp_nonce_field( 'mm_save_scenario', 'mm_scenario_nonce' );
+		echo '<input type="hidden" name="mm_data[visibilite]" value="1">';
+		printf(
+			'<p><label><input type="checkbox" name="mm_data[catalogue]" value="1" %s> <strong>Afficher dans le catalogue public</strong></label><br><span class="description">Titre, résumé, description et image visibles de tous. Les personnages restent privés.</span></p>',
+			checked( 'publish' === $post->post_status, true, false )
+		);
+		printf(
+			'<p><label><input type="checkbox" name="mm_data[ouvert_mj]" value="1" %s> <strong>Tout membre peut proposer une partie avec ce scénario</strong></label><br><span class="description">Le MJ de cette partie verra ses personnages et son questionnaire modèle, sans pouvoir les modifier.</span></p>',
+			checked( self::ouvert( $post->ID ), true, false )
+		);
 		$fields = array(
 			'joueurs_min' => array( 'Joueurs min.', 'number' ),
 			'joueurs_max' => array( 'Joueurs max.', 'number' ),
@@ -248,9 +260,83 @@ final class Scenario {
 		}
 		$data = isset( $_POST['mm_data'] ) ? wp_unslash( (array) $_POST['mm_data'] ) : array();
 		\MurderManager\Organisation\Scenarios::save_infos( $post_id, $data );
+		if ( isset( $data['visibilite'] ) ) {
+			update_post_meta( $post_id, 'ouvert_mj', empty( $data['ouvert_mj'] ) ? 0 : 1 );
+		}
 		if ( isset( $data['partage'] ) ) {
 			update_post_meta( $post_id, 'partage_ids', array_values( array_filter( array_map( 'absint', (array) ( $data['partage_ids'] ?? array() ) ) ) ) );
 		}
+	}
+
+	/**
+	 * Case « catalogue public » de l'admin : le scénario est publié (affiché) ou mis en brouillon (masqué),
+	 * comme depuis Mon espace.
+	 */
+	public static function statut_catalogue( array $data, array $postarr ): array {
+		// phpcs:disable WordPress.Security.NonceVerification -- nonce vérifié ci-dessous
+		if ( self::TYPE !== ( $data['post_type'] ?? '' ) || empty( $_POST['mm_data']['visibilite'] ) || ! isset( $_POST['mm_scenario_nonce'] ) ) {
+			return $data;
+		}
+		if ( ! wp_verify_nonce( sanitize_key( $_POST['mm_scenario_nonce'] ), 'mm_save_scenario' ) || ! in_array( $data['post_status'] ?? '', array( 'publish', 'draft', 'pending', 'private' ), true ) ) {
+			return $data;
+		}
+		if ( ! empty( $postarr['ID'] ) && ! current_user_can( 'edit_post', (int) $postarr['ID'] ) ) {
+			return $data;
+		}
+		$data['post_status'] = empty( $_POST['mm_data']['catalogue'] ) ? 'draft' : 'publish';
+		// phpcs:enable
+		return $data;
+	}
+
+	/** Édition rapide de la liste des scénarios : les deux mêmes cases que sur la fiche. */
+	public static function edition_rapide( string $column, string $post_type ): void {
+		if ( self::TYPE !== $post_type || 'mm_ouvert' !== $column ) {
+			return;
+		}
+		?>
+		<fieldset class="inline-edit-col-right mm-edition-rapide">
+			<div class="inline-edit-col">
+				<?php wp_nonce_field( 'mm_save_scenario', 'mm_scenario_nonce' ); ?>
+				<input type="hidden" name="mm_data[visibilite]" value="1">
+				<label class="alignleft"><input type="checkbox" name="mm_data[catalogue]" value="1"> <span class="checkbox-title">Afficher dans le catalogue public</span></label>
+				<br class="clear">
+				<label class="alignleft"><input type="checkbox" name="mm_data[ouvert_mj]" value="1"> <span class="checkbox-title">Tout membre peut proposer une partie avec ce scénario</span></label>
+			</div>
+		</fieldset>
+		<?php
+	}
+
+	/** Pré-remplit les cases de l'édition rapide et les garde d'accord avec la liste « État » de WordPress. */
+	public static function edition_rapide_js(): void {
+		if ( self::TYPE !== ( get_current_screen()->post_type ?? '' ) ) {
+			return;
+		}
+		?>
+		<script>
+		( function ( $ ) {
+			if ( ! window.inlineEditPost ) {
+				return;
+			}
+			const edit = inlineEditPost.edit;
+			inlineEditPost.edit = function ( id ) {
+				edit.apply( this, arguments );
+				const postId = typeof id === 'object' ? parseInt( this.getId( id ), 10 ) : id;
+				const row    = $( '#post-' + postId );
+				const form   = $( '#edit-' + postId );
+				const statut = form.find( 'select[name="_status"]' );
+				const catalogue = form.find( 'input[name="mm_data[catalogue]"]' );
+				catalogue.prop( 'checked', $( '#inline_' + postId + ' ._status' ).text() === 'publish' );
+				form.find( 'input[name="mm_data[ouvert_mj]"]' ).prop( 'checked', row.find( '.mm-ouvert' ).data( 'ouvert' ) == 1 );
+				catalogue.on( 'change', function () {
+					statut.val( this.checked ? 'publish' : 'draft' );
+				} );
+				statut.on( 'change', function () {
+					catalogue.prop( 'checked', this.value === 'publish' );
+				} );
+			};
+		} )( jQuery );
+		</script>
+		<?php
 	}
 
 	public static function columns( array $columns ): array {
@@ -261,6 +347,8 @@ final class Scenario {
 				$new['mm_joueurs'] = 'Joueurs';
 				$new['mm_persos']  = 'Personnages';
 				$new['mm_duree']   = 'Durée';
+				$new['mm_visible'] = 'Catalogue';
+				$new['mm_ouvert']  = 'Ouvert à tous';
 			}
 		}
 		return $new;
@@ -268,6 +356,12 @@ final class Scenario {
 
 	public static function column( string $column, int $post_id ): void {
 		switch ( $column ) {
+			case 'mm_visible':
+				echo 'publish' === get_post_status( $post_id ) ? 'Oui' : 'Non';
+				break;
+			case 'mm_ouvert':
+				printf( '<span class="mm-ouvert" data-ouvert="%d">%s</span>', (int) self::ouvert( $post_id ), self::ouvert( $post_id ) ? 'Oui' : 'Non' );
+				break;
 			case 'mm_joueurs':
 				$min = self::get( $post_id, 'joueurs_min' );
 				$max = self::get( $post_id, 'joueurs_max' );
