@@ -73,7 +73,7 @@ En dev, gardez le **mode test** : il utilise la sandbox HelloAsso (https://www.h
 ## Discord
 
 1. Créer une application de **test** sur https://discord.com/developers/applications (ne pas utiliser celle de la prod en dev), ajouter un bot, activer l'intent *Message Content*.
-2. Inviter le bot sur un serveur de test (voir, lire l'historique, envoyer des messages, intégrer des liens, ajouter des réactions).
+2. Inviter le bot sur un serveur de test (voir, lire l'historique, envoyer des messages, intégrer des liens, ajouter des réactions, créer des fils publics, envoyer des messages dans les fils). Chaque annonce publiée par le site reçoit un fil de discussion à son nom.
 3. Dans *Murders › Réglages* : Client ID, secret, jeton du bot, ID du serveur, salon d'annonces ; déclarer l'URL de redirection affichée dans le portail Discord.
 4. Reprendre l'historique : `./dev.ps1 wp mm discord import --depuis=2024-09-01`.
 

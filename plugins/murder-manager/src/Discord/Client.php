@@ -51,7 +51,7 @@ final class Client {
 			}
 		}
 		if ( $code < 200 || $code >= 300 ) {
-			return new WP_Error( 'mm_discord_' . $code, sprintf( 'Discord a répondu %d : %s', $code, $data['message'] ?? 'erreur inconnue' ), array( 'status' => $code ) );
+			return new WP_Error( 'mm_discord_' . $code, sprintf( 'Discord a répondu %d : %s', $code, $data['message'] ?? 'erreur inconnue' ), array( 'status' => $code, 'code' => (int) ( $data['code'] ?? 0 ) ) );
 		}
 		return is_array( $data ) ? $data : array();
 	}
@@ -84,6 +84,18 @@ final class Client {
 
 	public static function edit_message( string $channel_id, string $message_id, array $payload ) {
 		return self::request( 'PATCH', '/channels/' . rawurlencode( $channel_id ) . '/messages/' . rawurlencode( $message_id ), $payload );
+	}
+
+	/** Ouvre un fil de discussion public sous un message (l'ID du fil est celui du message). */
+	public static function start_thread( string $channel_id, string $message_id, string $name ) {
+		return self::request(
+			'POST',
+			'/channels/' . rawurlencode( $channel_id ) . '/messages/' . rawurlencode( $message_id ) . '/threads',
+			array(
+				'name'                  => mb_substr( $name, 0, 100 ),
+				'auto_archive_duration' => 10080,
+			)
+		);
 	}
 
 	public static function add_reaction( string $channel_id, string $message_id, string $emoji ) {

@@ -10,6 +10,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Publie les appels à joueurs dans le salon d'annonces et tient le message à jour.
+ * Un fil de discussion est ouvert sous chaque annonce.
  * Les appels à Discord passent par une tâche planifiée pour ne pas ralentir l'admin.
  */
 final class Publisher {
@@ -69,7 +70,14 @@ final class Publisher {
 			if ( is_wp_error( $result ) && 403 === ( $result->get_error_data()['status'] ?? 0 ) ) {
 				return true;
 			}
-			return is_wp_error( $result ) ? $result : true;
+			if ( is_wp_error( $result ) ) {
+				return $result;
+			}
+			// Annonce publiée avant l'arrivée des fils, ou fil raté : on rattrape tant que la partie n'est pas finie.
+			if ( ! in_array( Partie::statut( $partie_id ), array( Partie::STATUT_JOUEE, Partie::STATUT_ANNULEE ), true ) ) {
+				self::ouvrir_fil( $partie_id, $channel_id, $message_id );
+			}
+			return true;
 		}
 
 		$payload['content'] = '🔍 **Nouvel appel à joueurs !**';
@@ -80,7 +88,27 @@ final class Publisher {
 		update_post_meta( $partie_id, 'discord_message_id', (string) $result['id'] );
 		update_post_meta( $partie_id, 'discord_channel_id', $channel_id );
 		Client::add_reaction( $channel_id, (string) $result['id'], (string) Settings::get( 'discord_signup_emoji' ) );
+		self::ouvrir_fil( $partie_id, $channel_id, (string) $result['id'] );
 		return true;
+	}
+
+	/**
+	 * Ouvre, sous l'annonce, un fil où les joueurs discutent de la partie.
+	 * Un échec (permission manquante…) n'empêche pas la publication : on réessaiera à la prochaine mise à jour.
+	 */
+	public static function ouvrir_fil( int $partie_id, string $channel_id, string $message_id ): void {
+		if ( get_post_meta( $partie_id, 'discord_thread_id', true ) ) {
+			return;
+		}
+		$result = Client::start_thread( $channel_id, $message_id, get_the_title( $partie_id ) );
+		if ( ! is_wp_error( $result ) ) {
+			update_post_meta( $partie_id, 'discord_thread_id', (string) ( $result['id'] ?? $message_id ) );
+		} elseif ( 160004 === ( $result->get_error_data()['code'] ?? 0 ) ) {
+			// Un fil existe déjà sous ce message (ouvert à la main) : c'est le même ID.
+			update_post_meta( $partie_id, 'discord_thread_id', $message_id );
+		} else {
+			error_log( 'Murder Manager : fil Discord non créé pour la partie ' . $partie_id . ' : ' . $result->get_error_message() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+		}
 	}
 
 	public static function embed( int $partie_id ): array {

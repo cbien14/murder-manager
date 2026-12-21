@@ -54,6 +54,7 @@ final class Partie {
 		'distribution_visible'    => 'boolean',
 		'discord_message_id'      => 'string',
 		'discord_channel_id'      => 'string',
+		'discord_thread_id'       => 'string',
 		'source'                  => 'string',
 		// Accord d'un administrateur avant l'ouverture de l'appel (si le réglage l'exige).
 		'validee'                 => 'boolean',

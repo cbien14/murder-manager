@@ -98,11 +98,45 @@ class DiscordTest extends TestCase {
 		$this->assertSame( get_permalink( $pid ), $body['embeds'][0]['url'] );
 		$this->assertStringContainsString( '<t:', wp_json_encode( $body['embeds'][0]['fields'] ) );
 		$this->assertSame( 'PUT', $this->calls[1]['method'], 'réaction ajoutée' );
+		$this->assertSame( 'POST', $this->calls[2]['method'], 'fil ouvert' );
+		$this->assertStringContainsString( '/channels/555/messages/777/threads', $this->calls[2]['url'] );
+		$this->assertSame( get_the_title( $pid ), json_decode( $this->calls[2]['body'], true )['name'] );
+		$this->assertSame( '777', get_post_meta( $pid, 'discord_thread_id', true ) );
 
 		$this->calls = array();
 		Publisher::sync( $pid );
+		$this->assertCount( 1, $this->calls, 'pas de second fil' );
 		$this->assertSame( 'PATCH', $this->calls[0]['method'] );
 		$this->assertStringContainsString( '/messages/777', $this->calls[0]['url'] );
+	}
+
+	public function test_thread_failure_does_not_block_and_is_retried(): void {
+		[ $pid ]         = $this->make_partie();
+		$this->responder = static function ( $m, $url ) {
+			if ( str_contains( $url, '/threads' ) ) {
+				return array( 403, array( 'message' => 'Missing Permissions', 'code' => 50013 ) );
+			}
+			return array( 200, 'POST' === $m ? array( 'id' => '888' ) : array() );
+		};
+		$this->assertTrue( Publisher::sync( $pid ), 'annonce publiée malgré le fil raté' );
+		$this->assertSame( '888', get_post_meta( $pid, 'discord_message_id', true ) );
+		$this->assertSame( '', get_post_meta( $pid, 'discord_thread_id', true ) );
+
+		// Le fil existe déjà (ouvert à la main entre-temps) : on le reprend.
+		$this->responder = static fn( $m, $url ) => str_contains( $url, '/threads' )
+			? array( 400, array( 'message' => 'A thread has already been created for this message', 'code' => 160004 ) )
+			: array( 200, array() );
+		$this->calls     = array();
+		$this->assertTrue( Publisher::sync( $pid ) );
+		$this->assertStringContainsString( '/messages/888/threads', $this->calls[1]['url'] );
+		$this->assertSame( '888', get_post_meta( $pid, 'discord_thread_id', true ) );
+
+		// Partie finie sans fil : pas de rattrapage.
+		[ $p2 ] = $this->make_partie( array( 'statut' => Partie::STATUT_JOUEE ) );
+		update_post_meta( $p2, 'discord_message_id', '999' );
+		$this->calls = array();
+		Publisher::sync( $p2 );
+		$this->assertCount( 1, $this->calls );
 	}
 
 	public function test_queue_only_for_open_calls(): void {

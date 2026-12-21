@@ -154,7 +154,7 @@ final class SettingsPage {
 				</table>
 
 				<h2>Discord</h2>
-				<p>Créez une application sur le <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">portail développeur Discord</a>, ajoutez un bot, activez l'intent <strong>Message Content</strong>, puis invitez le bot sur le serveur avec les permissions « Voir les salons », « Lire l'historique », « Envoyer des messages », « Intégrer des liens » et « Ajouter des réactions ».</p>
+				<p>Créez une application sur le <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">portail développeur Discord</a>, ajoutez un bot, activez l'intent <strong>Message Content</strong>, puis invitez le bot sur le serveur avec les permissions « Voir les salons », « Lire l'historique », « Envoyer des messages », « Intégrer des liens », « Ajouter des réactions », « Créer des fils publics » et « Envoyer des messages dans les fils ».</p>
 				<p>URL de redirection OAuth2 à déclarer : <code><?php echo esc_html( OAuth::redirect_uri() ); ?></code></p>
 				<table class="form-table">
 					<?php
