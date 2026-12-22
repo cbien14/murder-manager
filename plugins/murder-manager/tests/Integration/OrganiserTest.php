@@ -154,6 +154,43 @@ class OrganiserTest extends TestCase {
 		$this->assertArrayNotHasKey( '⚠️ Trigger warnings', array_column( \MurderManager\Discord\Publisher::embed( $pid )['fields'], 'value', 'name' ) );
 	}
 
+	public function test_annonce_discord_explicite(): void {
+		[ $pid ] = $this->make_partie( array( 'places' => 6 ) );
+		$sid     = Partie::scenario_id( $pid );
+		wp_update_post( array( 'ID' => $sid, 'post_title' => 'Le Manoir', 'post_excerpt' => 'Un héritage empoisonné.' ) );
+		wp_update_post( array( 'ID' => $pid, 'post_title' => 'Soirée de juin', 'post_content' => 'Tenue années 20 bienvenue.' ) );
+		update_post_meta( $sid, 'duree', '4h' );
+		update_post_meta( $sid, 'joueurs_min', 5 );
+		update_post_meta( $sid, 'joueurs_max', 8 );
+		update_post_meta( $sid, 'auteur', 'Agatha' );
+		wp_set_object_terms( $sid, 'Policier', Scenario::TAXONOMY );
+		update_post_meta( $pid, 'date_limite_candidature', gmdate( 'Y-m-d H:i:s', strtotime( '+3 days' ) ) );
+		update_post_meta(
+			$pid,
+			'billet_tarifs',
+			array( 'tiers' => array( array( 'label' => 'Non adhérent', 'price' => 800 ), array( 'label' => 'Adhérent', 'price' => 500 ) ) )
+		);
+
+		$embed  = \MurderManager\Discord\Publisher::embed( $pid );
+		$champs = array_column( $embed['fields'], 'value', 'name' );
+		$this->assertSame( 'Soirée de juin — Le Manoir', $embed['title'] );
+		$this->assertStringContainsString( 'Un héritage empoisonné.', $embed['description'] );
+		$this->assertStringContainsString( 'Tenue années 20 bienvenue.', $embed['description'] );
+		$this->assertSame( 'Policier', $champs['🎭 Genre'] ?? '' );
+		$this->assertSame( 'Agatha', $champs['✍️ Écrit par'] ?? '' );
+		$this->assertSame( '4h', $champs['⏱️ Durée'] ?? '' );
+		$this->assertSame( '5 à 8', $champs['👥 Joueur·ses'] ?? '' );
+		$this->assertSame( '8 € · adhérent·e 5 €', $champs['💶 PAF'] ?? '' );
+		$this->assertArrayHasKey( '⏳ Candidatures jusqu\'au', $champs );
+		$this->assertSame( get_permalink( $pid ), $champs['👉 Candidater'] ?? '' );
+		$this->assertSame( '6 / 6 disponibles', $champs['🎟️ Places'] ?? '' );
+		$this->assertArrayNotHasKey( '📍 Lieu', $champs, 'champ vide omis' );
+
+		update_post_meta( $pid, 'billet_gratuite', 1 );
+		$champs = array_column( \MurderManager\Discord\Publisher::embed( $pid )['fields'], 'value', 'name' );
+		$this->assertSame( 'Gratuite', $champs['💶 PAF'] ?? '' );
+	}
+
 	public function test_note_intention_saisie_et_affichee(): void {
 		[ $pid ] = $this->make_partie();
 		$sid     = Partie::scenario_id( $pid );
