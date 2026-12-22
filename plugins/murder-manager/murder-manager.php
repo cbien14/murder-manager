@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Murder Manager
  * Description:       Organisation des parties de murder : appels à joueurs, sondage de dates, formulaires de casting, distribution des fiches, synchronisation Discord.
- * Version:           0.2.0
+ * Version:           0.2.1
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * License:           GPL-2.0-or-later
@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MM_VERSION', '0.2.0' );
+define( 'MM_VERSION', '0.2.1' );
 define( 'MM_FILE', __FILE__ );
 define( 'MM_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MM_URL', plugin_dir_url( __FILE__ ) );
