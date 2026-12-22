@@ -8,6 +8,7 @@
  */
 
 use MurderManager\Admin\FormBuilder;
+use MurderManager\Files\Documents;
 use MurderManager\Forms\FormSchema;
 use MurderManager\Mj\Router;
 use MurderManager\PostTypes\Personnage;
@@ -120,6 +121,56 @@ $champs = array(
 		</ul>
 		<?php if ( $modifiable ) : ?>
 			<p><a class="mm-button mm-button-light" href="<?php echo esc_url( Router::personnage_url( $scenario_id ) ); ?>">Ajouter un personnage</a></p>
+		<?php endif; ?>
+	</section>
+
+	<?php $docs_scenario = Documents::for_scenario( $scenario_id ); ?>
+	<section class="mm-section" id="mm-docs-scenario">
+		<h3>Documents du scénario (<?php echo count( $docs_scenario ); ?>)</h3>
+		<p class="mm-muted">Le matériel de jeu : fiches personnage, règles, univers. Ils sont copiés dans chaque nouvelle partie de ce scénario, où les MJ les distribuent aux joueureuses. Personne d'autre que les MJ et les personnes du partage ne les voit ici.</p>
+		<?php if ( $docs_scenario ) : ?>
+			<table class="mm-table mm-empilable">
+				<thead><tr><th>Document</th><th>Pour</th><?php if ( $modifiable ) : ?><th></th><?php endif; ?></tr></thead>
+				<tbody>
+				<?php foreach ( $docs_scenario as $d ) : ?>
+					<tr>
+						<td data-label="Document"><a href="<?php echo esc_url( Documents::url( (int) $d->id ) ); ?>"><strong><?php echo esc_html( $d->titre ); ?></strong></a><br><small class="mm-muted"><?php echo esc_html( ( Documents::TYPES[ $d->type ] ?? $d->type ) . ' · ' . size_format( (int) $d->taille ) ); ?></small></td>
+						<td data-label="Pour"><?php echo esc_html( $d->personnage_id ? ( get_the_title( (int) $d->personnage_id ) ?: 'Personnage supprimé' ) : 'Toute la table' ); ?></td>
+						<?php if ( $modifiable ) : ?>
+							<td><?php Router::bouton( 'scenario_doc_supprimer', $scenario_id, 'Retirer', array( 'doc' => $d->id ), 'mm-button-small mm-button-secondary', 'Retirer ce document du scénario ? Les copies déjà faites dans les parties restent.' ); ?></td>
+						<?php endif; ?>
+					</tr>
+				<?php endforeach; ?>
+				</tbody>
+			</table>
+		<?php else : ?>
+			<p class="mm-muted">Aucun document pour l'instant.</p>
+		<?php endif; ?>
+		<?php if ( $modifiable ) : ?>
+			<?php Router::form( 'scenario_doc_ajouter', $scenario_id ); ?>
+				<div class="mm-grid">
+					<p>
+						<label for="mm-sdoc-type">Type</label>
+						<select name="type" id="mm-sdoc-type">
+							<?php foreach ( Documents::TYPES as $k => $label ) : ?><option value="<?php echo esc_attr( $k ); ?>"><?php echo esc_html( $label ); ?></option><?php endforeach; ?>
+						</select>
+					</p>
+					<p>
+						<label for="mm-sdoc-perso">Personnage (pour une fiche personnage)</label>
+						<select name="personnage" id="mm-sdoc-perso">
+							<option value="0">—</option>
+							<?php foreach ( $persos as $p ) : ?><option value="<?php echo (int) $p->ID; ?>"><?php echo esc_html( get_the_title( $p ) ); ?></option><?php endforeach; ?>
+						</select>
+					</p>
+					<p><label for="mm-sdoc-titre">Titre</label><input type="text" name="titre" id="mm-sdoc-titre" maxlength="200"><span class="mm-help">Vide = nom du fichier.</span></p>
+				</div>
+				<p>
+					<label for="mm-sdoc-file">Fichier</label>
+					<input type="file" name="fichier" id="mm-sdoc-file" required accept=".pdf,.doc,.docx,.odt,.txt,.md,.jpg,.jpeg,.png,.webp,.mp3,.zip">
+					<span class="mm-help"><?php echo esc_html( size_format( min( wp_max_upload_size(), max( 1, (int) \MurderManager\Settings::get( 'doc_max_mo' ) ) * MB_IN_BYTES ) ) ); ?> maximum.</span>
+				</p>
+				<p><button type="submit" class="mm-button mm-button-light">Ajouter au scénario</button></p>
+			</form>
 		<?php endif; ?>
 	</section>
 

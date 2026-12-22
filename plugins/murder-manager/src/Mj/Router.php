@@ -195,7 +195,8 @@ final class Router {
 				$vars['suggest'] = ! empty( $_GET['proposition'] ) ? Casting::suggest( $partie_id ) : null; // phpcs:ignore WordPress.Security.NonceVerification
 				break;
 			case 'documents':
-				$vars['docs']    = Documents::for_partie( $partie_id );
+				$vars['docs']       = Documents::for_partie( $partie_id );
+				$vars['a_reprendre'] = Documents::a_reprendre( $partie_id );
 				$vars['persos']  = Casting::personnages( $partie_id );
 				$vars['retenus'] = Repository::for_partie( $partie_id, array( Repository::STATUT_RETENU ) );
 				break;
