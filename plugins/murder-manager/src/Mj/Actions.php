@@ -5,6 +5,7 @@ use MurderManager\Casting\Service as Casting;
 use MurderManager\Discord\Importer;
 use MurderManager\Files\Documents;
 use MurderManager\Forms\FormSchema;
+use MurderManager\HelloAsso\Billetterie;
 use MurderManager\HelloAsso\Contributions;
 use MurderManager\Front\Templates;
 use MurderManager\Organisation\Parties;
@@ -47,6 +48,7 @@ final class Actions {
 		'paiement_liquide',
 		'paiement_relance',
 		'paiement_rembourse',
+		'paiements_verifier',
 	);
 
 	/** Autres actions : chacune vérifie ses droits (souvent dans le service). */
@@ -204,6 +206,24 @@ final class Actions {
 		$c = self::cand_de( $id );
 		$r = $c ? Contributions::relancer( (int) $c->id ) : new WP_Error( 'mm_cand', 'Candidature introuvable.' );
 		return array( $r, 'Rappel envoyé.', Router::partie_url( $id, 'candidatures' ) );
+	}
+
+	/** Relit tout de suite la billetterie HelloAsso de la partie (au plus une fois par minute). */
+	private static function paiements_verifier( int $id ): array {
+		$url = Router::partie_url( $id, 'candidatures' );
+		if ( 'ouverte' !== Billetterie::etat( $id ) ) {
+			return array( new WP_Error( 'mm_billet', 'Pas de billetterie HelloAsso pour cette partie.' ), '', $url );
+		}
+		$cle = 'mm_billet_verif_' . $id;
+		if ( get_transient( $cle ) ) {
+			return array( new WP_Error( 'mm_billet', 'Les paiements viennent d\'être vérifiés : réessaie dans une minute.' ), '', $url );
+		}
+		set_transient( $cle, 1, MINUTE_IN_SECONDS );
+		$r = Billetterie::relire( $id );
+		if ( is_wp_error( $r ) ) {
+			return array( new WP_Error( 'mm_billet', 'HelloAsso n\'a pas répondu : ' . $r->get_error_message() ), '', $url );
+		}
+		return array( true, sprintf( 'Paiements vérifiés : %d billet(s) lu(s) chez HelloAsso, %d relié(s) à un·e joueureuse.', $r['lus'], $r['relies'] ), $url );
 	}
 
 	private static function paiement_rembourse( int $id, int $user_id ): array {

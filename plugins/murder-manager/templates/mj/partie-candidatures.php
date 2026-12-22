@@ -60,6 +60,12 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 	<?php if ( $prix ) : ?>
 		<?php $retenus = array_filter( $cands, static fn( $c ) => Repository::STATUT_RETENU === $c->statut ); ?>
 		<p>PAF : <?php echo count( array_filter( $retenus, static fn( $c ) => Contributions::est_paye( (int) $c->id ) ) ); ?> / <?php echo count( $retenus ); ?> joueureuse(s) retenu·e(s) ont payé.</p>
+		<?php $lu = (string) get_post_meta( $partie_id, 'billet_lu', true ); ?>
+		<p class="mm-muted">
+			<?php echo esc_html( $lu ? 'Paiements vérifiés le ' . Util::format_datetime( $lu ) . '.' : 'Paiements jamais vérifiés.' ); ?>
+			<?php if ( ! $finie ) : ?>Le site les vérifie seul à chaque achat et toutes les heures.<?php endif; ?>
+		</p>
+		<?php Router::bouton( 'paiements_verifier', $partie_id, 'Vérifier les paiements', array(), 'mm-button-small mm-button-light' ); ?>
 	<?php endif; ?>
 	<?php if ( ! $cands ) : ?>
 		<p class="mm-muted">Aucune candidature pour l'instant.</p>
