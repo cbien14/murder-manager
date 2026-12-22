@@ -417,6 +417,29 @@ class HelloAssoTest extends TestCase {
 		$_POST = array();
 	}
 
+	public function test_mj_verifie_les_paiements(): void {
+		[ $pid, $joueur, $cid ] = $this->partie_payante();
+		$mj                     = (int) get_post( $pid )->post_author;
+		[ $autre ]              = $this->make_partie();
+		$this->billets( array( self::billet( '1', get_userdata( $joueur )->user_email, 800 ) ) );
+
+		$this->assertSame( 'mm_droit', Actions::run( 'paiements_verifier', $pid, $joueur )[0]->get_error_code(), 'joueureuse' );
+		$this->assertSame( 'mm_droit', Actions::run( 'paiements_verifier', $pid, (int) get_post( $autre )->post_author )[0]->get_error_code(), 'MJ d\'une autre partie' );
+		$this->assertFalse( Contributions::est_paye( $cid ) );
+
+		[ $ok, $message ] = Actions::run( 'paiements_verifier', $pid, $mj );
+		$this->assertTrue( $ok );
+		$this->assertStringContainsString( '1 relié', $message );
+		$this->assertTrue( Contributions::est_paye( $cid ) );
+		$this->assertNotEmpty( get_post_meta( $pid, 'billet_lu', true ) );
+
+		$appels = $this->nb_appels( '/items' );
+		$this->assertWPError( Actions::run( 'paiements_verifier', $pid, $mj )[0], 'une fois par minute' );
+		$this->assertSame( $appels, $this->nb_appels( '/items' ), 'HelloAsso pas rappelé' );
+
+		$this->assertSame( 'mm_billet', Actions::run( 'paiements_verifier', $autre, $this->admin() )[0]->get_error_code(), 'sans billetterie' );
+	}
+
 	/** La notification HelloAsso ne fait que programmer une relecture de la billetterie. */
 	public function test_notification_schedules_a_read(): void {
 		[ $pid, , $cid ] = $this->partie_payante();
