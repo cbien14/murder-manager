@@ -176,19 +176,19 @@ class OrganiserTest extends TestCase {
 		$this->assertSame( 'Soirée de juin — Le Manoir', $embed['title'] );
 		$this->assertStringContainsString( 'Un héritage empoisonné.', $embed['description'] );
 		$this->assertStringContainsString( 'Tenue années 20 bienvenue.', $embed['description'] );
-		$this->assertSame( 'Policier', $champs['🎭 Genre'] ?? '' );
-		$this->assertSame( 'Agatha', $champs['✍️ Écrit par'] ?? '' );
-		$this->assertSame( '4h', $champs['⏱️ Durée'] ?? '' );
-		$this->assertSame( '5 à 8', $champs['👥 Joueur·ses'] ?? '' );
-		$this->assertSame( '8 € · adhérent·e 5 €', $champs['💶 PAF'] ?? '' );
-		$this->assertArrayHasKey( '⏳ Candidatures jusqu\'au', $champs );
-		$this->assertSame( get_permalink( $pid ), $champs['👉 Candidater'] ?? '' );
-		$this->assertSame( '6 / 6 disponibles', $champs['🎟️ Places'] ?? '' );
-		$this->assertArrayNotHasKey( '📍 Lieu', $champs, 'champ vide omis' );
+		$this->assertSame( 'Policier', $champs['Genre'] ?? '' );
+		$this->assertArrayNotHasKey( 'Écrit par', $champs );
+		$this->assertSame( '4h', $champs['Durée'] ?? '' );
+		$this->assertSame( '5 à 8', $champs['Joueur·ses'] ?? '' );
+		$this->assertSame( '8 € · adhérent·e 5 €', $champs['PAF'] ?? '' );
+		$this->assertArrayHasKey( 'Inscriptions jusqu\'au', $champs );
+		$this->assertSame( get_permalink( $pid ), $champs['S\'inscrire'] ?? '' );
+		$this->assertSame( '6 / 6 disponibles', $champs['Places'] ?? '' );
+		$this->assertArrayNotHasKey( 'Lieu', $champs, 'champ vide omis' );
 
 		update_post_meta( $pid, 'billet_gratuite', 1 );
 		$champs = array_column( \MurderManager\Discord\Publisher::embed( $pid )['fields'], 'value', 'name' );
-		$this->assertSame( 'Gratuite', $champs['💶 PAF'] ?? '' );
+		$this->assertSame( 'Gratuite', $champs['PAF'] ?? '' );
 	}
 
 	public function test_note_intention_saisie_et_affichee(): void {

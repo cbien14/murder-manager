@@ -132,36 +132,35 @@ final class Publisher {
 		// Le scénario (son nom est dans le titre) : de quoi parle la partie.
 		if ( $sid ) {
 			$genres = wp_get_post_terms( $sid, Scenario::TAXONOMY, array( 'fields' => 'names' ) );
-			$champ( '🎭 Genre', is_array( $genres ) ? implode( ', ', $genres ) : '', true );
-			$champ( '✍️ Écrit par', (string) Scenario::get( $sid, 'auteur' ), true );
-			$champ( '⏱️ Durée', (string) Scenario::get( $sid, 'duree' ), true );
-			$champ( '👥 Joueur·ses', self::joueurs( $sid ), true );
+			$champ( 'Genre', is_array( $genres ) ? implode( ', ', $genres ) : '', true );
+			$champ( 'Durée', (string) Scenario::get( $sid, 'duree' ), true );
+			$champ( 'Joueur·ses', self::joueurs( $sid ), true );
 		}
-		$champ( '🎲 MJ', implode( ', ', array_map( array( self::class, 'mention' ), Partie::all_mj_ids( $partie_id ) ) ), true );
+		$champ( 'MJ', implode( ', ', array_map( array( self::class, 'mention' ), Partie::all_mj_ids( $partie_id ) ) ), true );
 
 		// Quand et où.
 		if ( $dates ) {
 			$champ(
-				$retenue ? '📅 Date' : '📅 Dates proposées',
+				$retenue ? 'Date' : 'Dates proposées',
 				implode( "\n", array_map( static fn( $d ) => '<t:' . Util::timestamp( $d->debut ) . ':F>', $dates ) )
 			);
 		}
 		if ( $ouverte && Partie::date_limite( $partie_id ) ) {
-			$champ( '⏳ Candidatures jusqu\'au', '<t:' . Util::timestamp( Partie::date_limite( $partie_id ) ) . ':F>' );
+			$champ( 'Inscriptions jusqu\'au', '<t:' . Util::timestamp( Partie::date_limite( $partie_id ) ) . ':F>' );
 		}
-		$champ( '📍 Lieu', Partie::ville( $partie_id ), true );
-		$champ( '💶 PAF', self::paf( $partie_id ), true );
+		$champ( 'Lieu', Partie::ville( $partie_id ), true );
+		$champ( 'PAF', self::paf( $partie_id ), true );
 		$champ(
-			'🎟️ Places',
+			'Places',
 			$ouverte ? sprintf( '%d / %d disponibles', Service::places_restantes( $partie_id ), Partie::places_max( $partie_id ) ) : (string) Partie::places_max( $partie_id ),
 			true
 		);
 		if ( Partie::reservee_adherents( $partie_id ) ) {
-			$champ( '🔒 Accès', 'Réservée aux adhérent·es', true );
+			$champ( 'Accès', 'Réservée aux adhérent·es', true );
 		}
 		$champ( '⚠️ Trigger warnings', implode( ', ', Scenario::trigger_warnings( $sid ) ) );
 		if ( $ouverte ) {
-			$champ( '👉 Candidater', (string) get_permalink( $partie_id ) );
+			$champ( 'S\'inscrire', (string) get_permalink( $partie_id ) );
 		}
 
 		// Description : le pitch du scénario, puis le mot du MJ écrit dans la partie.
@@ -169,7 +168,7 @@ final class Publisher {
 		$mot   = trim( wp_strip_all_tags( (string) get_post_field( 'post_content', $partie_id ) ) );
 		$desc  = $pitch;
 		if ( '' !== $mot ) {
-			$desc .= ( '' !== $desc ? "\n\n" : '' ) . '📝 **Le mot du MJ** : ' . $mot;
+			$desc .= ( '' !== $desc ? "\n\n" : '' ) . '**Le mot du MJ** : ' . $mot;
 		}
 
 		$titre = get_the_title( $partie_id );
@@ -182,7 +181,7 @@ final class Publisher {
 			'description' => mb_substr( $desc, 0, 2000 ),
 			'color'       => Partie::STATUT_ANNULEE === $statut ? 0xb3261e : ( $ouverte ? 0x1e7b4f : 0x5b2a86 ),
 			'fields'      => $fields,
-			'footer'      => array( 'text' => $ouverte ? sprintf( 'Réagis avec %s pour te manifester, puis donne tes dispos sur le site.', Settings::get( 'discord_signup_emoji' ) ) : 'Candidatures fermées' ),
+			'footer'      => array( 'text' => $ouverte ? sprintf( 'Réagis avec %s pour te manifester, puis donne tes dispos sur le site.', Settings::get( 'discord_signup_emoji' ) ) : 'Inscriptions fermées' ),
 		);
 		if ( $sid && has_post_thumbnail( $sid ) ) {
 			$embed['thumbnail'] = array( 'url' => get_the_post_thumbnail_url( $sid, 'medium' ) );
