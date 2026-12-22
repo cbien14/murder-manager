@@ -1,6 +1,7 @@
 <?php
 /* Configuration des tests : base wordpress_test du conteneur db (vidée à chaque exécution). */
-define( 'ABSPATH', '/var/www/html/' );
+// WP_CORE_DIR : WordPress téléchargé par la CI GitHub ; par défaut, celui du conteneur.
+define( 'ABSPATH', rtrim( getenv( 'WP_CORE_DIR' ) ?: '/var/www/html', '/' ) . '/' );
 define( 'DB_NAME', 'wordpress_test' );
 define( 'DB_USER', getenv( 'WORDPRESS_DB_USER' ) ?: 'wp' );
 define( 'DB_PASSWORD', getenv( 'WORDPRESS_DB_PASSWORD' ) ?: 'wp' );

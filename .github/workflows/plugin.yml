@@ -1,0 +1,102 @@
+# Tests du plugin, puis zip installable.
+# - Chaque push et pull request : le zip est disponible dans l'onglet Actions (artefact, 90 jours).
+# - Tag vX.Y.Z : le zip est en plus attaché à une Release GitHub du même nom.
+name: Plugin
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PLUGIN_DIR: plugins/murder-manager
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress_test
+          MYSQL_USER: wp
+          MYSQL_PASSWORD: wp
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      WORDPRESS_DB_HOST: 127.0.0.1:3306
+      WORDPRESS_DB_USER: wp
+      WORDPRESS_DB_PASSWORD: wp
+      WP_CORE_DIR: /tmp/wordpress
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli
+          coverage: none
+
+      - name: Dépendances de développement
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: WordPress (même version que la bibliothèque de tests)
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: |
+          version=$(composer show wp-phpunit/wp-phpunit --format=json | jq -r '.versions[0]')
+          mkdir -p "$WP_CORE_DIR"
+          curl -fsSL "https://wordpress.org/wordpress-${version}.tar.gz" | tar -xz --strip-components=1 -C "$WP_CORE_DIR"
+
+      - name: PHPUnit
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: vendor/bin/phpunit
+
+  package:
+    needs: tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        run: |
+          version=$(sed -n 's/^ \* Version:[[:space:]]*//p' "$PLUGIN_DIR/murder-manager.php" | tr -d '\r')
+          constante=$(sed -n "s/^define( 'MM_VERSION', '\(.*\)' );/\1/p" "$PLUGIN_DIR/murder-manager.php")
+          if [ "$version" != "$constante" ]; then
+            echo "::error::En-tête Version ($version) et MM_VERSION ($constante) différents"; exit 1
+          fi
+          if [[ "$GITHUB_REF" == refs/tags/v* && "${GITHUB_REF_NAME#v}" != "$version" ]]; then
+            echo "::error::Le tag $GITHUB_REF_NAME ne correspond pas à la version du plugin ($version)"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Zip (sans les fichiers de .distignore)
+        run: |
+          mkdir -p build/murder-manager dist
+          rsync -a --exclude-from="$PLUGIN_DIR/.distignore" "$PLUGIN_DIR/" build/murder-manager/
+          (cd build && zip -qr "../dist/murder-manager-${{ steps.version.outputs.version }}.zip" murder-manager)
+          unzip -l "dist/murder-manager-${{ steps.version.outputs.version }}.zip"
+
+      # GitHub zippe l'artefact à partir de build/ : le zip téléchargé contient le dossier murder-manager/,
+      # il s'installe tel quel par Extensions > Ajouter > Téléverser.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: murder-manager-${{ steps.version.outputs.version }}
+          path: build/
+
+      - name: Release GitHub
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "dist/murder-manager-${{ steps.version.outputs.version }}.zip" --title "Murder Manager $GITHUB_REF_NAME" --generate-notes
