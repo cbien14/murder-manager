@@ -23,6 +23,7 @@ final class SettingsPage {
 		add_action( 'admin_post_mm_save_settings', array( self::class, 'save' ) );
 		add_action( 'admin_post_mm_discord_test', array( self::class, 'test' ) );
 		add_action( 'admin_post_mm_discord_import_now', array( self::class, 'import_now' ) );
+		add_action( 'admin_post_mm_questionnaire_site', array( self::class, 'save_questionnaire' ) );
 	}
 
 	public static function menu(): void {
@@ -179,6 +180,21 @@ final class SettingsPage {
 				<?php submit_button( 'Enregistrer' ); ?>
 			</form>
 
+			<h2 id="mm-questionnaire-site">Questionnaire du site</h2>
+			<p>Questionnaire de casting commun à l'association. Il sert de point de départ à chaque nouveau scénario, et s'applique tel quel aux scénarios qui choisissent « Utiliser le questionnaire du site ». Le modifier change le questionnaire de leurs parties, sans effacer les réponses déjà reçues.</p>
+			<?php $site = \MurderManager\Forms\FormSchema::get( \MurderManager\Forms\FormSchema::OBJET_SITE, 0 ); ?>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<?php wp_nonce_field( 'mm_questionnaire_site' ); ?>
+				<input type="hidden" name="action" value="mm_questionnaire_site">
+				<?php FormBuilder::builder( $site ?? \MurderManager\Forms\FormSchema::default_schema() ); ?>
+				<p>
+					<?php submit_button( 'Enregistrer le questionnaire', 'primary', 'enregistrer', false ); ?>
+					<?php if ( null !== $site ) : ?>
+						<button type="submit" name="reinitialiser" value="1" class="button" onclick="return confirm( 'Revenir au questionnaire livré avec le plugin ?' );">Revenir au questionnaire d'origine</button>
+					<?php endif; ?>
+				</p>
+			</form>
+
 			<h2>Outils HelloAsso</h2>
 			<p>
 				<?php foreach ( array( 'test' => 'Tester la connexion', 'adhesions' => 'Lire les adhésions maintenant', 'billets' => 'Relire les billetteries' ) as $outil => $label ) : ?>
@@ -241,6 +257,22 @@ final class SettingsPage {
 		\MurderManager\HelloAsso\Adhesions::schedule();
 		\MurderManager\HelloAsso\Billetterie::schedule();
 		wp_safe_redirect( self::url( array( 'mm_ok' => 'Réglages enregistrés.' ) ) );
+		exit;
+	}
+
+	public static function save_questionnaire(): void {
+		check_admin_referer( 'mm_questionnaire_site' );
+		if ( ! current_user_can( 'mm_manage_all' ) ) {
+			wp_die( 'Accès refusé.', 'Accès refusé', array( 'response' => 403 ) );
+		}
+		$ok = \MurderManager\Forms\FormSchema::save_mode(
+			\MurderManager\Forms\FormSchema::OBJET_SITE,
+			0,
+			empty( $_POST['reinitialiser'] ) ? 'custom' : 'inherit',
+			(string) wp_unslash( $_POST['mm_form_schema'] ?? '' ) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- schéma nettoyé par FormSchema::sanitize
+		);
+		$arg = is_wp_error( $ok ) ? array( 'mm_err' => $ok->get_error_message() ) : array( 'mm_ok' => empty( $_POST['reinitialiser'] ) ? 'Questionnaire du site enregistré.' : 'Questionnaire d\'origine rétabli.' );
+		wp_safe_redirect( self::url( $arg ) . '#mm-questionnaire-site' );
 		exit;
 	}
 

@@ -69,6 +69,11 @@ final class Scenarios {
 		if ( is_wp_error( $id ) ) {
 			return $id;
 		}
+		if ( ! $scenario_id ) {
+			// Nouveau scénario : questionnaire propre et vide. L'auteur·ice y ajoute ses questions,
+			// ou choisit « Utiliser le questionnaire du site ».
+			\MurderManager\Forms\FormSchema::save( \MurderManager\Forms\FormSchema::OBJET_SCENARIO, $id, array() );
+		}
 		self::save_infos( $id, $data );
 		update_post_meta( $id, 'ouvert_mj', empty( $data['ouvert_mj'] ) ? 0 : 1 );
 		if ( array_key_exists( 'genre', $data ) ) {

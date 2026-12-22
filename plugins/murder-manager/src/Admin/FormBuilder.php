@@ -22,8 +22,10 @@ final class FormBuilder {
 	}
 
 	public static function assets( string $hook ): void {
-		$screen = get_current_screen();
-		if ( ! $screen || ! in_array( $hook, array( 'post.php', 'post-new.php' ), true ) || ! in_array( $screen->post_type, array( Partie::TYPE, Scenario::TYPE ), true ) ) {
+		$screen   = get_current_screen();
+		$edition  = $screen && in_array( $hook, array( 'post.php', 'post-new.php' ), true ) && in_array( $screen->post_type, array( Partie::TYPE, Scenario::TYPE ), true );
+		$reglages = $screen && str_ends_with( $screen->id, '_page_' . SettingsPage::SLUG );
+		if ( ! $edition && ! $reglages ) {
 			return;
 		}
 		wp_enqueue_script( 'mm-form-builder', MM_URL . 'assets/js/form-builder.js', array(), MM_VERSION, true );
@@ -53,7 +55,7 @@ final class FormBuilder {
 		wp_nonce_field( 'mm_form_builder', 'mm_form_builder_nonce' );
 		?>
 		<p>
-			<label><input type="radio" name="mm_form_mode" value="inherit" <?php checked( null === $own ); ?>> Utiliser le modèle du scénario (ou le questionnaire par défaut)</label><br>
+			<label><input type="radio" name="mm_form_mode" value="inherit" <?php checked( null === $own ); ?>> Utiliser le modèle du scénario (ou le questionnaire du site)</label><br>
 			<label><input type="radio" name="mm_form_mode" value="custom" <?php checked( null !== $own ); ?>> Formulaire spécifique à cette partie</label><br>
 			<label><input type="radio" name="mm_form_mode" value="copy"> Copier le formulaire d'une autre partie :</label>
 			<select name="mm_form_copy_from">
@@ -70,14 +72,23 @@ final class FormBuilder {
 
 	public static function render_scenario( \WP_Post $post ): void {
 		$own = FormSchema::get( FormSchema::OBJET_SCENARIO, $post->ID );
+		// Nouveau scénario : questionnaire propre et vide, à remplir ou à remplacer par celui du site.
+		$nouveau = 'auto-draft' === $post->post_status;
+		$propre  = null !== $own || $nouveau;
 		wp_nonce_field( 'mm_form_builder', 'mm_form_builder_nonce' );
 		?>
 		<p>
-			<label><input type="radio" name="mm_form_mode" value="inherit" <?php checked( null === $own ); ?>> Questionnaire par défaut</label><br>
-			<label><input type="radio" name="mm_form_mode" value="custom" <?php checked( null !== $own ); ?>> Modèle personnalisé pour ce scénario</label>
+			<label><input type="radio" name="mm_form_mode" value="custom" <?php checked( $propre ); ?>> Questionnaire propre à ce scénario, modifiable ci-dessous</label><br>
+			<label><input type="radio" name="mm_form_mode" value="inherit" <?php checked( ! $propre ); ?>> Utiliser le questionnaire du site</label>
+			<?php if ( current_user_can( 'mm_manage_all' ) ) : ?>
+				(<a href="<?php echo esc_url( SettingsPage::url() . '#mm-questionnaire-site' ); ?>">le modifier</a>)
+			<?php endif; ?>
 		</p>
 		<?php
-		self::builder( $own ?? FormSchema::default_schema() );
+		if ( $propre && ! $own ) {
+			echo '<p class="description">Aucune question pour l\'instant : ajoute les tiennes ci-dessous, ou choisis « Utiliser le questionnaire du site ».</p>';
+		}
+		self::builder( $own ?? ( $nouveau ? array() : FormSchema::site_schema() ) );
 	}
 
 	/** Champs du constructeur (aussi utilisé par l'espace « J'organise »). */

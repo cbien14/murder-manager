@@ -126,11 +126,15 @@ $champs = array(
 	<?php if ( $modifiable ) : ?>
 		<section class="mm-section" id="mm-modele">
 			<h3>Questionnaire modèle</h3>
-			<p class="mm-muted">Proposé par défaut aux joueureuses retenu·es de toutes les parties de ce scénario.</p>
+			<p class="mm-muted">Proposé par défaut aux joueureuses de toutes les parties de ce scénario. Les MJ d'une partie peuvent encore l'adapter pour leur partie.</p>
 			<?php Router::form( 'form_scenario', $scenario_id ); ?>
-				<p class="mm-case"><label><input type="radio" name="mm_form_mode" value="inherit" <?php checked( null === $modele ); ?>> Questionnaire par défaut du site</label></p>
-				<p class="mm-case"><label><input type="radio" name="mm_form_mode" value="custom" <?php checked( null !== $modele ); ?>> Un modèle propre à ce scénario</label></p>
-				<?php FormBuilder::builder( $modele ?? FormSchema::default_schema() ); ?>
+				<p class="mm-case"><label><input type="radio" name="mm_form_mode" value="custom" <?php checked( null !== $modele ); ?>> Un questionnaire propre à ce scénario, modifiable ci-dessous</label></p>
+				<p class="mm-case"><label><input type="radio" name="mm_form_mode" value="inherit" <?php checked( null === $modele ); ?>> Utiliser le questionnaire du site</label>
+				<span class="mm-help">Le questionnaire commun à l'association, tenu à jour par les admins. Modifier une question ci-dessous repasse sur un questionnaire propre à ce scénario.</span></p>
+				<?php if ( array() === $modele ) : ?>
+					<p class="mm-notice">Ce questionnaire n'a encore aucune question : ajoute les tiennes ci-dessous, ou choisis « Utiliser le questionnaire du site » et enregistre.</p>
+				<?php endif; ?>
+				<?php FormBuilder::builder( $modele ?? FormSchema::site_schema() ); ?>
 				<p><button type="submit" class="mm-button mm-button-light">Enregistrer le questionnaire</button></p>
 			</form>
 		</section>
