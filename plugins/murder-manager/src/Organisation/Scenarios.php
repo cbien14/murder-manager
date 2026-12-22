@@ -30,9 +30,17 @@ final class Scenarios {
 	/** Informations du scénario, communes au site et à l'admin. */
 	public static function save_infos( int $scenario_id, array $data ): void {
 		foreach ( Scenario::META as $key => $type ) {
-			if ( array_key_exists( $key, $data ) ) {
-				update_post_meta( $scenario_id, $key, 'integer' === $type ? absint( $data[ $key ] ) : sanitize_text_field( $data[ $key ] ) );
+			if ( ! array_key_exists( $key, $data ) ) {
+				continue;
 			}
+			if ( 'integer' === $type ) {
+				$valeur = absint( $data[ $key ] );
+			} elseif ( in_array( $key, Scenario::TEXTES, true ) ) {
+				$valeur = mb_substr( sanitize_textarea_field( (string) $data[ $key ] ), 0, Scenario::TEXTE_MAX );
+			} else {
+				$valeur = sanitize_text_field( (string) $data[ $key ] );
+			}
+			update_post_meta( $scenario_id, $key, $valeur );
 		}
 	}
 

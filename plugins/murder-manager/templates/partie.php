@@ -98,6 +98,8 @@ $dates_form   = $retenue ? array( $retenue ) : $dates;
 		</section>
 	<?php endif; ?>
 
+	<?php echo Scenario::note_intention_html( $scenario_id ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+
 	<?php if ( $personnages ) : ?>
 		<section class="mm-section mm-personnages">
 			<h2>Les personnages</h2>

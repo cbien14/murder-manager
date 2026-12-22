@@ -154,6 +154,26 @@ class OrganiserTest extends TestCase {
 		$this->assertArrayNotHasKey( '⚠️ Trigger warnings', array_column( \MurderManager\Discord\Publisher::embed( $pid )['fields'], 'value', 'name' ) );
 	}
 
+	public function test_note_intention_saisie_et_affichee(): void {
+		[ $pid ] = $this->make_partie();
+		$sid     = Partie::scenario_id( $pid );
+		$auteur  = (int) get_post_field( 'post_author', $sid ) ?: 1;
+		Scenarios::save( $sid, $auteur, array( 'titre' => 'Scénario test', 'note_intention' => "Raconter la peur.\n\nSans <script>alert(1)</script> gore." ) );
+		$this->assertSame( "Raconter la peur.\n\nSans  gore.", Scenario::get( $sid, 'note_intention' ), 'retours à la ligne gardés, balises retirées' );
+
+		$html = Scenario::note_intention_html( $sid );
+		$this->assertStringContainsString( "Note d'intention", $html );
+		$this->assertStringContainsString( '<p>Raconter la peur.</p>', $html, 'un paragraphe par bloc' );
+		$this->assertStringContainsString( "Note d'intention", \MurderManager\Front\PartieView::render( $pid ), 'affichée sur la page de la partie' );
+
+		Scenarios::save( $sid, $auteur, array( 'titre' => 'Scénario test' ) );
+		$this->assertNotSame( '', Scenario::get( $sid, 'note_intention' ), 'gardée si le champ n\'est pas envoyé' );
+
+		Scenarios::save( $sid, $auteur, array( 'titre' => 'Scénario test', 'note_intention' => '  ' ) );
+		$this->assertSame( '', Scenario::note_intention_html( $sid ), 'pas de section vide' );
+		$this->assertStringNotContainsString( "Note d'intention", \MurderManager\Front\PartieView::render( $pid ) );
+	}
+
 	/** Sans ce contrôle, créer une partie suffirait à lire l'intrigue de n'importe quel scénario. */
 	public function test_cannot_use_someone_elses_scenario_to_read_it(): void {
 		[ $sid ] = $this->make_scenario();

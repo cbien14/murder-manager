@@ -48,8 +48,9 @@ final class PartieView {
 			return $content;
 		}
 		if ( is_singular( Scenario::TYPE ) ) {
-			$tw = Scenario::trigger_warnings_html( (int) get_the_ID() );
-			return $tw ? '<div class="mm">' . $tw . '</div>' . $content : $content;
+			$tw   = Scenario::trigger_warnings_html( (int) get_the_ID() );
+			$note = Scenario::note_intention_html( (int) get_the_ID() );
+			return ( $tw ? '<div class="mm">' . $tw . '</div>' : '' ) . $content . ( $note ? '<div class="mm">' . $note . '</div>' : '' );
 		}
 		if ( ! is_singular( Partie::TYPE ) ) {
 			return $content;

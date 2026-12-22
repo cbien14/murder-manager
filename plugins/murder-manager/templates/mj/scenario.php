@@ -34,6 +34,7 @@ $champs = array(
 <?php if ( ! $modifiable ) : ?>
 	<p class="mm-notice">Tu peux lire ce scénario parce que tu es MJ d'une partie qui l'utilise. Seules les personnes choisies par son auteur·ice peuvent le modifier.</p>
 	<?php echo wp_kses_post( wpautop( $post->post_excerpt ?: $post->post_content ) ); ?>
+	<?php echo Scenario::note_intention_html( $scenario_id, 'h3' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 <?php else : ?>
 	<?php Router::form( 'scenario_save', $scenario_id ); ?>
 		<fieldset class="mm-fieldset">
@@ -48,6 +49,11 @@ $champs = array(
 				<label for="mm_s_desc">Présentation complète</label>
 				<textarea id="mm_s_desc" name="mm_data[description]" rows="6"><?php echo esc_textarea( Router::old( 'description', Util::texte_input( $post->post_content ?? '' ) ) ); ?></textarea>
 				<span class="mm-help">Visible dans le catalogue public si tu l'y affiches. Pas de secret ici non plus.</span>
+			</p>
+			<p>
+				<label for="mm_s_note">Note d'intention</label>
+				<textarea id="mm_s_note" name="mm_data[note_intention]" rows="6" maxlength="<?php echo (int) Scenario::TEXTE_MAX; ?>"><?php echo esc_textarea( Router::old( 'note_intention', $meta( 'note_intention' ) ) ); ?></textarea>
+				<span class="mm-help">Ta démarche lors de l'écriture : ce que tu as voulu raconter, l'ambiance, ce que tu proposes aux joueureuses… Elle est publique : affichée sur la page du scénario et sur celle de ses parties. Pas de spoiler.</span>
 			</p>
 			<div class="mm-grid">
 				<?php foreach ( $champs as $cle => [ $label, $type ] ) : ?>
