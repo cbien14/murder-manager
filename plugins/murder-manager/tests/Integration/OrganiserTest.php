@@ -176,7 +176,7 @@ class OrganiserTest extends TestCase {
 		$this->assertSame( 'Soirée de juin — Le Manoir', $embed['title'] );
 		$this->assertStringContainsString( 'Un héritage empoisonné.', $embed['description'] );
 		$this->assertStringContainsString( 'Tenue années 20 bienvenue.', $embed['description'] );
-		$this->assertSame( 'Policier', $champs['Genre'] ?? '' );
+		$this->assertArrayNotHasKey( 'Genre', $champs );
 		$this->assertArrayNotHasKey( 'Écrit par', $champs );
 		$this->assertSame( '4h', $champs['Durée'] ?? '' );
 		$this->assertSame( '5 à 8', $champs['Joueur·ses'] ?? '' );

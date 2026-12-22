@@ -131,8 +131,6 @@ final class Publisher {
 
 		// Le scénario (son nom est dans le titre) : de quoi parle la partie.
 		if ( $sid ) {
-			$genres = wp_get_post_terms( $sid, Scenario::TAXONOMY, array( 'fields' => 'names' ) );
-			$champ( 'Genre', is_array( $genres ) ? implode( ', ', $genres ) : '', true );
 			$champ( 'Durée', (string) Scenario::get( $sid, 'duree' ), true );
 			$champ( 'Joueur·ses', self::joueurs( $sid ), true );
 		}
