@@ -29,6 +29,7 @@ final class Plugin {
 		Files\Documents::class,
 		Files\DownloadController::class,
 		Admin\DocumentsPage::class,
+		Admin\ScenarioDocuments::class,
 		Front\Espace::class,
 		Lifecycle::class,
 		Discord\OAuth::class,
