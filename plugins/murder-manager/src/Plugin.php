@@ -26,6 +26,7 @@ final class Plugin {
 		Admin\FormBuilder::class,
 		Admin\CastingPage::class,
 		Casting\Notifications::class,
+		Files\Documents::class,
 		Files\DownloadController::class,
 		Admin\DocumentsPage::class,
 		Front\Espace::class,

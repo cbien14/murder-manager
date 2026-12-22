@@ -16,11 +16,18 @@ final class Scenario {
 	public const TAXONOMY_TW = 'mm_trigger_warning';
 
 	public const META = array(
-		'joueurs_min' => 'integer',
-		'joueurs_max' => 'integer',
-		'duree'       => 'string',
-		'auteur'      => 'string',
+		'joueurs_min'    => 'integer',
+		'joueurs_max'    => 'integer',
+		'duree'          => 'string',
+		'auteur'         => 'string',
+		'note_intention' => 'string',
 	);
+
+	/** Métas en texte libre sur plusieurs lignes (les autres tiennent sur une ligne). */
+	public const TEXTES = array( 'note_intention' );
+
+	/** Longueur maximale d'un texte libre. */
+	public const TEXTE_MAX = 10000;
 
 	public static function register(): void {
 		add_action( 'init', array( self::class, 'register_type' ) );
@@ -209,6 +216,15 @@ final class Scenario {
 		return '<div class="mm-tw" role="note"><strong>⚠️ Trigger warnings</strong> ' . $badges . '</div>';
 	}
 
+	/** Section « Note d'intention » (HTML), vide si l'auteur·ice n'en a pas écrit. Publique, comme le résumé. */
+	public static function note_intention_html( int $id, string $titre = 'h2' ): string {
+		$note = $id ? trim( (string) self::get( $id, 'note_intention' ) ) : '';
+		if ( '' === $note ) {
+			return '';
+		}
+		return sprintf( '<section class="mm-section mm-note-intention"><%1$s>Note d\'intention</%1$s>%2$s</section>', tag_escape( $titre ), wpautop( esc_html( $note ) ) );
+	}
+
 	/** @return \WP_Post[] */
 	public static function personnages( int $scenario_id ): array {
 		return get_posts(
@@ -229,6 +245,15 @@ final class Scenario {
 	public static function add_meta_boxes(): void {
 		add_meta_box( 'mm_scenario_infos', 'Informations', array( self::class, 'render_infos' ), self::TYPE, 'side', 'high' );
 		add_meta_box( 'mm_scenario_personnages', 'Personnages', array( self::class, 'render_personnages' ), self::TYPE, 'normal', 'high' );
+		add_meta_box( 'mm_scenario_note', 'Note d\'intention', array( self::class, 'render_note' ), self::TYPE, 'normal', 'default' );
+	}
+
+	public static function render_note( \WP_Post $post ): void {
+		printf(
+			'<p class="description">La démarche de l\'auteur·ice lors de l\'écriture. Publique : affichée sur la page du scénario et sur celle de ses parties, donc sans spoiler.</p><textarea name="mm_data[note_intention]" rows="8" class="widefat" maxlength="%d">%s</textarea>',
+			(int) self::TEXTE_MAX,
+			esc_textarea( (string) get_post_meta( $post->ID, 'note_intention', true ) )
+		);
 	}
 
 	public static function render_infos( \WP_Post $post ): void {

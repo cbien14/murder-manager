@@ -30,9 +30,17 @@ final class Scenarios {
 	/** Informations du scénario, communes au site et à l'admin. */
 	public static function save_infos( int $scenario_id, array $data ): void {
 		foreach ( Scenario::META as $key => $type ) {
-			if ( array_key_exists( $key, $data ) ) {
-				update_post_meta( $scenario_id, $key, 'integer' === $type ? absint( $data[ $key ] ) : sanitize_text_field( $data[ $key ] ) );
+			if ( ! array_key_exists( $key, $data ) ) {
+				continue;
 			}
+			if ( 'integer' === $type ) {
+				$valeur = absint( $data[ $key ] );
+			} elseif ( in_array( $key, Scenario::TEXTES, true ) ) {
+				$valeur = mb_substr( sanitize_textarea_field( (string) $data[ $key ] ), 0, Scenario::TEXTE_MAX );
+			} else {
+				$valeur = sanitize_text_field( (string) $data[ $key ] );
+			}
+			update_post_meta( $scenario_id, $key, $valeur );
 		}
 	}
 
@@ -60,6 +68,11 @@ final class Scenarios {
 		$id   = self::ecrire( $scenario_id, $user_id, $post );
 		if ( is_wp_error( $id ) ) {
 			return $id;
+		}
+		if ( ! $scenario_id ) {
+			// Nouveau scénario : questionnaire propre et vide. L'auteur·ice y ajoute ses questions,
+			// ou choisit « Utiliser le questionnaire du site ».
+			\MurderManager\Forms\FormSchema::save( \MurderManager\Forms\FormSchema::OBJET_SCENARIO, $id, array() );
 		}
 		self::save_infos( $id, $data );
 		update_post_meta( $id, 'ouvert_mj', empty( $data['ouvert_mj'] ) ? 0 : 1 );

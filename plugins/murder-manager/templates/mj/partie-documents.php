@@ -7,6 +7,7 @@
  * @var object[] $docs
  * @var int[]    $persos
  * @var object[] $retenus
+ * @var object[] $a_reprendre documents du scénario pas encore dans la partie
  */
 
 use MurderManager\Files\Documents;
@@ -33,6 +34,12 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 <?php if ( ! Partie::casting_publie( $partie_id ) ) : ?>
 	<p class="mm-notice">Tu peux préparer les fiches dès maintenant. Les fiches personnage ne seront visibles par les joueureuses qu'après la publication du casting.</p>
 <?php endif; ?>
+<?php if ( $a_reprendre ) : ?>
+	<div class="mm-notice">
+		<p>Le scénario a <?php echo count( $a_reprendre ); ?> document(s) que cette partie n'a pas encore : <?php echo esc_html( implode( ', ', wp_list_pluck( $a_reprendre, 'titre' ) ) ); ?>.</p>
+		<?php Router::bouton( 'doc_reprendre', $partie_id, 'Reprendre les documents du scénario', array(), 'mm-button-small' ); ?>
+	</div>
+<?php endif; ?>
 <?php if ( $manquantes ) : ?>
 	<p class="mm-notice">Fiche manquante pour : <?php echo esc_html( implode( ', ', array_map( 'get_the_title', $manquantes ) ) ); ?></p>
 <?php endif; ?>
@@ -46,7 +53,7 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 		<?php foreach ( $docs as $d ) : ?>
 			<?php $pid = (int) $d->personnage_id; ?>
 			<tr>
-				<td data-label="Document"><a href="<?php echo esc_url( Documents::url( (int) $d->id ) ); ?>"><strong><?php echo esc_html( $d->titre ); ?></strong></a><br><small class="mm-muted"><?php echo esc_html( ( Documents::TYPES[ $d->type ] ?? $d->type ) . ' · ' . size_format( (int) $d->taille ) ); ?></small></td>
+				<td data-label="Document"><a href="<?php echo esc_url( Documents::url( (int) $d->id ) ); ?>"><strong><?php echo esc_html( $d->titre ); ?></strong></a><br><small class="mm-muted"><?php echo esc_html( ( Documents::TYPES[ $d->type ] ?? $d->type ) . ' · ' . size_format( (int) $d->taille ) . ( $d->source_id ? ' · copié du scénario' : '' ) ); ?></small></td>
 				<td data-label="Pour"><?php echo esc_html( $pid ? get_the_title( $pid ) . ( isset( $joue_par[ $pid ] ) ? ' → ' . $joue_par[ $pid ] : ' (non attribué)' ) : 'Toute la table' ); ?></td>
 				<td data-label="Disponibilité">
 					<?php

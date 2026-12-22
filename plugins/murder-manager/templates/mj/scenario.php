@@ -8,6 +8,7 @@
  */
 
 use MurderManager\Admin\FormBuilder;
+use MurderManager\Files\Documents;
 use MurderManager\Forms\FormSchema;
 use MurderManager\Mj\Router;
 use MurderManager\PostTypes\Personnage;
@@ -34,6 +35,7 @@ $champs = array(
 <?php if ( ! $modifiable ) : ?>
 	<p class="mm-notice">Tu peux lire ce scénario parce que tu es MJ d'une partie qui l'utilise. Seules les personnes choisies par son auteur·ice peuvent le modifier.</p>
 	<?php echo wp_kses_post( wpautop( $post->post_excerpt ?: $post->post_content ) ); ?>
+	<?php echo Scenario::note_intention_html( $scenario_id, 'h3' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 <?php else : ?>
 	<?php Router::form( 'scenario_save', $scenario_id ); ?>
 		<fieldset class="mm-fieldset">
@@ -48,6 +50,11 @@ $champs = array(
 				<label for="mm_s_desc">Présentation complète</label>
 				<textarea id="mm_s_desc" name="mm_data[description]" rows="6"><?php echo esc_textarea( Router::old( 'description', Util::texte_input( $post->post_content ?? '' ) ) ); ?></textarea>
 				<span class="mm-help">Visible dans le catalogue public si tu l'y affiches. Pas de secret ici non plus.</span>
+			</p>
+			<p>
+				<label for="mm_s_note">Note d'intention</label>
+				<textarea id="mm_s_note" name="mm_data[note_intention]" rows="6" maxlength="<?php echo (int) Scenario::TEXTE_MAX; ?>"><?php echo esc_textarea( Router::old( 'note_intention', $meta( 'note_intention' ) ) ); ?></textarea>
+				<span class="mm-help">Ta démarche lors de l'écriture : ce que tu as voulu raconter, l'ambiance, ce que tu proposes aux joueureuses… Elle est publique : affichée sur la page du scénario et sur celle de ses parties. Pas de spoiler.</span>
 			</p>
 			<div class="mm-grid">
 				<?php foreach ( $champs as $cle => [ $label, $type ] ) : ?>
@@ -117,14 +124,68 @@ $champs = array(
 		<?php endif; ?>
 	</section>
 
+	<?php $docs_scenario = Documents::for_scenario( $scenario_id ); ?>
+	<section class="mm-section" id="mm-docs-scenario">
+		<h3>Documents du scénario (<?php echo count( $docs_scenario ); ?>)</h3>
+		<p class="mm-muted">Le matériel de jeu : fiches personnage, règles, univers. Ils sont copiés dans chaque nouvelle partie de ce scénario, où les MJ les distribuent aux joueureuses. Personne d'autre que les MJ et les personnes du partage ne les voit ici.</p>
+		<?php if ( $docs_scenario ) : ?>
+			<table class="mm-table mm-empilable">
+				<thead><tr><th>Document</th><th>Pour</th><?php if ( $modifiable ) : ?><th></th><?php endif; ?></tr></thead>
+				<tbody>
+				<?php foreach ( $docs_scenario as $d ) : ?>
+					<tr>
+						<td data-label="Document"><a href="<?php echo esc_url( Documents::url( (int) $d->id ) ); ?>"><strong><?php echo esc_html( $d->titre ); ?></strong></a><br><small class="mm-muted"><?php echo esc_html( ( Documents::TYPES[ $d->type ] ?? $d->type ) . ' · ' . size_format( (int) $d->taille ) ); ?></small></td>
+						<td data-label="Pour"><?php echo esc_html( $d->personnage_id ? ( get_the_title( (int) $d->personnage_id ) ?: 'Personnage supprimé' ) : 'Toute la table' ); ?></td>
+						<?php if ( $modifiable ) : ?>
+							<td><?php Router::bouton( 'scenario_doc_supprimer', $scenario_id, 'Retirer', array( 'doc' => $d->id ), 'mm-button-small mm-button-secondary', 'Retirer ce document du scénario ? Les copies déjà faites dans les parties restent.' ); ?></td>
+						<?php endif; ?>
+					</tr>
+				<?php endforeach; ?>
+				</tbody>
+			</table>
+		<?php else : ?>
+			<p class="mm-muted">Aucun document pour l'instant.</p>
+		<?php endif; ?>
+		<?php if ( $modifiable ) : ?>
+			<?php Router::form( 'scenario_doc_ajouter', $scenario_id ); ?>
+				<div class="mm-grid">
+					<p>
+						<label for="mm-sdoc-type">Type</label>
+						<select name="type" id="mm-sdoc-type">
+							<?php foreach ( Documents::TYPES as $k => $label ) : ?><option value="<?php echo esc_attr( $k ); ?>"><?php echo esc_html( $label ); ?></option><?php endforeach; ?>
+						</select>
+					</p>
+					<p>
+						<label for="mm-sdoc-perso">Personnage (pour une fiche personnage)</label>
+						<select name="personnage" id="mm-sdoc-perso">
+							<option value="0">—</option>
+							<?php foreach ( $persos as $p ) : ?><option value="<?php echo (int) $p->ID; ?>"><?php echo esc_html( get_the_title( $p ) ); ?></option><?php endforeach; ?>
+						</select>
+					</p>
+					<p><label for="mm-sdoc-titre">Titre</label><input type="text" name="titre" id="mm-sdoc-titre" maxlength="200"><span class="mm-help">Vide = nom du fichier.</span></p>
+				</div>
+				<p>
+					<label for="mm-sdoc-file">Fichier</label>
+					<input type="file" name="fichier" id="mm-sdoc-file" required accept=".pdf,.doc,.docx,.odt,.txt,.md,.jpg,.jpeg,.png,.webp,.mp3,.zip">
+					<span class="mm-help"><?php echo esc_html( size_format( min( wp_max_upload_size(), max( 1, (int) \MurderManager\Settings::get( 'doc_max_mo' ) ) * MB_IN_BYTES ) ) ); ?> maximum.</span>
+				</p>
+				<p><button type="submit" class="mm-button mm-button-light">Ajouter au scénario</button></p>
+			</form>
+		<?php endif; ?>
+	</section>
+
 	<?php if ( $modifiable ) : ?>
 		<section class="mm-section" id="mm-modele">
 			<h3>Questionnaire modèle</h3>
-			<p class="mm-muted">Proposé par défaut aux joueureuses retenu·es de toutes les parties de ce scénario.</p>
+			<p class="mm-muted">Proposé par défaut aux joueureuses de toutes les parties de ce scénario. Les MJ d'une partie peuvent encore l'adapter pour leur partie.</p>
 			<?php Router::form( 'form_scenario', $scenario_id ); ?>
-				<p class="mm-case"><label><input type="radio" name="mm_form_mode" value="inherit" <?php checked( null === $modele ); ?>> Questionnaire par défaut du site</label></p>
-				<p class="mm-case"><label><input type="radio" name="mm_form_mode" value="custom" <?php checked( null !== $modele ); ?>> Un modèle propre à ce scénario</label></p>
-				<?php FormBuilder::builder( $modele ?? FormSchema::default_schema() ); ?>
+				<p class="mm-case"><label><input type="radio" name="mm_form_mode" value="custom" <?php checked( null !== $modele ); ?>> Un questionnaire propre à ce scénario, modifiable ci-dessous</label></p>
+				<p class="mm-case"><label><input type="radio" name="mm_form_mode" value="inherit" <?php checked( null === $modele ); ?>> Utiliser le questionnaire du site</label>
+				<span class="mm-help">Le questionnaire commun à l'association, tenu à jour par les admins. Modifier une question ci-dessous repasse sur un questionnaire propre à ce scénario.</span></p>
+				<?php if ( array() === $modele ) : ?>
+					<p class="mm-notice">Ce questionnaire n'a encore aucune question : ajoute les tiennes ci-dessous, ou choisis « Utiliser le questionnaire du site » et enregistre.</p>
+				<?php endif; ?>
+				<?php FormBuilder::builder( $modele ?? FormSchema::site_schema() ); ?>
 				<p><button type="submit" class="mm-button mm-button-light">Enregistrer le questionnaire</button></p>
 			</form>
 		</section>

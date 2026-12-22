@@ -26,7 +26,7 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 <?php Router::form( 'form_partie', $partie_id ); ?>
 	<fieldset class="mm-fieldset">
 		<legend>Quel questionnaire ?</legend>
-		<p class="mm-case"><label><input type="radio" name="mm_form_mode" value="inherit" <?php checked( null === $propre ); ?>> Celui du scénario (ou le questionnaire par défaut)</label></p>
+		<p class="mm-case"><label><input type="radio" name="mm_form_mode" value="inherit" <?php checked( null === $propre ); ?>> Celui du scénario (ou le questionnaire du site)</label></p>
 		<p class="mm-case"><label><input type="radio" name="mm_form_mode" value="custom" <?php checked( null !== $propre ); ?>> Un questionnaire propre à cette partie, modifiable ci-dessous</label></p>
 		<?php if ( $sources ) : ?>
 			<p class="mm-case"><label><input type="radio" name="mm_form_mode" value="copy"> Une copie de celui d'une autre de mes parties :</label></p>

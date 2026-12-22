@@ -8,7 +8,8 @@ use MurderManager\Util;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Formulaires de casting : un schéma JSON par partie, avec modèle par scénario.
+ * Formulaires de casting : un schéma JSON par partie, avec modèle par scénario
+ * et un questionnaire du site (modifiable dans les Réglages) quand le scénario n'a pas le sien.
  *
  * Champ : { id, type, label, help, required, options[], nb_choix }
  * Types : text, textarea, choice, multi, scale, voeux.
@@ -26,8 +27,14 @@ final class FormSchema {
 
 	public const OBJET_PARTIE   = 'partie';
 	public const OBJET_SCENARIO = 'scenario';
+	public const OBJET_SITE     = 'site';
 
-	/** Formulaire proposé par défaut quand ni la partie ni le scénario n'en définissent. */
+	/** Questionnaire du site : celui des Réglages, sinon celui livré avec le plugin. */
+	public static function site_schema(): array {
+		return self::get( self::OBJET_SITE, 0 ) ?? self::default_schema();
+	}
+
+	/** Questionnaire livré avec le plugin, tant que les admins n'ont pas écrit celui du site. */
 	public static function default_schema(): array {
 		return self::sanitize(
 			array(
@@ -121,13 +128,13 @@ final class FormSchema {
 		$wpdb->delete( Schema::table( 'formulaires' ), array( 'objet_type' => $objet_type, 'objet_id' => $objet_id ) );
 	}
 
-	/** Formulaire effectif d'une partie : le sien, sinon celui du scénario, sinon le formulaire par défaut. */
+	/** Formulaire effectif d'une partie : le sien, sinon celui du scénario, sinon celui du site. */
 	public static function for_partie( int $partie_id ): array {
 		$schema = self::get( self::OBJET_PARTIE, $partie_id );
 		if ( null === $schema ) {
 			$schema = self::get( self::OBJET_SCENARIO, Partie::scenario_id( $partie_id ) );
 		}
-		return $schema ?? self::default_schema();
+		return $schema ?? self::site_schema();
 	}
 
 	/** Nettoie un schéma venant du constructeur. */

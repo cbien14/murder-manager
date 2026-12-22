@@ -183,6 +183,7 @@ final class SeedCommand {
 				'max'     => 7,
 				'duree'   => '3 h 30',
 				'auteur'  => 'Morgane',
+				'note'    => "J'ai voulu écrire un huis clos où la peur vient moins du meurtre que de l'isolement : personne ne peut partir, personne ne peut appeler à l'aide.\n\nL'IA de bord est là pour semer le doute, pas pour donner les réponses. Chaque personnage a un secret, mais aucun n'est un monstre : j'avais envie d'une partie où l'on finit par comprendre tout le monde.",
 				'persos'  => array(
 					array( 'Dr Yara Okonkwo', 'f', 'Biologiste en chef, obsédée par ses cultures.' ),
 					array( 'Ingénieur Malo Keller', 'm', 'Le seul à savoir réparer le réacteur.' ),
@@ -239,6 +240,9 @@ final class SeedCommand {
 			update_post_meta( $id, 'joueurs_max', $s['max'] );
 			update_post_meta( $id, 'duree', $s['duree'] );
 			update_post_meta( $id, 'auteur', $s['auteur'] );
+			if ( ! empty( $s['note'] ) ) {
+				update_post_meta( $id, 'note_intention', $s['note'] );
+			}
 			wp_set_object_terms( $id, $s['genre'], Scenario::TAXONOMY );
 			wp_set_object_terms( $id, array_map( 'trim', explode( ',', $s['tw'] ) ), Scenario::TAXONOMY_TW );
 

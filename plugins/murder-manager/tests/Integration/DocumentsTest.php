@@ -35,6 +35,67 @@ class DocumentsTest extends TestCase {
 		return array( $pid, $dates, $persos, $u1, $u2, $u3 );
 	}
 
+	public function test_documents_du_scenario_copies_dans_les_parties(): void {
+		[ $sid, $persos ] = $this->make_scenario();
+		$auteur           = $this->make_mj();
+		wp_update_post( array( 'ID' => $sid, 'post_author' => $auteur ) );
+		wp_set_current_user( $auteur );
+
+		$univers = Documents::add_scenario( $sid, Documents::TYPE_UNIVERS, null, 'Univers', $this->file( 'univers.pdf' ), false );
+		$fiche   = Documents::add_scenario( $sid, Documents::TYPE_PERSONNAGE, $persos[0], 'Fiche 1', $this->file(), false );
+		$this->assertIsInt( $univers );
+		$this->assertIsInt( $fiche );
+		$this->assertWPError( Documents::add_scenario( $sid, Documents::TYPE_PERSONNAGE, 999999, 'Intrus', $this->file(), false ), 'personnage d\'un autre scénario' );
+		$this->assertCount( 2, Documents::for_scenario( $sid ) );
+
+		// Nouvelle partie : les documents du scénario y sont copiés, avec leur propre fichier, pas encore distribués.
+		$mj  = $this->make_mj();
+		$pid = self::factory()->post->create( array( 'post_type' => Partie::TYPE, 'post_author' => $mj, 'post_status' => 'publish' ) );
+		update_post_meta( $pid, 'scenario_id', $sid );
+		$copies = Documents::for_partie( $pid );
+		$this->assertCount( 2, $copies );
+		$this->assertEqualsCanonicalizing( array( $univers, $fiche ), array_map( 'intval', array_column( $copies, 'source_id' ) ) );
+		foreach ( $copies as $c ) {
+			$this->assertNull( $c->distribue_le );
+			$this->assertNotSame( Documents::get( (int) $c->source_id )->fichier, $c->fichier, 'fichier copié, pas partagé' );
+		}
+		$this->assertCount( 2, Documents::for_scenario( $sid ), 'les copies ne sont pas des documents du scénario' );
+
+		// Accès aux documents du scénario : comme ses personnages.
+		$doc     = Documents::get( $univers );
+		$curieux = $this->make_joueur();
+		$this->assertTrue( Documents::can_download( $auteur, $doc ) );
+		$this->assertTrue( Documents::can_download( $mj, $doc ), 'MJ (auteur·ice) d\'une partie du scénario' );
+		$this->assertFalse( Documents::can_download( $curieux, $doc ) );
+		$this->assertFalse( Documents::can_download( 0, $doc ) );
+
+		// Document ajouté plus tard au scénario : proposé à la partie, copié une seule fois.
+		Documents::add_scenario( $sid, Documents::TYPE_JEU, null, 'Règles', $this->file( 'regles.pdf' ), false );
+		$this->assertCount( 1, Documents::a_reprendre( $pid ) );
+		$this->assertSame( 1, Documents::copier_scenario( $pid ) );
+		$this->assertSame( 0, Documents::copier_scenario( $pid ) );
+		$this->assertCount( 3, Documents::for_partie( $pid ) );
+
+		// Droits des actions : seul·es l'auteur·ice et le partage gèrent les documents du scénario.
+		$_POST = array( 'doc' => (string) $univers );
+		$this->assertWPError( \MurderManager\Mj\Actions::run( 'scenario_doc_supprimer', $sid, $mj )[0], 'un·e MJ de partie lit sans modifier' );
+		$this->assertWPError( \MurderManager\Mj\Actions::run( 'scenario_doc_supprimer', $sid, $curieux )[0] );
+		$this->assertNotNull( Documents::get( $univers ) );
+		$this->assertTrue( \MurderManager\Mj\Actions::run( 'scenario_doc_supprimer', $sid, $auteur )[0] );
+		$this->assertNull( Documents::get( $univers ) );
+		$this->assertCount( 3, Documents::for_partie( $pid ), 'les copies restent dans la partie' );
+		$_POST = array( 'doc' => (string) $fiche );
+		$this->assertWPError( \MurderManager\Mj\Actions::run( 'doc_supprimer', $pid, $mj )[0], 'un document du scénario ne se supprime pas depuis une partie' );
+		$_POST = array();
+
+		// Suppression définitive du scénario : ses documents partent, les copies des parties restent.
+		$fichier = Documents::get( $fiche )->fichier;
+		wp_delete_post( $sid, true );
+		$this->assertSame( array(), Documents::for_scenario( $sid ) );
+		$this->assertFileDoesNotExist( ProtectedStorage::path( $fichier ) );
+		$this->assertCount( 3, Documents::for_partie( $pid ) );
+	}
+
 	public function test_rejects_forbidden_file_types(): void {
 		[ $pid ] = $this->make_partie();
 		$path    = get_temp_dir() . 'mm-test.php';

@@ -43,6 +43,7 @@ final class Actions {
 		'doc_ajouter',
 		'doc_supprimer',
 		'doc_distribuer',
+		'doc_reprendre',
 		'paiement_liquide',
 		'paiement_relance',
 		'paiement_rembourse',
@@ -56,6 +57,8 @@ final class Actions {
 		'scenario_partager',
 		'scenario_departager',
 		'form_scenario',
+		'scenario_doc_ajouter',
+		'scenario_doc_supprimer',
 		'perso_save',
 		'perso_supprimer',
 		'import_convertir',
@@ -260,6 +263,32 @@ final class Actions {
 			Util::input_to_mysql( self::champ( 'visible' ) )
 		);
 		return array( $r, 'Document ajouté (pas encore distribué).', Router::partie_url( $id, 'documents' ) );
+	}
+
+	private static function doc_reprendre( int $id ): array {
+		$n = Documents::copier_scenario( $id );
+		return array( true, $n ? sprintf( '%d document(s) du scénario ajouté(s) à la partie (pas encore distribué(s)).', $n ) : 'Aucun nouveau document dans le scénario.', Router::partie_url( $id, 'documents' ) );
+	}
+
+	/* ---- Documents d'un scénario (id = scénario) ---- */
+
+	private static function scenario_doc_ajouter( int $id, int $user_id ): array {
+		$url = Router::scenario_url( $id ) . '#mm-docs-scenario';
+		if ( ! Roles::can_edit_scenario( $user_id, $id ) ) {
+			return array( new WP_Error( 'mm_droit', 'Seul·es l\'auteur·ice et les personnes du partage peuvent ajouter des documents à ce scénario.' ), '', $url );
+		}
+		$r = Documents::add_scenario( $id, sanitize_key( self::champ( 'type' ) ), absint( self::champ( 'personnage' ) ) ?: null, self::champ( 'titre' ), self::fichier( 'fichier' ) );
+		return array( $r, 'Document ajouté au scénario. Il sera copié dans ses prochaines parties.', $url );
+	}
+
+	private static function scenario_doc_supprimer( int $id, int $user_id ): array {
+		$url = Router::scenario_url( $id ) . '#mm-docs-scenario';
+		$doc = Documents::get( absint( self::champ( 'doc' ) ) );
+		if ( ! Roles::can_edit_scenario( $user_id, $id ) || ! $doc || (int) $doc->partie_id || (int) $doc->scenario_id !== $id ) {
+			return array( new WP_Error( 'mm_doc', 'Document introuvable.' ), '', $url );
+		}
+		Documents::delete( (int) $doc->id );
+		return array( true, 'Document retiré du scénario. Les copies déjà faites dans les parties restent.', $url );
 	}
 
 	private static function doc_supprimer( int $id ): array {

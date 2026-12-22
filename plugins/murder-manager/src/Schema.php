@@ -8,7 +8,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	public const DB_VERSION = '6';
+	public const DB_VERSION = '7';
 
 	/** Noms courts des tables (sans préfixe). */
 	public const TABLES = array(
@@ -101,6 +101,8 @@ final class Schema {
 		$sql[] = "CREATE TABLE {$t['documents']} (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   partie_id bigint(20) unsigned NOT NULL,
+  scenario_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  source_id bigint(20) unsigned NULL,
   type varchar(20) NOT NULL,
   personnage_id bigint(20) unsigned NULL,
   titre varchar(200) NOT NULL,
@@ -112,7 +114,8 @@ final class Schema {
   distribue_le datetime NULL,
   created_at datetime NOT NULL,
   PRIMARY KEY  (id),
-  KEY partie_id (partie_id)
+  KEY partie_id (partie_id),
+  KEY scenario_id (scenario_id)
 ) $charset;";
 
 		$sql[] = "CREATE TABLE {$t['telechargements']} (

@@ -35,11 +35,41 @@ class CastingTest extends TestCase {
 		[ $pid ] = $this->make_partie();
 		$this->assertSame( FormSchema::default_schema(), FormSchema::for_partie( $pid ) );
 
+		FormSchema::save( FormSchema::OBJET_SITE, 0, array( array( 'type' => 'text', 'label' => 'Site' ) ) );
+		$this->assertSame( 'Site', FormSchema::for_partie( $pid )[0]['label'], 'questionnaire du site des Réglages' );
+
 		FormSchema::save( FormSchema::OBJET_SCENARIO, Partie::scenario_id( $pid ), array( array( 'type' => 'text', 'label' => 'Modèle' ) ) );
 		$this->assertSame( 'Modèle', FormSchema::for_partie( $pid )[0]['label'] );
 
 		FormSchema::save( FormSchema::OBJET_PARTIE, $pid, array( array( 'type' => 'text', 'label' => 'Spécifique' ) ) );
 		$this->assertSame( 'Spécifique', FormSchema::for_partie( $pid )[0]['label'] );
+	}
+
+	public function test_nouveau_scenario_a_son_questionnaire(): void {
+		FormSchema::save( FormSchema::OBJET_SITE, 0, array( array( 'type' => 'text', 'label' => 'Question du site' ) ) );
+		$auteur = self::factory()->user->create( array( 'role' => 'mm_mj' ) );
+		$sid    = \MurderManager\Organisation\Scenarios::save( 0, $auteur, array( 'titre' => 'Nouveau' ) );
+		$this->assertIsInt( $sid );
+		$this->assertSame( array(), FormSchema::get( FormSchema::OBJET_SCENARIO, $sid ), 'propre au scénario et vide' );
+
+		FormSchema::save_mode( FormSchema::OBJET_SCENARIO, $sid, 'custom', wp_json_encode( array( array( 'type' => 'text', 'label' => 'Ma question' ) ) ) );
+		\MurderManager\Organisation\Scenarios::save( $sid, $auteur, array( 'titre' => 'Nouveau renommé' ) );
+		$this->assertSame( 'Ma question', FormSchema::get( FormSchema::OBJET_SCENARIO, $sid )[0]['label'], 'modifier le scénario ne remplace pas son questionnaire' );
+
+		FormSchema::save_mode( FormSchema::OBJET_SCENARIO, $sid, 'inherit', '' );
+		$this->assertNull( FormSchema::get( FormSchema::OBJET_SCENARIO, $sid ), 'choix « questionnaire du site »' );
+		$this->assertSame( 'Question du site', FormSchema::site_schema()[0]['label'] );
+	}
+
+	public function test_questionnaire_vide_rien_a_remplir(): void {
+		[ $pid, $dates ] = $this->make_partie();
+		FormSchema::save( FormSchema::OBJET_SCENARIO, Partie::scenario_id( $pid ), array() );
+		$this->assertSame( array(), FormSchema::for_partie( $pid ), 'questionnaire vide, pas celui du site' );
+		$cid    = $this->retenu( $pid, $dates );
+		$joueur = (int) Repository::get( $cid )->user_id;
+		$c      = Repository::get( $cid );
+		$this->assertTrue( \MurderManager\Forms\Questionnaire::is_filled( (int) $c->id ), 'rien à remplir' );
+		$this->assertWPError( \MurderManager\Forms\Questionnaire::can_fill( $pid, $joueur ) );
 	}
 
 	public function test_validator(): void {
