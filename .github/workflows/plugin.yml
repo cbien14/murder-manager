@@ -37,7 +37,7 @@ jobs:
       WORDPRESS_DB_PASSWORD: wp
       WP_CORE_DIR: /tmp/wordpress
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -53,6 +53,9 @@ jobs:
         working-directory: ${{ env.PLUGIN_DIR }}
         run: |
           version=$(composer show wp-phpunit/wp-phpunit --format=json | jq -r '.versions[0]')
+          # wp-phpunit 7.2.0 = WordPress « 7.2 » : les versions majeures n'ont pas de .0 sur wordpress.org.
+          version=${version%.0}
+          echo "WordPress $version"
           mkdir -p "$WP_CORE_DIR"
           curl -fsSL "https://wordpress.org/wordpress-${version}.tar.gz" | tar -xz --strip-components=1 -C "$WP_CORE_DIR"
 
@@ -66,7 +69,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Version
         id: version
@@ -90,7 +93,7 @@ jobs:
 
       # GitHub zippe l'artefact à partir de build/ : le zip téléchargé contient le dossier murder-manager/,
       # il s'installe tel quel par Extensions > Ajouter > Téléverser.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: murder-manager-${{ steps.version.outputs.version }}
           path: build/
