@@ -1,6 +1,8 @@
 <?php
 namespace MurderManager\Discord;
 
+use MurderManager\HelloAsso\Billetterie;
+use MurderManager\HelloAsso\Contributions;
 use MurderManager\PostTypes\Partie;
 use MurderManager\PostTypes\Scenario;
 use MurderManager\Recruitment\Service;
@@ -81,7 +83,8 @@ final class Publisher {
 			return true;
 		}
 
-		$payload['content'] = '🔍 **Nouvel appel à joueureuses !**';
+		$sid                = Partie::scenario_id( $partie_id );
+		$payload['content'] = '🔍 **Nouvel appel à joueureuses' . ( $sid ? ' : ' . get_the_title( $sid ) : '' ) . ' !**';
 		$result             = Client::create_message( $channel_id, $payload );
 		if ( is_wp_error( $result ) ) {
 			return $result;
@@ -119,47 +122,101 @@ final class Publisher {
 		$ouverte = in_array( $statut, Service::STATUTS_CANDIDATURE, true );
 		$dates   = $retenue ? array( $retenue ) : Partie::dates( $partie_id );
 
-		$fields   = array();
-		$fields[] = array( 'name' => 'Statut', 'value' => Partie::statut_label( $partie_id ), 'inline' => true );
-		$mjs      = array_map( array( self::class, 'mention' ), Partie::all_mj_ids( $partie_id ) );
-		if ( $mjs ) {
-			$fields[] = array( 'name' => 'MJ', 'value' => implode( ', ', $mjs ), 'inline' => true );
+		$fields = array();
+		$champ  = static function ( string $name, string $value, bool $inline = false ) use ( &$fields ): void {
+			if ( '' !== trim( $value ) ) {
+				$fields[] = array( 'name' => $name, 'value' => mb_substr( $value, 0, 1000 ), 'inline' => $inline );
+			}
+		};
+
+		// Le scénario (son nom est dans le titre) : de quoi parle la partie.
+		if ( $sid ) {
+			$champ( 'Durée', (string) Scenario::get( $sid, 'duree' ), true );
+			$champ( 'Joueur·ses', self::joueurs( $sid ), true );
 		}
-		$fields[] = array(
-			'name'   => 'Places',
-			'value'  => $ouverte ? sprintf( '%d / %d disponibles', Service::places_restantes( $partie_id ), Partie::places_max( $partie_id ) ) : (string) Partie::places_max( $partie_id ),
-			'inline' => true,
-		);
+		$champ( 'MJ', implode( ', ', array_map( array( self::class, 'mention' ), Partie::all_mj_ids( $partie_id ) ) ), true );
+
+		// Quand et où.
 		if ( $dates ) {
-			$fields[] = array(
-				'name'  => $retenue ? 'Date' : 'Dates proposées',
-				'value' => implode( "\n", array_map( static fn( $d ) => '<t:' . Util::timestamp( $d->debut ) . ':F>', $dates ) ),
+			$champ(
+				$retenue ? 'Date' : 'Dates proposées',
+				implode( "\n", array_map( static fn( $d ) => '<t:' . Util::timestamp( $d->debut ) . ':F>', $dates ) )
 			);
 		}
-		if ( Partie::ville( $partie_id ) ) {
-			$fields[] = array( 'name' => 'Lieu', 'value' => Partie::ville( $partie_id ) );
+		if ( $ouverte && Partie::date_limite( $partie_id ) ) {
+			$champ( 'Inscriptions jusqu\'au', '<t:' . Util::timestamp( Partie::date_limite( $partie_id ) ) . ':F>' );
 		}
+		$champ( 'Lieu', Partie::ville( $partie_id ), true );
+		$champ( 'PAF', self::paf( $partie_id ), true );
+		$champ(
+			'Places',
+			$ouverte ? sprintf( '%d / %d disponibles', Service::places_restantes( $partie_id ), Partie::places_max( $partie_id ) ) : (string) Partie::places_max( $partie_id ),
+			true
+		);
 		if ( Partie::reservee_adherents( $partie_id ) ) {
-			$fields[] = array( 'name' => 'Accès', 'value' => 'Réservée aux adhérent·es' );
+			$champ( 'Accès', 'Réservée aux adhérent·es', true );
 		}
-		$tw = Scenario::trigger_warnings( $sid );
-		if ( $tw ) {
-			$fields[] = array( 'name' => '⚠️ Trigger warnings', 'value' => mb_substr( implode( ', ', $tw ), 0, 1000 ) );
+		$champ( '⚠️ Trigger warnings', implode( ', ', Scenario::trigger_warnings( $sid ) ) );
+		if ( $ouverte ) {
+			$champ( 'S\'inscrire', (string) get_permalink( $partie_id ) );
 		}
 
-		$desc = $sid ? wp_strip_all_tags( get_the_excerpt( $sid ) ) : '';
+		// Description : le pitch du scénario, puis le mot du MJ écrit dans la partie.
+		$pitch = $sid ? trim( wp_strip_all_tags( get_the_excerpt( $sid ) ) ) : '';
+		$mot   = trim( wp_strip_all_tags( (string) get_post_field( 'post_content', $partie_id ) ) );
+		$desc  = $pitch;
+		if ( '' !== $mot ) {
+			$desc .= ( '' !== $desc ? "\n\n" : '' ) . '**Le mot du MJ** : ' . $mot;
+		}
+
+		$titre = get_the_title( $partie_id );
+		if ( $sid && get_the_title( $sid ) && false === mb_stripos( $titre, get_the_title( $sid ) ) ) {
+			$titre .= ' — ' . get_the_title( $sid );
+		}
 		$embed = array(
-			'title'       => mb_substr( get_the_title( $partie_id ), 0, 250 ),
+			'title'       => mb_substr( $titre, 0, 250 ),
 			'url'         => get_permalink( $partie_id ),
-			'description' => mb_substr( $desc, 0, 1500 ),
+			'description' => mb_substr( $desc, 0, 2000 ),
 			'color'       => Partie::STATUT_ANNULEE === $statut ? 0xb3261e : ( $ouverte ? 0x1e7b4f : 0x5b2a86 ),
 			'fields'      => $fields,
-			'footer'      => array( 'text' => $ouverte ? sprintf( 'Réagis avec %s pour te manifester, puis donne tes dispos sur le site.', Settings::get( 'discord_signup_emoji' ) ) : 'Candidatures fermées' ),
+			'footer'      => array( 'text' => $ouverte ? sprintf( 'Réagis avec %s pour te manifester, puis donne tes dispos sur le site.', Settings::get( 'discord_signup_emoji' ) ) : 'Inscriptions fermées' ),
 		);
 		if ( $sid && has_post_thumbnail( $sid ) ) {
 			$embed['thumbnail'] = array( 'url' => get_the_post_thumbnail_url( $sid, 'medium' ) );
 		}
 		return $embed;
+	}
+
+	/** « 3 à 15 », « 8 », « jusqu'à 10 »… ou '' si rien n'est renseigné. */
+	private static function joueurs( int $sid ): string {
+		$min = (int) Scenario::get( $sid, 'joueurs_min' );
+		$max = (int) Scenario::get( $sid, 'joueurs_max' );
+		if ( $min && $max ) {
+			return $min === $max ? (string) $min : $min . ' à ' . $max;
+		}
+		if ( $max ) {
+			return 'jusqu\'à ' . $max;
+		}
+		return $min ? 'à partir de ' . $min : '';
+	}
+
+	/** Participation aux frais lue dans la billetterie HelloAsso, « Gratuite », ou '' si inconnue. */
+	private static function paf( int $partie_id ): string {
+		if ( Billetterie::gratuite( $partie_id ) ) {
+			return 'Gratuite';
+		}
+		$prix = Billetterie::prix( $partie_id );
+		if ( null === $prix ) {
+			return '';
+		}
+		if ( 0 === max( $prix ) ) {
+			return 'Gratuite';
+		}
+		$txt = Contributions::euros( $prix['non_adherent'] );
+		if ( $prix['adherent'] !== $prix['non_adherent'] ) {
+			$txt .= ' · adhérent·e ' . Contributions::euros( $prix['adherent'] );
+		}
+		return $txt;
 	}
 
 	private static function mention( int $user_id ): string {
