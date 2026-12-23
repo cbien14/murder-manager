@@ -48,10 +48,6 @@
 .mm-dashboard .mm-card h3 { margin: 0 0 6px; }
 
 /* Billetteries : ce qui attend les admins */
-.mm-a-traiter { background: #fff; border: 1px solid #dcdcde; border-left: 4px solid #dba617; padding: 4px 16px 16px; margin: 16px 0 24px; }
-.mm-a-traiter h2 { margin-top: 18px; }
-.mm-a-traiter-resume { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
-.mm-a-traiter-resume a { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #fcf9e8; border: 1px solid #f0d48a; text-decoration: none; color: #6b4e00; }
 .mm-billet-a_lier { background: #fcf9e8; border-color: #f0d48a; color: #8a6000; }
 .mm-billet-ouverte { background: #e5f5ec; border-color: #b6e0c8; color: #1e7b4f; }
 .mm-billetteries tr.mm-a-lier td:first-child { border-left: 4px solid #dba617; }
