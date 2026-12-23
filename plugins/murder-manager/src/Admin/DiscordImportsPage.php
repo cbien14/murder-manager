@@ -19,7 +19,6 @@ final class DiscordImportsPage {
 		add_action( 'admin_post_mm_import_convert', array( self::class, 'handle_convert' ) );
 		add_action( 'admin_post_mm_import_ignore', array( self::class, 'handle_ignore' ) );
 		add_action( 'admin_post_mm_import_ignore_all', array( self::class, 'handle_ignore_all' ) );
-		add_action( 'mm_dashboard_top', array( self::class, 'dashboard_notice' ) );
 	}
 
 	public static function menu(): void {
@@ -32,11 +31,10 @@ final class DiscordImportsPage {
 		return add_query_arg( array_merge( array( 'page' => self::SLUG ), $args ), admin_url( 'admin.php' ) );
 	}
 
-	public static function dashboard_notice(): void {
-		$count = Importer::count_pending();
-		if ( $count ) {
-			printf( '<div class="notice notice-info inline"><p>%d annonce(s) trouvée(s) sur Discord attendent votre relecture. <a href="%s">Voir les imports</a></p></div>', (int) $count, esc_url( self::url() ) );
-		}
+	/** Section du bloc « À traiter ». */
+	public static function section_a_relire(): void {
+		echo '<p>Des messages du salon Discord ressemblent à des annonces de partie : vérifiez ce qui a été deviné, puis créez la partie ou ignorez le message.</p>';
+		printf( '<p><a class="button button-primary" href="%s">Relire les annonces</a></p>', esc_url( self::url() ) );
 	}
 
 	public static function render(): void {

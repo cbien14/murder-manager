@@ -30,7 +30,7 @@ final class BilletterieAdmin {
 	}
 
 	public static function menu(): void {
-		$n     = count( Billetterie::a_preparer() );
+		$n     = HelloAssoAdmin::nb_a_traiter();
 		$label = 'Billetteries' . ( $n ? ' <span class="awaiting-mod">' . $n . '</span>' : '' );
 		add_submenu_page( Menu::SLUG, 'Billetteries', $label, 'mm_manage_all', self::SLUG, array( self::class, 'render' ) );
 	}
@@ -85,10 +85,13 @@ final class BilletterieAdmin {
 	private static function render_liste(): void {
 		echo '<h1>Billetteries</h1>';
 		self::notices();
-		echo '<p>Chaque partie payante a sa billetterie, créée dans HelloAsso avec les tarifs « Non adhérent·e », « Adhérent·e » et « MJ adhérent·e ». Collez son adresse sur la page de la partie : le site relit ses tarifs et les PAF payés.</p>';
 		if ( ! Client::is_configured() ) {
 			printf( '<div class="notice notice-warning inline"><p>HelloAsso n\'est pas configuré : <a href="%s">Réglages</a>.</p></div>', esc_url( SettingsPage::url() ) );
 		}
+		ATraiter::render( ATraiter::billetteries(), 'Rien à traiter : toutes les billetteries sont prêtes et tous les PAF sont en ordre.' );
+
+		echo '<h2>Toutes les billetteries</h2>';
+		echo '<p class="description">Chaque partie payante a sa billetterie, créée dans HelloAsso avec les tarifs « Non adhérent·e », « Adhérent·e » et « MJ adhérent·e ». Collez son adresse sur la page de la partie : le site relit ses tarifs et les PAF payés.</p>';
 		$ids = get_posts(
 			array(
 				'post_type'      => Partie::TYPE,
@@ -105,25 +108,65 @@ final class BilletterieAdmin {
 			)
 		);
 		$ids = array_values( array_filter( array_map( 'intval', $ids ), static fn( $pid ) => Partie::STATUT_JOUEE !== Partie::statut( $pid ) || '' !== Billetterie::slug( $pid ) ) );
-		usort( $ids, static fn( $a, $b ) => strcmp( (string) Partie::date_reference( $a ), (string) Partie::date_reference( $b ) ) );
+		self::trier( $ids );
 		if ( ! $ids ) {
 			echo '<p>Aucune partie à venir.</p>';
 			return;
 		}
-		echo '<table class="widefat striped"><thead><tr><th>Partie</th><th>Date</th><th>Statut</th><th>Billetterie</th><th>Tarifs</th><th>Payé</th></tr></thead><tbody>';
+		echo '<table class="widefat striped mm-billetteries"><thead><tr><th>Partie</th><th>Date</th><th>Statut</th><th>Billetterie</th><th>Tarifs</th><th>Payé</th></tr></thead><tbody>';
 		foreach ( $ids as $pid ) {
+			$etat    = Billetterie::etat( $pid );
 			$prix    = Billetterie::prix( $pid );
 			$retenus = Repository::for_partie( $pid, array( Repository::STATUT_RETENU ) );
+			$payes   = count( array_filter( $retenus, static fn( $c ) => Contributions::est_paye( (int) $c->id ) ) );
 			$date    = Partie::date_reference( $pid );
 			printf(
-				'<tr><td><a href="%s"><strong>%s</strong></a></td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+				'<tr class="%s"><td><a href="%s"><strong>%s</strong></a></td><td>%s</td><td>%s</td><td><span class="mm-badge mm-billet-%s">%s</span></td><td>%s</td><td>%s</td></tr>',
+				esc_attr( 'a_lier' === $etat ? 'mm-a-lier' : '' ),
 				esc_url( self::url( $pid ) ),
 				esc_html( get_the_title( $pid ) ),
 				esc_html( $date ? Util::format_datetime( $date, 'j M Y' ) : '—' ),
 				esc_html( Partie::statut_label( $pid ) ),
-				esc_html( Billetterie::ETATS[ Billetterie::etat( $pid ) ] ),
+				esc_attr( $etat ),
+				esc_html( Billetterie::ETATS[ $etat ] ),
 				esc_html( $prix ? implode( ' / ', array_map( array( Contributions::class, 'euros' ), $prix ) ) : '—' ),
-				esc_html( 'ouverte' === Billetterie::etat( $pid ) ? sprintf( '%d / %d', count( array_filter( $retenus, static fn( $c ) => Contributions::est_paye( (int) $c->id ) ) ), count( $retenus ) ) : '—' )
+				'ouverte' === $etat ? sprintf( '<span class="%s">%d / %d</span>', $retenus && $payes < count( $retenus ) ? 'mm-warn' : '', (int) $payes, count( $retenus ) ) : '—'
+			);
+		}
+		echo '</tbody></table>';
+	}
+
+	/** Par date de la partie, celles sans date à la fin. */
+	private static function trier( array &$ids ): void {
+		usort(
+			$ids,
+			static function ( $a, $b ) {
+				$da = (string) Partie::date_reference( $a );
+				$db = (string) Partie::date_reference( $b );
+				if ( '' === $da || '' === $db ) {
+					return ( '' === $da ) <=> ( '' === $db );
+				}
+				return strcmp( $da, $db );
+			}
+		);
+	}
+
+	/** Section « Billetteries à lier » du bloc « À traiter ». */
+	public static function section_a_lier(): void {
+		$preparer = Billetterie::a_preparer();
+		self::trier( $preparer );
+		echo '<p>Créez la billetterie dans HelloAsso puis collez son adresse, ou marquez la partie gratuite.</p>';
+		echo '<table class="widefat striped"><thead><tr><th>Partie</th><th>Date</th><th>Statut</th><th>Retenu·es</th><th></th></tr></thead><tbody>';
+		foreach ( $preparer as $pid ) {
+			$date = Partie::date_reference( $pid );
+			printf(
+				'<tr><td><strong>%s</strong></td><td>%s</td><td>%s</td><td>%d / %d</td><td><a class="button button-primary" href="%s">Lier la billetterie</a></td></tr>',
+				esc_html( get_the_title( $pid ) ),
+				esc_html( $date ? Util::format_datetime( $date, 'j M Y' ) : 'pas encore de date' ),
+				esc_html( Partie::statut_label( $pid ) ),
+				count( Repository::for_partie( $pid, array( Repository::STATUT_RETENU ) ) ),
+				(int) Partie::places_max( $pid ),
+				esc_url( self::url( $pid ) )
 			);
 		}
 		echo '</tbody></table>';

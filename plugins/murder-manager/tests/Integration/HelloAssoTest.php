@@ -417,6 +417,19 @@ class HelloAssoTest extends TestCase {
 		$_POST = array();
 	}
 
+	public function test_billetteries_a_traiter(): void {
+		$avant = \MurderManager\Admin\HelloAssoAdmin::nb_a_traiter();
+		[ $a_lier ] = $this->make_partie();
+		$this->assertContains( $a_lier, Billetterie::a_preparer() );
+		[ $pid ] = $this->partie_payante();
+		$this->billets( array( self::billet( '1', 'inconnu@exemple.fr', 1000 ) ) );
+		Billetterie::relire( $pid );
+		$this->assertSame( $avant + 2, \MurderManager\Admin\HelloAssoAdmin::nb_a_traiter(), 'une billetterie à lier + un PAF sans joueureuse' );
+
+		update_post_meta( $a_lier, 'billet_gratuite', 1 );
+		$this->assertSame( $avant + 1, \MurderManager\Admin\HelloAssoAdmin::nb_a_traiter() );
+	}
+
 	public function test_mj_verifie_les_paiements(): void {
 		[ $pid, $joueur, $cid ] = $this->partie_payante();
 		$mj                     = (int) get_post( $pid )->post_author;

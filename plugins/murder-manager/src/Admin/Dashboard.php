@@ -16,16 +16,13 @@ final class Dashboard {
 
 	public static function register(): void {
 		add_action( 'admin_post_mm_validation', array( self::class, 'handle_validation' ) );
-		add_action( 'mm_dashboard_top', array( self::class, 'validations' ), 5 );
 	}
 
-	/** Parties dont l'ouverture attend l'accord d'un administrateur. */
-	public static function validations(): void {
+	/** Parties dont l'ouverture attend l'accord d'un administrateur (section du bloc « À traiter »). */
+	public static function section_validations(): void {
 		$ids = Parties::a_valider();
-		if ( ! $ids ) {
-			return;
-		}
-		echo '<h2>À valider</h2><table class="widefat striped"><thead><tr><th>Partie</th><th>Proposée par</th><th>Réponse</th></tr></thead><tbody>';
+		echo '<p>Ces parties ont été proposées par des MJ qui ont besoin de l\'accord d\'un·e admin pour ouvrir l\'appel.</p>';
+		echo '<table class="widefat striped"><thead><tr><th>Partie</th><th>Proposée par</th><th>Réponse</th></tr></thead><tbody>';
 		foreach ( $ids as $id ) {
 			$lien = static fn( string $rep ) => esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=mm_validation&reponse=' . $rep . '&partie=' . $id ), 'mm_validation_' . $id ) );
 			printf(
@@ -77,8 +74,9 @@ final class Dashboard {
 			<a class="page-title-action" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=' . Partie::TYPE ) ); ?>">Organiser une partie</a>
 			<hr class="wp-header-end">
 			<?php
+			ATraiter::render( ATraiter::pour( $user_id ), 'Rien à traiter pour le moment.' );
 			/**
-			 * Contenu en haut du tableau de bord (ex. imports Discord à valider).
+			 * Informations complémentaires sous le bloc « À traiter » (ex. adhésions sans compte).
 			 */
 			do_action( 'mm_dashboard_top' );
 			?>
