@@ -51,17 +51,26 @@ final class HelloAssoAdmin {
 		check_admin_referer( 'mm_helloasso_rembourse_' . $id );
 		self::garde();
 		Contributions::marquer_rembourse( $id, get_current_user_id() );
-		wp_safe_redirect( admin_url( 'admin.php?page=' . Menu::SLUG ) );
+		wp_safe_redirect( wp_get_referer() ?: admin_url( 'admin.php?page=' . Menu::SLUG ) );
 		exit;
 	}
 
+	/** Sous le bloc « À traiter » : informations HelloAsso qui ne demandent pas d'action immédiate. */
 	public static function dashboard(): void {
-		if ( ! Roles::is_admin( get_current_user_id() ) ) {
-			return;
+		if ( Roles::is_admin( get_current_user_id() ) ) {
+			self::section_adhesions();
 		}
+	}
+
+	/** Nombre de choses qui attendent un·e admin côté billetteries (compteur du menu). */
+	public static function nb_a_traiter(): int {
+		return ATraiter::total( ATraiter::billetteries() );
+	}
+
+	public static function section_rembourser(): void {
 		$rembourser = Contributions::a_rembourser();
 		if ( $rembourser ) {
-			echo '<h2>PAF à rembourser</h2><p>Remboursez dans HelloAsso (Paiements › la commande › Rembourser), puis notez-le ici. Un PAF remboursé dans HelloAsso est aussi noté tout seul à la relecture de la billetterie.</p>';
+			echo '<p>Remboursez dans HelloAsso (Paiements › la commande › Rembourser), puis notez-le ici. Un PAF remboursé dans HelloAsso est aussi noté tout seul à la relecture de la billetterie.</p>';
 			echo '<table class="widefat striped"><thead><tr><th>Joueureuse</th><th>Partie</th><th>Montant</th><th>Raison</th><th></th></tr></thead><tbody>';
 			foreach ( $rembourser as $p ) {
 				$c = Repository::get( (int) $p->candidature_id );
@@ -77,13 +86,12 @@ final class HelloAssoAdmin {
 			}
 			echo '</tbody></table>';
 		}
-		$preparer = Billetterie::a_preparer();
-		if ( $preparer ) {
-			printf( '<p><strong>%d partie(s)</strong> attendent leur billetterie (à créer dans HelloAsso et à lier, ou à marquer gratuite). <a href="%s">Voir les billetteries</a></p>', count( $preparer ), esc_url( BilletterieAdmin::url() ) );
-		}
+	}
+
+	public static function section_verifier(): void {
 		$verifier = Billetterie::tarifs_a_verifier();
 		if ( $verifier ) {
-			echo '<h2>Tarifs à vérifier</h2><p>Ces joueureuses ont payé un PAF moins cher que leur tarif. Demandez-leur le complément, ou acceptez le tarif.</p>';
+			echo '<p>Ces joueureuses ont payé un PAF moins cher que leur tarif. Demandez-leur le complément, ou acceptez le tarif.</p>';
 			echo '<table class="widefat striped"><thead><tr><th>Joueureuse</th><th>Partie</th><th>PAF payé</th><th>Tarif attendu</th><th></th></tr></thead><tbody>';
 			foreach ( $verifier as $p ) {
 				$prix = Billetterie::prix( (int) $p->partie_id );
@@ -99,9 +107,12 @@ final class HelloAssoAdmin {
 			}
 			echo '</tbody></table>';
 		}
+	}
+
+	public static function section_orphelins(): void {
 		$orphelins = Billetterie::orphelins();
 		if ( $orphelins ) {
-			echo '<h2>PAF sans joueureuse</h2><p>Paiements que le site n\'a pas pu relier à un·e joueureuse de la partie (adresse e-mail différente de celle du compte, ou personne sans candidature). Corrigez l\'e-mail du compte ou la candidature puis relisez la billetterie, ou retirez le paiement de la liste.</p><ul>';
+			echo '<p>Paiements que le site n\'a pas pu relier à un·e joueureuse de la partie (adresse e-mail différente de celle du compte, ou personne sans candidature). Corrigez l\'e-mail du compte ou la candidature puis relisez la billetterie, ou retirez le paiement de la liste.</p><ul>';
 			foreach ( $orphelins as $p ) {
 				printf(
 					'<li><a href="%s">%s</a> : %s, %s <a href="%s">Retirer de la liste</a></li>',
@@ -114,9 +125,12 @@ final class HelloAssoAdmin {
 			}
 			echo '</ul>';
 		}
+	}
+
+	private static function section_adhesions(): void {
 		$seuls = Adhesions::non_reliees();
 		if ( $seuls ) {
-			printf( '<h2>Adhésions sans compte sur le site (%d)</h2><p>Ces adhérent·es deviendront adhérent·es sur le site dès qu\'iels créeront un compte avec la même adresse e-mail (ou si vous corrigez l\'e-mail de leur compte).</p><details><summary>Voir la liste</summary><ul>', count( $seuls ) );
+			printf( '<h2>À savoir : adhésions sans compte sur le site (%d)</h2><p>Ces adhérent·es deviendront adhérent·es sur le site dès qu\'iels créeront un compte avec la même adresse e-mail (ou si vous corrigez l\'e-mail de leur compte).</p><details><summary>Voir la liste</summary><ul>', count( $seuls ) );
 			foreach ( $seuls as $a ) {
 				printf( '<li>%s — %s (adhésion du %s)</li>', esc_html( $a->nom ?: '?' ), esc_html( $a->email ), esc_html( Util::format_datetime( $a->date_adhesion, 'j M Y' ) ) );
 			}
