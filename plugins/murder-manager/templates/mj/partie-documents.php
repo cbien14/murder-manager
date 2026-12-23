@@ -54,7 +54,7 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 			<?php $pid = (int) $d->personnage_id; ?>
 			<tr>
 				<td data-label="Document"><a href="<?php echo esc_url( Documents::url( (int) $d->id ) ); ?>"><strong><?php echo esc_html( $d->titre ); ?></strong></a><br><small class="mm-muted"><?php echo esc_html( ( Documents::TYPES[ $d->type ] ?? $d->type ) . ' · ' . size_format( (int) $d->taille ) . ( $d->source_id ? ' · copié du scénario' : '' ) ); ?></small></td>
-				<td data-label="Pour"><?php echo esc_html( $pid ? get_the_title( $pid ) . ( isset( $joue_par[ $pid ] ) ? ' → ' . $joue_par[ $pid ] : ' (non attribué)' ) : 'Toute la table' ); ?></td>
+				<td data-label="Pour"><?php echo esc_html( $pid ? get_the_title( $pid ) . ( isset( $joue_par[ $pid ] ) ? ' → ' . $joue_par[ $pid ] : ' (non attribué)' ) : 'Tout le monde' ); ?></td>
 				<td data-label="Disponibilité">
 					<?php
 					if ( ! $d->distribue_le ) {

@@ -68,7 +68,7 @@ final class ScenarioDocuments {
 				esc_url( Documents::url( (int) $d->id ) ),
 				esc_html( $d->titre ),
 				esc_html( Documents::TYPES[ $d->type ] ?? $d->type ),
-				esc_html( $d->personnage_id ? ( get_the_title( (int) $d->personnage_id ) ?: 'Personnage supprimé' ) : 'Toute la table' ),
+				esc_html( $d->personnage_id ? ( get_the_title( (int) $d->personnage_id ) ?: 'Personnage supprimé' ) : 'Tout le monde' ),
 				esc_html( size_format( (int) $d->taille ) )
 			);
 			if ( $actions ) {

@@ -12,7 +12,7 @@ use WP_Error;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Documents d'une partie : fiches personnage (une par personnage), fiches de jeu et univers (toute la table).
+ * Documents d'une partie : fiches personnage (une par personnage), fiches de jeu et univers (tout le monde).
  * Les fichiers sont stockés hors accès direct (voir ProtectedStorage) et servis par DownloadController.
  *
  * Un scénario a aussi ses documents (partie_id = 0, scenario_id renseigné) : son matériel de jeu, recopié

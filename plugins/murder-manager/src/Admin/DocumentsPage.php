@@ -104,7 +104,7 @@ final class DocumentsPage {
 								echo esc_html( get_the_title( (int) $d->personnage_id ) );
 								echo isset( $by_perso[ (int) $d->personnage_id ] ) ? '<br><small>→ ' . esc_html( $by_perso[ (int) $d->personnage_id ] ) . '</small>' : '<br><small>(non attribué)</small>';
 							} else {
-								echo 'Toute la table';
+								echo 'Tout le monde';
 							}
 							?>
 						</td>
