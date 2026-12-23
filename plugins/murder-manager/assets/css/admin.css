@@ -51,3 +51,11 @@
 .mm-billet-a_lier { background: #fcf9e8; border-color: #f0d48a; color: #8a6000; }
 .mm-billet-ouverte { background: #e5f5ec; border-color: #b6e0c8; color: #1e7b4f; }
 .mm-billetteries tr.mm-a-lier td:first-child { border-left: 4px solid #dba617; }
+
+/* Statistiques */
+.mm-stats-periode { margin: 1em 0 .5em; }
+.mm-stats-chiffres { display: flex; flex-wrap: wrap; gap: 12px; margin: 1em 0; }
+.mm-stats-chiffres li { background: #fff; border: 1px solid #dcdcde; border-radius: 4px; padding: 10px 16px; margin: 0; min-width: 120px; }
+.mm-stats-chiffres strong { display: block; font-size: 1.8em; line-height: 1.2; }
+.mm-stats-chiffres span { color: #50575e; }
+.mm-stats-table { max-width: 640px; margin-bottom: 1.5em; }

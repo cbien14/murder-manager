@@ -42,6 +42,7 @@ final class Plugin {
 		HelloAsso\Billetterie::class,
 		Admin\BilletterieAdmin::class,
 		Admin\HelloAssoAdmin::class,
+		Admin\StatsPage::class,
 		Privacy::class,
 	);
 
