@@ -26,6 +26,12 @@ final class Importer {
 	public const STATUT_IMPORTE   = 'importe';
 	public const STATUT_IGNORE    = 'ignore';
 
+	/** Paquets de 100 messages lus au plus par salon et par passage. */
+	public const PAGES_MAX = 50;
+
+	/** Annonces affichées par page dans les écrans de relecture. */
+	public const PAR_PAGE = 20;
+
 	public static function register(): void {
 		add_filter( 'cron_schedules', array( self::class, 'schedules' ) );
 		add_action( self::HOOK, array( self::class, 'run' ) );
@@ -115,12 +121,13 @@ final class Importer {
 					++$count['annonces'];
 				}
 			}
+			// Progression gardée à chaque paquet : un import coupé (erreur, délai dépassé) reprend où il s'était arrêté.
+			if ( self::compare_ids( $last_id, (string) get_option( $option, '0' ) ) > 0 ) {
+				update_option( $option, $last_id, false );
+			}
 			++$pages;
-		} while ( count( $batch ) === 100 && $pages < 50 );
+		} while ( count( $batch ) === 100 && $pages < self::PAGES_MAX );
 
-		if ( self::compare_ids( $last_id, (string) get_option( $option, '0' ) ) > 0 ) {
-			update_option( $option, $last_id, false );
-		}
 		return $count;
 	}
 
@@ -179,16 +186,83 @@ final class Importer {
 		return $ids ? (int) $ids[0] : 0;
 	}
 
-	/** @return object[] */
-	public static function pending(): array {
+	/**
+	 * Annonces à valider, des plus récentes aux plus anciennes.
+	 * $auteur : ID Discord pour ne garder que ses annonces, null pour toutes.
+	 *
+	 * @return object[]
+	 */
+	public static function pending( ?string $auteur = null, int $limit = 0, int $offset = 0 ): array {
 		global $wpdb;
-		$t = Schema::table( 'discord_imports' );
-		return $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE statut = %s ORDER BY poste_le DESC", self::STATUT_A_VALIDER ) ); // phpcs:ignore WordPress.DB
+		$t   = Schema::table( 'discord_imports' );
+		$sql = $wpdb->prepare( "SELECT * FROM $t WHERE statut = %s", self::STATUT_A_VALIDER ); // phpcs:ignore WordPress.DB
+		if ( null !== $auteur ) {
+			$sql .= $wpdb->prepare( ' AND auteur_discord_id = %s', $auteur );
+		}
+		$sql .= ' ORDER BY poste_le DESC, id DESC';
+		if ( $limit > 0 ) {
+			$sql .= $wpdb->prepare( ' LIMIT %d OFFSET %d', $limit, max( 0, $offset ) );
+		}
+		return $wpdb->get_results( $sql ); // phpcs:ignore WordPress.DB
+	}
+
+	public static function count_pending( ?string $auteur = null ): int {
+		global $wpdb;
+		$t   = Schema::table( 'discord_imports' );
+		$sql = $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE statut = %s", self::STATUT_A_VALIDER ); // phpcs:ignore WordPress.DB
+		if ( null !== $auteur ) {
+			$sql .= $wpdb->prepare( ' AND auteur_discord_id = %s', $auteur );
+		}
+		return (int) $wpdb->get_var( $sql ); // phpcs:ignore WordPress.DB
+	}
+
+	/**
+	 * Auteur dont ce membre peut relire les annonces : null = toutes (admin), '' = aucune (compte Discord non relié).
+	 */
+	public static function auteur_pour( int $user_id ): ?string {
+		if ( Roles::is_admin( $user_id ) ) {
+			return null;
+		}
+		return $user_id ? (string) get_user_meta( $user_id, 'mm_discord_id', true ) : '';
 	}
 
 	/** @return object[] annonces que ce membre peut relire : les siennes (compte Discord relié), toutes pour un admin */
-	public static function pending_for( int $user_id ): array {
-		return array_values( array_filter( self::pending(), static fn( $i ) => self::can_review( $user_id, $i ) ) );
+	public static function pending_for( int $user_id, int $limit = 0, int $offset = 0 ): array {
+		$auteur = self::auteur_pour( $user_id );
+		return '' === $auteur ? array() : self::pending( $auteur, $limit, $offset );
+	}
+
+	public static function count_pending_for( int $user_id ): int {
+		$auteur = self::auteur_pour( $user_id );
+		return '' === $auteur ? 0 : self::count_pending( $auteur );
+	}
+
+	/** « 2025-09-01 » (champ date) → « 2025-09-01 00:00:00 », sinon null (= pas de limite). */
+	public static function date_avant( string $jour ): ?string {
+		return preg_match( '/^\d{4}-\d{2}-\d{2}$/', $jour ) ? $jour . ' 00:00:00' : null;
+	}
+
+	/**
+	 * Ignore d'un coup les annonces à valider que ce membre peut relire, éventuellement seulement celles postées avant une date.
+	 *
+	 * @param string|null $avant date mysql (exclue) ou null pour toutes
+	 * @return int nombre d'annonces ignorées
+	 */
+	public static function ignore_all( int $user_id, ?string $avant = null ): int {
+		global $wpdb;
+		$auteur = self::auteur_pour( $user_id );
+		if ( '' === $auteur ) {
+			return 0;
+		}
+		$t   = Schema::table( 'discord_imports' );
+		$sql = $wpdb->prepare( "UPDATE $t SET statut = %s WHERE statut = %s", self::STATUT_IGNORE, self::STATUT_A_VALIDER ); // phpcs:ignore WordPress.DB
+		if ( null !== $auteur ) {
+			$sql .= $wpdb->prepare( ' AND auteur_discord_id = %s', $auteur );
+		}
+		if ( $avant ) {
+			$sql .= $wpdb->prepare( ' AND poste_le < %s', $avant );
+		}
+		return (int) $wpdb->query( $sql ); // phpcs:ignore WordPress.DB
 	}
 
 	public static function can_review( int $user_id, object $import ): bool {

@@ -18,11 +18,12 @@ final class DiscordImportsPage {
 		add_action( 'admin_menu', array( self::class, 'menu' ), 15 );
 		add_action( 'admin_post_mm_import_convert', array( self::class, 'handle_convert' ) );
 		add_action( 'admin_post_mm_import_ignore', array( self::class, 'handle_ignore' ) );
+		add_action( 'admin_post_mm_import_ignore_all', array( self::class, 'handle_ignore_all' ) );
 		add_action( 'mm_dashboard_top', array( self::class, 'dashboard_notice' ) );
 	}
 
 	public static function menu(): void {
-		$count = count( Importer::pending() );
+		$count = Importer::count_pending();
 		$label = 'Imports Discord' . ( $count ? ' <span class="awaiting-mod">' . (int) $count . '</span>' : '' );
 		add_submenu_page( Menu::SLUG, 'Imports Discord', $label, 'mm_organize', self::SLUG, array( self::class, 'render' ) );
 	}
@@ -32,14 +33,25 @@ final class DiscordImportsPage {
 	}
 
 	public static function dashboard_notice(): void {
-		$count = count( Importer::pending() );
+		$count = Importer::count_pending();
 		if ( $count ) {
 			printf( '<div class="notice notice-info inline"><p>%d annonce(s) trouvée(s) sur Discord attendent votre relecture. <a href="%s">Voir les imports</a></p></div>', (int) $count, esc_url( self::url() ) );
 		}
 	}
 
 	public static function render(): void {
-		$imports   = Importer::pending();
+		$total     = Importer::count_pending();
+		$pages     = max( 1, (int) ceil( $total / Importer::PAR_PAGE ) );
+		$page      = min( $pages, max( 1, absint( $_GET['paged'] ?? 1 ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		$imports   = Importer::pending( null, Importer::PAR_PAGE, ( $page - 1 ) * Importer::PAR_PAGE );
+		$pagination = paginate_links(
+			array(
+				'base'    => add_query_arg( 'paged', '%#%', self::url() ),
+				'format'  => '',
+				'current' => $page,
+				'total'   => $pages,
+			)
+		);
 		$scenarios = Scenario::all();
 		$mjs       = get_users( array( 'orderby' => 'display_name' ) );
 		?>
@@ -55,6 +67,10 @@ final class DiscordImportsPage {
 			<p>Les messages du salon Discord qui ressemblent à une annonce de partie apparaissent ici. Vérifiez les informations devinées, puis créez la partie : les réactions déjà posées sur le message deviennent des candidatures (ou des participations si la partie est passée).</p>
 			<?php if ( ! $imports ) : ?>
 				<p><em>Rien à relire.</em> <?php if ( current_user_can( 'mm_manage_all' ) ) : ?><a href="<?php echo esc_url( admin_url( 'admin.php?page=' . SettingsPage::SLUG ) ); ?>">Réglages Discord</a><?php endif; ?></p>
+			<?php else : ?>
+				<p><strong><?php echo (int) $total; ?> annonce(s) à relire</strong><?php echo $pages > 1 ? esc_html( sprintf( ', page %d sur %d', $page, $pages ) ) : ''; ?>.</p>
+				<?php self::form_ignore_all(); ?>
+				<?php if ( $pagination ) : ?><div class="tablenav"><div class="tablenav-pages"><?php echo wp_kses_post( $pagination ); ?></div></div><?php endif; ?>
 			<?php endif; ?>
 
 			<?php foreach ( $imports as $imp ) : ?>
@@ -105,8 +121,32 @@ final class DiscordImportsPage {
 					</div>
 				</div>
 			<?php endforeach; ?>
+			<?php if ( $pagination ) : ?><div class="tablenav"><div class="tablenav-pages"><?php echo wp_kses_post( $pagination ); ?></div></div><?php endif; ?>
 		</div>
 		<?php
+	}
+
+	/** Formulaire pour ignorer d'un coup les annonces (toutes, ou celles postées avant une date). */
+	private static function form_ignore_all(): void {
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="mm-ignore-all" style="margin:8px 0" onsubmit="return confirm('Ignorer ces annonces ? Elles ne seront plus proposées.');">
+			<?php wp_nonce_field( 'mm_import_ignore_all' ); ?>
+			<input type="hidden" name="action" value="mm_import_ignore_all">
+			<label>Ignorer les annonces postées avant le <input type="date" name="avant"></label>
+			<button class="button">Ignorer</button>
+			<span class="description">Date vide : toutes les annonces à relire.</span>
+		</form>
+		<?php
+	}
+
+	public static function handle_ignore_all(): void {
+		check_admin_referer( 'mm_import_ignore_all' );
+		if ( ! current_user_can( 'mm_organize' ) ) {
+			wp_die( 'Accès refusé.', 'Accès refusé', array( 'response' => 403 ) );
+		}
+		$n = Importer::ignore_all( get_current_user_id(), Importer::date_avant( sanitize_text_field( wp_unslash( $_POST['avant'] ?? '' ) ) ) );
+		wp_safe_redirect( self::url( array( 'mm_ok' => sprintf( '%d annonce(s) ignorée(s).', $n ) ) ) );
+		exit;
 	}
 
 	public static function handle_convert(): void {

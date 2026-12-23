@@ -3,7 +3,10 @@
  * Mes annonces Discord à transformer en parties.
  *
  * @var int      $user_id
- * @var object[] $imports
+ * @var object[] $imports  annonces de la page affichée
+ * @var int      $total    nombre total d'annonces à relire
+ * @var int      $page
+ * @var int      $pages
  */
 
 use MurderManager\Mj\Router;
@@ -12,13 +15,32 @@ use MurderManager\Util;
 
 defined( 'ABSPATH' ) || exit;
 
-$scenarios = Scenario::utilisables_par( $user_id );
+$scenarios  = Scenario::utilisables_par( $user_id );
+$pagination = $pages > 1 ? paginate_links(
+	array(
+		'base'      => add_query_arg( 'mm_page', '%#%', Router::url( 'annonces' ) ),
+		'format'    => '',
+		'current'   => $page,
+		'total'     => $pages,
+		'prev_text' => '← Précédentes',
+		'next_text' => 'Suivantes →',
+	)
+) : '';
 ?>
 <p><a href="<?php echo esc_url( Router::url() ); ?>">← J'organise</a></p>
 <h2>Mes annonces Discord</h2>
 <p>Vérifie ce qui a été deviné, puis crée la partie : les réactions déjà posées sur le message deviennent des candidatures.</p>
 <?php if ( ! $imports ) : ?>
 	<p class="mm-muted">Rien à relire. Seules les annonces écrites avec le compte Discord relié au tien apparaissent ici.</p>
+<?php else : ?>
+	<p><strong><?php echo (int) $total; ?> annonce(s) à relire</strong><?php echo $pages > 1 ? esc_html( sprintf( ', page %d sur %d', $page, $pages ) ) : ''; ?>.</p>
+	<?php Router::form( 'import_ignorer_tout', 0, 'mm-form-ligne mm-form-bouton', 'Ignorer ces annonces ? Elles ne te seront plus proposées.' ); ?>
+		<label for="mm_i_avant">Ignorer les annonces postées avant le</label>
+		<input type="date" id="mm_i_avant" name="avant">
+		<button type="submit" class="mm-button mm-button-small mm-button-light">Ignorer</button>
+		<span class="mm-help">Date vide : toutes tes annonces à relire.</span>
+	</form>
+	<?php if ( $pagination ) : ?><nav class="mm-pagination" aria-label="Pages d'annonces"><?php echo wp_kses_post( $pagination ); ?></nav><?php endif; ?>
 <?php endif; ?>
 <?php foreach ( $imports as $imp ) : ?>
 	<?php
@@ -55,3 +77,4 @@ $scenarios = Scenario::utilisables_par( $user_id );
 		<?php Router::bouton( 'import_ignorer', $iid, 'Ignorer cette annonce', array(), 'mm-button-small mm-button-light' ); ?>
 	</article>
 <?php endforeach; ?>
+<?php if ( $pagination ) : ?><nav class="mm-pagination" aria-label="Pages d'annonces"><?php echo wp_kses_post( $pagination ); ?></nav><?php endif; ?>

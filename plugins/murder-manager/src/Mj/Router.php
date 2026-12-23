@@ -124,7 +124,19 @@ final class Router {
 			return array( 'partie-organisation', array( 'partie_id' => 0, 'user_id' => $user_id, 'onglet' => 'organisation' ) );
 		}
 		if ( 'annonces' === $p[0] && 1 === count( $p ) ) {
-			return array( 'annonces', array( 'user_id' => $user_id, 'imports' => Importer::pending_for( $user_id ) ) );
+			$total = Importer::count_pending_for( $user_id );
+			$pages = max( 1, (int) ceil( $total / Importer::PAR_PAGE ) );
+			$page  = min( $pages, max( 1, absint( $_GET['mm_page'] ?? 1 ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+			return array(
+				'annonces',
+				array(
+					'user_id' => $user_id,
+					'imports' => Importer::pending_for( $user_id, Importer::PAR_PAGE, ( $page - 1 ) * Importer::PAR_PAGE ),
+					'total'   => $total,
+					'page'    => $page,
+					'pages'   => $pages,
+				),
+			);
 		}
 		if ( 'scenario' === $p[0] && isset( $p[1] ) ) {
 			return self::scenario( $p, $user_id );
@@ -159,7 +171,7 @@ final class Router {
 				'en_cours'     => array_values( array_diff( $ids, $finies ) ),
 				'finies'       => array_reverse( $finies ),
 				'scenarios'    => $scenarios,
-				'nb_annonces'  => Roles::is_admin( $user_id ) ? 0 : count( Importer::pending_for( $user_id ) ),
+				'nb_annonces'  => Roles::is_admin( $user_id ) ? 0 : Importer::count_pending_for( $user_id ),
 				'peut_creer'   => Roles::can_propose( $user_id ),
 			)
 		);

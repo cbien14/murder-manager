@@ -183,6 +183,59 @@ class DiscordTest extends TestCase {
 		$this->assertCount( 1, Importer::pending(), 'pas de doublon' );
 	}
 
+	public function test_import_coupe_garde_sa_progression(): void {
+		$base            = 1300000000000000000;
+		$paquet          = array_map( fn( $i ) => $this->discord_message( (string) ( $base + $i ), 'bavardage ' . $i ), range( 100, 1 ) );
+		$appels          = 0;
+		$this->responder = static function () use ( &$appels, $paquet ) {
+			return 1 === ++$appels ? array( 200, $paquet ) : array( 500, array( 'message' => 'panne' ) );
+		};
+
+		$this->assertWPError( Importer::import_channel( '555', time() - DAY_IN_SECONDS ) );
+		$this->assertSame( (string) ( $base + 100 ), get_option( 'mm_discord_last_555' ), 'le premier paquet reste lu' );
+
+		$this->responder = static fn() => array( 200, array() );
+		Importer::import_channel( '555' );
+		$this->assertStringContainsString( 'after=' . ( $base + 100 ), end( $this->calls )['url'], 'reprise après le dernier message lu' );
+	}
+
+	public function test_annonces_paginees_et_ignorees_en_lot(): void {
+		$mj = $this->make_mj();
+		update_user_meta( $mj, 'mm_discord_id', '42' );
+		$sans_discord = $this->make_mj();
+		$admin        = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$base         = 1300000000000000000;
+		for ( $i = 1; $i <= 25; $i++ ) {
+			$msg              = $this->discord_message( (string) ( $base + $i ), "Murder le 12/09 à 20h, $i places" );
+			$msg['timestamp'] = gmdate( 'c', strtotime( '2026-01-01 12:00:00 UTC' ) + $i * DAY_IN_SECONDS );
+			Importer::store_message( '555', $msg );
+		}
+		for ( $i = 1; $i <= 3; $i++ ) {
+			Importer::store_message( '555', $this->discord_message( (string) ( $base + 100 + $i ), 'Murder le 12/09 à 20h', '77' ) );
+		}
+
+		$this->assertSame( 28, Importer::count_pending() );
+		$this->assertCount( 8, Importer::pending( null, 20, 20 ), 'deuxième page' );
+		$this->assertSame( 25, Importer::count_pending_for( $mj ), 'seulement ses annonces' );
+		$this->assertCount( 20, Importer::pending_for( $mj, Importer::PAR_PAGE ) );
+		$this->assertSame( 0, Importer::count_pending_for( $sans_discord ) );
+		$this->assertSame( 28, Importer::count_pending_for( $admin ) );
+
+		$this->assertSame( 0, Importer::ignore_all( $sans_discord ), 'compte Discord non relié : rien' );
+		$this->assertNull( Importer::date_avant( 'n\'importe quoi' ) );
+		$this->assertSame( 9, Importer::ignore_all( $mj, Importer::date_avant( '2026-01-11' ) ), 'postées avant le 11 janvier' );
+		$this->assertSame( 19, Importer::count_pending() );
+		$this->assertSame( 16, Importer::ignore_all( $mj ), 'toutes les siennes' );
+		$this->assertSame( 3, Importer::count_pending(), 'celles des autres restent' );
+
+		$_POST = array( 'avant' => '' );
+		[ $ok, $message ] = \MurderManager\Mj\Actions::run( 'import_ignorer_tout', 0, $admin );
+		$_POST = array();
+		$this->assertTrue( $ok );
+		$this->assertSame( '3 annonce(s) ignorée(s).', $message );
+		$this->assertSame( 0, Importer::count_pending() );
+	}
+
 	public function test_convert_import_and_sync_reactions(): void {
 		$mj = $this->make_mj();
 		update_user_meta( $mj, 'mm_discord_id', '42' );

@@ -173,3 +173,13 @@
 	.mm .mm-dispo-table tr { display: flex; flex-wrap: wrap; }
 	.mm .mm-dispo-table th { flex: 0 0 100%; }
 }
+
+/* Ligne de formulaire compacte (ex. « Ignorer les annonces postées avant le… ») */
+.mm .mm-form-ligne { display: flex; gap: .5em; align-items: center; flex-wrap: wrap; margin: .5em 0 1em; }
+.mm .mm-form-ligne label { margin: 0; }
+
+/* Pagination */
+.mm .mm-pagination { display: flex; gap: .4em; flex-wrap: wrap; margin: 1em 0; }
+.mm .mm-pagination .page-numbers { padding: .2em .6em; border: 1px solid currentColor; border-radius: 4px; text-decoration: none; }
+.mm .mm-pagination .page-numbers.current { font-weight: bold; opacity: .7; }
+.mm .mm-pagination .page-numbers.dots { border: 0; }

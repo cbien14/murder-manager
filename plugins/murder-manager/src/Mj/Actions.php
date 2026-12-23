@@ -65,6 +65,7 @@ final class Actions {
 		'perso_supprimer',
 		'import_convertir',
 		'import_ignorer',
+		'import_ignorer_tout',
 	);
 
 	public static function register(): void {
@@ -401,6 +402,12 @@ final class Actions {
 			)
 		);
 		return array( $r, 'La partie est créée : tu en es MJ.', is_wp_error( $r ) ? Router::url( 'annonces' ) : Router::partie_url( $r ) );
+	}
+
+	/** Ignore d'un coup ses annonces à relire (toutes, ou celles postées avant une date). */
+	private static function import_ignorer_tout( int $id, int $user_id ): array {
+		$n = Importer::ignore_all( $user_id, Importer::date_avant( self::champ( 'avant' ) ) );
+		return array( true, sprintf( '%d annonce(s) ignorée(s).', $n ), Router::url( 'annonces' ) );
 	}
 
 	private static function import_ignorer( int $id, int $user_id ): array {
