@@ -70,6 +70,7 @@ final class Menu {
 	}
 
 	public static function assets(): void {
-		wp_enqueue_style( 'mm-admin', MM_URL . 'assets/css/admin.css', array(), MM_VERSION );
+		// Version suivie de la date du fichier : le navigateur recharge le CSS dès qu'il change.
+		wp_enqueue_style( 'mm-admin', MM_URL . 'assets/css/admin.css', array(), MM_VERSION . '.' . filemtime( MM_DIR . 'assets/css/admin.css' ) );
 	}
 }

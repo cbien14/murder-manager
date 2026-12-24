@@ -51,7 +51,7 @@ final class StatsPage {
 	private static function chiffres( array $chiffres ): void {
 		echo '<ul class="mm-stats-chiffres">';
 		foreach ( $chiffres as $label => $valeur ) {
-			printf( '<li><strong>%s</strong><span>%s</span></li>', esc_html( (string) $valeur ), esc_html( $label ) );
+			printf( '<li><strong>%s</strong> <span>%s</span></li>', esc_html( (string) $valeur ), esc_html( $label ) );
 		}
 		echo '</ul>';
 	}
