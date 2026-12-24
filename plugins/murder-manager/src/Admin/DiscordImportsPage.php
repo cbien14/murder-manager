@@ -3,6 +3,7 @@ namespace MurderManager\Admin;
 
 use MurderManager\Discord\Importer;
 use MurderManager\PostTypes\Scenario;
+use MurderManager\Roles;
 use MurderManager\Util;
 
 defined( 'ABSPATH' ) || exit;
@@ -75,7 +76,8 @@ final class DiscordImportsPage {
 				<?php
 				$d     = json_decode( (string) $imp->donnees_json, true ) ?: array();
 				$dates = (array) ( $d['dates'] ?? array() );
-				$mj    = Importer::user_for_discord( $imp->auteur_discord_id );
+				$auteur = Importer::user_for_discord( $imp->auteur_discord_id );
+				$mj     = $auteur && Roles::can_propose( $auteur ) ? $auteur : 0;
 				?>
 				<div class="postbox" style="padding:12px 16px;margin-top:16px">
 					<h2 style="margin-top:0">Message de <?php echo esc_html( $imp->auteur_nom ); ?> — <?php echo esc_html( Util::format_datetime( $imp->poste_le, 'j M Y H:i' ) ); ?></h2>
@@ -109,7 +111,8 @@ final class DiscordImportsPage {
 										<option value="<?php echo (int) $u->ID; ?>" <?php selected( $mj ?: get_current_user_id(), $u->ID ); ?>><?php echo esc_html( $u->display_name ); ?></option>
 									<?php endforeach; ?>
 								</select></label>
-								<?php if ( ! $mj ) : ?><br><span class="description">L'auteur·ice Discord n'a pas encore relié son compte au site.</span><?php endif; ?>
+								<?php if ( ! $auteur ) : ?><br><span class="description">L'auteur·ice Discord n'a pas encore relié son compte au site.</span><?php endif; ?>
+								<?php if ( $auteur && ! $mj ) : ?><br><span class="description"><strong><?php echo esc_html( get_userdata( $auteur )->display_name ); ?></strong> n'est pas adhérent·e : il ou elle ne peut pas être MJ d'une partie à venir. Choisissez un·e autre MJ (une partie déjà jouée peut garder son auteur·ice).</span><?php endif; ?>
 							</p>
 							<p>
 								<button class="button button-primary">Créer la partie</button>

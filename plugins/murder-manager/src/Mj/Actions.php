@@ -376,8 +376,11 @@ final class Actions {
 
 	private static function import_convertir( int $id, int $user_id ): array {
 		$import = Importer::get( $id );
-		if ( ! $import || ! Importer::can_review( $user_id, $import ) || ! Roles::can_propose( $user_id ) ) {
+		if ( ! $import || ! Importer::can_review( $user_id, $import ) ) {
 			return array( new WP_Error( 'mm_droit', 'Cette annonce n\'est pas la tienne.' ), '', Router::url( 'annonces' ) );
+		}
+		if ( ! Roles::can_propose( $user_id ) ) {
+			return array( new WP_Error( 'mm_droit', 'Seul·es les adhérent·es peuvent proposer une partie.' ), '', Router::url( 'annonces' ) );
 		}
 		$data    = self::data();
 		$sid     = absint( $data['scenario_id'] ?? 0 );

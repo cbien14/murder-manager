@@ -10,12 +10,14 @@
  */
 
 use MurderManager\Mj\Router;
+use MurderManager\Roles;
 use MurderManager\PostTypes\Scenario;
 use MurderManager\Util;
 
 defined( 'ABSPATH' ) || exit;
 
 $scenarios  = Scenario::utilisables_par( $user_id );
+$peut_creer = Roles::can_propose( $user_id );
 $pagination = $pages > 1 ? paginate_links(
 	array(
 		'base'      => add_query_arg( 'mm_page', '%#%', Router::url( 'annonces' ) ),
@@ -29,7 +31,11 @@ $pagination = $pages > 1 ? paginate_links(
 ?>
 <p><a href="<?php echo esc_url( Router::url() ); ?>">← J'organise</a></p>
 <h2>Mes annonces Discord</h2>
-<p>Vérifie ce qui a été deviné, puis crée la partie : les réactions déjà posées sur le message deviennent des candidatures.</p>
+<?php if ( $peut_creer ) : ?>
+	<p>Vérifie ce qui a été deviné, puis crée la partie : les réactions déjà posées sur le message deviennent des candidatures.</p>
+<?php else : ?>
+	<p class="mm-notice">Seul·es les adhérent·es peuvent proposer une partie sur le site : tes annonces Discord ne peuvent pas être transformées en partie. Adhère à l'association pour le faire, ou ignore-les.</p>
+<?php endif; ?>
 <?php if ( ! $imports ) : ?>
 	<p class="mm-muted">Rien à relire. Seules les annonces écrites avec le compte Discord relié au tien apparaissent ici.</p>
 <?php else : ?>
@@ -51,6 +57,7 @@ $pagination = $pages > 1 ? paginate_links(
 	<article class="mm-card mm-annonce-discord">
 		<h3>Message du <?php echo esc_html( Util::format_datetime( $imp->poste_le ) ); ?></h3>
 		<blockquote><?php echo nl2br( esc_html( $imp->contenu ) ); ?></blockquote>
+		<?php if ( $peut_creer ) : ?>
 		<?php Router::form( 'import_convertir', $iid ); ?>
 			<?php if ( $scenarios ) : ?>
 				<p>
@@ -74,6 +81,7 @@ $pagination = $pages > 1 ? paginate_links(
 			<p><label for="mm_i_p<?php echo (int) $iid; ?>">Places</label><input type="number" min="0" max="200" id="mm_i_p<?php echo (int) $iid; ?>" name="mm_data[places]" value="<?php echo (int) ( $d['places'] ?? 0 ) ?: ''; ?>"></p>
 			<p><button type="submit" class="mm-button">Créer la partie</button></p>
 		</form>
+		<?php endif; ?>
 		<?php Router::bouton( 'import_ignorer', $iid, 'Ignorer cette annonce', array(), 'mm-button-small mm-button-light' ); ?>
 	</article>
 <?php endforeach; ?>

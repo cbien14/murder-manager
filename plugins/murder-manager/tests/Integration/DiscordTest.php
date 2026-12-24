@@ -5,6 +5,7 @@ use MurderManager\Discord\Importer;
 use MurderManager\Discord\MessageParser;
 use MurderManager\Discord\OAuth;
 use MurderManager\Discord\Publisher;
+use MurderManager\Mj\Actions;
 use MurderManager\PostTypes\Partie;
 use MurderManager\Recruitment\Repository;
 use MurderManager\Roles;
@@ -293,6 +294,37 @@ class DiscordTest extends TestCase {
 		$this->assertSame( Partie::STATUT_JOUEE, Partie::statut( $pid ) );
 		$this->assertSame( Repository::STATUT_RETENU, Repository::find( $pid, $linked )->statut );
 		$this->assertCount( 1, \MurderManager\Front\Espace::parties_of( $linked )['historique'] );
+	}
+
+	public function test_annonce_non_adherent_ne_devient_pas_partie_a_venir(): void {
+		Settings::set( 'proposer_partie', 'adherents' );
+		$mj = $this->make_mj(); // Membre non adhérent·e.
+		update_user_meta( $mj, 'mm_discord_id', '42' );
+		[ $sid ] = $this->make_scenario();
+		$this->responder = static fn() => array( 200, array() );
+		Importer::store_message( '555', $this->discord_message( '1600000000000000001', 'Murder le 12/09 à 20h' ) );
+		Importer::store_message( '555', $this->discord_message( '1600000000000000002', 'Murder le 12/01 à 20h' ) );
+		$ids   = array_column( Importer::pending(), 'id', 'message_id' );
+		$futur = (int) $ids['1600000000000000001'];
+		$passe = (int) $ids['1600000000000000002'];
+
+		// Ni par l'admin (MJ = auteur·ice par défaut), ni par le membre lui-même.
+		$r = Importer::convert( $futur, array( 'scenario_id' => $sid, 'dates' => array( wp_date( 'Y-m-d H:i:s', time() + 10 * DAY_IN_SECONDS ) ) ) );
+		$this->assertWPError( $r );
+		$this->assertStringContainsString( 'adhérent·es', $r->get_error_message() );
+		[ $ok, $message ] = Actions::run( 'import_convertir', $futur, $mj );
+		$this->assertWPError( $ok );
+		$this->assertSame( 'Seul·es les adhérent·es peuvent proposer une partie.', $ok->get_error_message() );
+		$this->assertCount( 2, Importer::pending() );
+
+		// Partie déjà jouée : importée pour l'historique, avec son auteur·ice.
+		$pid = Importer::convert( $passe, array( 'scenario_id' => $sid, 'dates' => array( wp_date( 'Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS ) ) ) );
+		$this->assertIsInt( $pid );
+		$this->assertSame( $mj, (int) get_post( $pid )->post_author );
+
+		// Adhérent·e : la partie à venir passe.
+		get_userdata( $mj )->add_role( Roles::ROLE_ADHERENT );
+		$this->assertIsInt( Importer::convert( $futur, array( 'scenario_id' => $sid, 'dates' => array( wp_date( 'Y-m-d H:i:s', time() + 10 * DAY_IN_SECONDS ) ) ) ) );
 	}
 
 	/* ---------- OAuth ---------- */
