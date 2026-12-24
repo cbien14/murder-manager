@@ -35,6 +35,7 @@ final class OAuth {
 		add_action( 'mm_espace_top', array( self::class, 'link_prompt' ) );
 		add_action( 'show_user_profile', array( self::class, 'profile' ) );
 		add_action( 'edit_user_profile', array( self::class, 'profile' ) );
+		add_action( 'admin_post_mm_discord_delier', array( self::class, 'handle_delier' ) );
 	}
 
 	public static function is_configured(): bool {
@@ -80,7 +81,9 @@ final class OAuth {
 		}
 		$name = (string) get_user_meta( $user_id, 'mm_discord_username', true );
 		if ( $name ) {
-			printf( '<p class="mm-muted">Compte Discord relié : <strong>%s</strong></p>', esc_html( $name ) );
+			printf( '<p class="mm-muted">Compte Discord relié : <strong>%s</strong> ', esc_html( $name ) );
+			self::form_delier( $user_id, 'mm-button mm-button-small', 'Délier Discord' );
+			echo '</p>';
 		} else {
 			printf( '<p class="mm-notice">Relie ton compte Discord pour que tes inscriptions faites sur le serveur apparaissent ici. <a class="mm-button mm-button-discord" href="%s">Relier Discord</a></p>', esc_url( self::start_url( Pages::espace_url(), true ) ) );
 		}
@@ -93,7 +96,88 @@ final class OAuth {
 		if ( get_current_user_id() === $user->ID && self::is_configured() ) {
 			printf( ' <a class="button" href="%s">%s</a>', esc_url( self::start_url( admin_url( 'profile.php' ), true ) ), $name ? 'Changer' : 'Relier mon compte Discord' );
 		}
+		if ( $name && self::peut_delier( get_current_user_id(), $user->ID ) ) {
+			echo ' ';
+			self::form_delier( $user->ID, 'button', 'Délier' );
+		}
+		if ( ! empty( $_GET['mm_delie'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			echo '<p class="description">Compte Discord délié.</p>';
+		}
 		echo '</td></tr></table>';
+	}
+
+	/* ---- Délier ---- */
+
+	/** L'utilisateur·rice $acteur peut-il délier le Discord du compte $cible ? (soi-même, ou un admin) */
+	public static function peut_delier( int $acteur, int $cible ): bool {
+		return $acteur && ( $acteur === $cible || ( user_can( $acteur, 'mm_manage_all' ) && user_can( $acteur, 'edit_user', $cible ) ) );
+	}
+
+	/**
+	 * Sans vraie adresse e-mail, un compte créé par Discord n'aurait plus aucun moyen de connexion.
+	 * Seul un admin passe outre (il peut corriger l'adresse ou le mot de passe ensuite).
+	 */
+	public static function blocage_delier( int $user_id ): ?WP_Error {
+		$user  = get_userdata( $user_id );
+		$email = $user ? (string) $user->user_email : '';
+		if ( '' === $email || str_ends_with( strtolower( $email ), '@discord.invalid' ) ) {
+			return new WP_Error( 'mm_delier', 'Ton compte n\'a pas d\'adresse e-mail : sans Discord, tu ne pourrais plus te connecter. Ajoute d\'abord ton adresse e-mail dans ton profil, puis délie Discord.' );
+		}
+		return null;
+	}
+
+	/** Retire le lien Discord ; candidatures et historique restent sur le compte. */
+	public static function delier( int $user_id ): void {
+		if ( get_user_meta( $user_id, 'mm_adherent_via_discord', true ) ) {
+			$user = get_userdata( $user_id );
+			if ( $user ) {
+				$user->remove_role( Roles::ROLE_ADHERENT );
+			}
+			delete_user_meta( $user_id, 'mm_adherent_via_discord' );
+		}
+		delete_user_meta( $user_id, 'mm_discord_id' );
+		delete_user_meta( $user_id, 'mm_discord_username' );
+		do_action( 'mm_discord_delie', $user_id );
+	}
+
+	private static function form_delier( int $user_id, string $class, string $label ): void {
+		$confirm = get_current_user_id() === $user_id
+			? 'Délier ton compte Discord ? Tu te connecteras ensuite avec ton adresse e-mail et ton mot de passe.'
+			: 'Délier le compte Discord de ce membre ?';
+		printf(
+			'<form method="post" action="%s" style="display:inline" onsubmit="%s"><input type="hidden" name="action" value="mm_discord_delier"><input type="hidden" name="user" value="%d">%s<button type="submit" class="%s">%s</button></form>',
+			esc_url( admin_url( 'admin-post.php' ) ),
+			esc_attr( 'return confirm(' . wp_json_encode( $confirm ) . ');' ),
+			(int) $user_id,
+			wp_nonce_field( 'mm_discord_delier_' . $user_id, '_wpnonce', true, false ),
+			esc_attr( $class ),
+			esc_html( $label )
+		);
+	}
+
+	public static function handle_delier(): void {
+		$cible  = absint( $_POST['user'] ?? 0 );
+		$acteur = get_current_user_id();
+		check_admin_referer( 'mm_discord_delier_' . $cible );
+		if ( ! $cible || ! self::peut_delier( $acteur, $cible ) ) {
+			wp_die( 'Accès refusé.', 'Discord', array( 'response' => 403 ) );
+		}
+		$retour = wp_get_referer() ?: Pages::espace_url();
+		if ( $acteur === $cible && ! user_can( $acteur, 'mm_manage_all' ) ) {
+			$blocage = self::blocage_delier( $cible );
+			if ( $blocage ) {
+				Templates::flash( $blocage->get_error_message(), 'error' );
+				wp_safe_redirect( $retour );
+				exit;
+			}
+		}
+		self::delier( $cible );
+		// Dans l'admin, le profil affiche lui-même la confirmation ; le message flash est pour « Mon espace ».
+		if ( ! str_starts_with( $retour, admin_url() ) ) {
+			Templates::flash( $acteur === $cible ? 'Ton compte Discord est délié. Pour te connecter, utilise désormais ton adresse e-mail et ton mot de passe (« Mot de passe oublié » si tu n\'en as pas).' : 'Compte Discord délié.' );
+		}
+		wp_safe_redirect( add_query_arg( 'mm_delie', 1, $retour ) );
+		exit;
 	}
 
 	public static function route(): void {

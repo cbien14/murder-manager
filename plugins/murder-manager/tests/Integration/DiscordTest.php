@@ -7,6 +7,7 @@ use MurderManager\Discord\OAuth;
 use MurderManager\Discord\Publisher;
 use MurderManager\PostTypes\Partie;
 use MurderManager\Recruitment\Repository;
+use MurderManager\Roles;
 use MurderManager\Settings;
 use MurderManager\Tests\TestCase;
 
@@ -394,5 +395,38 @@ class DiscordTest extends TestCase {
 			}
 		}
 		return null;
+	}
+
+	public function test_delier_discord(): void {
+		[ $pid ] = $this->make_partie();
+		$joueur  = $this->make_joueur( false );
+		update_user_meta( $joueur, 'mm_discord_id', '42' );
+		update_user_meta( $joueur, 'mm_discord_username', 'jo' );
+		get_userdata( $joueur )->add_role( Roles::ROLE_ADHERENT );
+		update_user_meta( $joueur, 'mm_adherent_via_discord', 1 );
+		$cid = Repository::insert( array( 'partie_id' => $pid, 'user_id' => $joueur, 'discord_id' => '42' ) );
+
+		$autre = $this->make_joueur();
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$this->assertTrue( OAuth::peut_delier( $joueur, $joueur ) );
+		$this->assertFalse( OAuth::peut_delier( $autre, $joueur ) );
+		$this->assertTrue( OAuth::peut_delier( $admin, $joueur ) );
+		$this->assertNull( OAuth::blocage_delier( $joueur ) );
+
+		OAuth::delier( $joueur );
+		$this->assertSame( '', get_user_meta( $joueur, 'mm_discord_id', true ) );
+		$this->assertSame( '', get_user_meta( $joueur, 'mm_discord_username', true ) );
+		$this->assertNotContains( Roles::ROLE_ADHERENT, get_userdata( $joueur )->roles );
+		$this->assertSame( $joueur, (int) Repository::get( $cid )->user_id ); // L'historique reste.
+
+		// Adhérent·e par un autre biais : le rôle est conservé.
+		$adh = $this->make_joueur( true );
+		update_user_meta( $adh, 'mm_discord_id', '43' );
+		OAuth::delier( $adh );
+		$this->assertContains( Roles::ROLE_ADHERENT, get_userdata( $adh )->roles );
+
+		// Compte créé par Discord sans e-mail : le déliage le priverait de connexion.
+		$sans = self::factory()->user->create( array( 'user_email' => 'jo@discord.invalid' ) );
+		$this->assertInstanceOf( \WP_Error::class, OAuth::blocage_delier( $sans ) );
 	}
 }
