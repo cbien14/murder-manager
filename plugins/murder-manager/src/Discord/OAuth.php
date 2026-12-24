@@ -35,7 +35,7 @@ final class OAuth {
 		add_action( 'mm_espace_top', array( self::class, 'link_prompt' ) );
 		add_action( 'show_user_profile', array( self::class, 'profile' ) );
 		add_action( 'edit_user_profile', array( self::class, 'profile' ) );
-		add_action( 'admin_post_mm_discord_delier', array( self::class, 'handle_delier' ) );
+		add_action( 'admin_post_mm_discord_delier', array( self::class, 'handle_delier' ) ); // Formulaire (Mon espace) ou lien (profil).
 	}
 
 	public static function is_configured(): bool {
@@ -97,8 +97,12 @@ final class OAuth {
 			printf( ' <a class="button" href="%s">%s</a>', esc_url( self::start_url( admin_url( 'profile.php' ), true ) ), $name ? 'Changer' : 'Relier mon compte Discord' );
 		}
 		if ( $name && self::peut_delier( get_current_user_id(), $user->ID ) ) {
-			echo ' ';
-			self::form_delier( $user->ID, 'button', 'Délier' );
+			// La page de profil est déjà un formulaire : un lien, pas un formulaire imbriqué (ignoré par le navigateur).
+			printf(
+				' <a class="button" href="%s" onclick="%s">Délier</a>',
+				esc_url( wp_nonce_url( add_query_arg( array( 'action' => 'mm_discord_delier', 'user' => $user->ID ), admin_url( 'admin-post.php' ) ), 'mm_discord_delier_' . $user->ID ) ),
+				esc_attr( 'return confirm(' . wp_json_encode( self::confirmation( $user->ID ) ) . ');' )
+			);
 		}
 		if ( ! empty( $_GET['mm_delie'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			echo '<p class="description">Compte Discord délié.</p>';
@@ -140,10 +144,14 @@ final class OAuth {
 		do_action( 'mm_discord_delie', $user_id );
 	}
 
-	private static function form_delier( int $user_id, string $class, string $label ): void {
-		$confirm = get_current_user_id() === $user_id
+	private static function confirmation( int $user_id ): string {
+		return get_current_user_id() === $user_id
 			? 'Délier ton compte Discord ? Tu te connecteras ensuite avec ton adresse e-mail et ton mot de passe.'
 			: 'Délier le compte Discord de ce membre ?';
+	}
+
+	private static function form_delier( int $user_id, string $class, string $label ): void {
+		$confirm = self::confirmation( $user_id );
 		printf(
 			'<form method="post" action="%s" style="display:inline" onsubmit="%s"><input type="hidden" name="action" value="mm_discord_delier"><input type="hidden" name="user" value="%d">%s<button type="submit" class="%s">%s</button></form>',
 			esc_url( admin_url( 'admin-post.php' ) ),
@@ -156,7 +164,7 @@ final class OAuth {
 	}
 
 	public static function handle_delier(): void {
-		$cible  = absint( $_POST['user'] ?? 0 );
+		$cible  = absint( $_REQUEST['user'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification -- vérifié juste après
 		$acteur = get_current_user_id();
 		check_admin_referer( 'mm_discord_delier_' . $cible );
 		if ( ! $cible || ! self::peut_delier( $acteur, $cible ) ) {
