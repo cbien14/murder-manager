@@ -95,5 +95,5 @@ $onglets = array(
 			<?php endforeach; ?>
 		</ul>
 	<?php endif; ?>
-	<p class="mm-muted"><a href="<?php echo esc_url( get_edit_profile_url( $user_id ) ); ?>">Modifier mon nom, mon e-mail ou mon mot de passe</a> · <a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">Me déconnecter</a></p>
+	<p class="mm-muted"><a href="<?php echo esc_url( \MurderManager\Front\Profil::url() ); ?>">Mon profil</a> (nom, e-mail, mot de passe, Discord) · <a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">Me déconnecter</a></p>
 </div>

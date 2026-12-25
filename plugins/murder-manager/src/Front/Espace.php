@@ -54,7 +54,12 @@ final class Espace {
 		wp_enqueue_style( 'mm-front' );
 		$user_id = get_current_user_id();
 		if ( ! $user_id ) {
-			return Templates::render( 'login', array( 'redirect' => Pages::espace_url() ) );
+			// Lien de confirmation d'un nouvel e-mail : on y revient après la connexion.
+			$retour = Profil::actif() ? Profil::url( array_filter( array( 'newuseremail' => sanitize_text_field( wp_unslash( $_GET['newuseremail'] ?? '' ) ) ) ) ) : Pages::espace_url(); // phpcs:ignore WordPress.Security.NonceVerification
+			return Templates::render( 'login', array( 'redirect' => $retour ) );
+		}
+		if ( Profil::actif() ) {
+			return Profil::render( $user_id );
 		}
 
 		if ( null !== Router::path() ) {

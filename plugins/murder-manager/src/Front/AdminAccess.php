@@ -8,7 +8,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Les simples membres n'utilisent pas l'admin WordPress : ils sont ramenés vers « Mon espace ».
- * Exceptions : leur page de profil (e-mail, mot de passe) et les points d'entrée des formulaires.
+ * Seuls les points d'entrée des formulaires leur restent ouverts ; leur profil se modifie dans « Mon profil ».
  * Toute personne ayant un autre rôle sur le site garde son accès.
  */
 final class AdminAccess {
@@ -31,13 +31,13 @@ final class AdminAccess {
 
 	/** Pages de wp-admin laissées aux simples membres. */
 	public static function page_allowed( string $page ): bool {
-		return in_array( $page, array( 'admin-post.php', 'admin-ajax.php', 'profile.php' ), true );
+		return in_array( $page, array( 'admin-post.php', 'admin-ajax.php' ), true );
 	}
 
 	public static function redirect(): void {
 		global $pagenow;
 		if ( self::is_simple_member( get_current_user_id() ) && ! self::page_allowed( (string) $pagenow ) ) {
-			wp_safe_redirect( Pages::espace_url() );
+			wp_safe_redirect( in_array( (string) $pagenow, array( 'profile.php', 'user-edit.php' ), true ) ? Profil::url() : Pages::espace_url() );
 			exit;
 		}
 	}

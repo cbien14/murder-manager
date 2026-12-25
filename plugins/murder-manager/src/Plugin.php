@@ -31,6 +31,7 @@ final class Plugin {
 		Admin\DocumentsPage::class,
 		Admin\ScenarioDocuments::class,
 		Front\Espace::class,
+		Front\Profil::class,
 		Lifecycle::class,
 		Discord\OAuth::class,
 		Discord\Publisher::class,

@@ -55,9 +55,9 @@ final class Router {
 
 	/** Les nouvelles adresses doivent être connues de WordPress après une mise à jour du plugin. */
 	public static function maybe_flush(): void {
-		if ( '2' !== get_option( 'mm_rewrite_version' ) ) {
+		if ( '3' !== get_option( 'mm_rewrite_version' ) ) {
 			flush_rewrite_rules( false );
-			update_option( 'mm_rewrite_version', '2' );
+			update_option( 'mm_rewrite_version', '3' );
 		}
 	}
 

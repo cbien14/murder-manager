@@ -150,7 +150,7 @@ final class OAuth {
 			: 'Délier le compte Discord de ce membre ?';
 	}
 
-	private static function form_delier( int $user_id, string $class, string $label ): void {
+	public static function form_delier( int $user_id, string $class, string $label ): void {
 		$confirm = self::confirmation( $user_id );
 		printf(
 			'<form method="post" action="%s" style="display:inline" onsubmit="%s"><input type="hidden" name="action" value="mm_discord_delier"><input type="hidden" name="user" value="%d">%s<button type="submit" class="%s">%s</button></form>',
