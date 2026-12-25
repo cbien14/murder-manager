@@ -47,8 +47,8 @@ defined( 'ABSPATH' ) || exit;
 						<?php endif; ?>
 						<div class="mm-card-body">
 							<div class="mm-badges">
-								<span class="mm-badge mm-statut-<?php echo esc_attr( Partie::statut( $pid ) ); ?>"><?php echo esc_html( Partie::statut_label( $pid ) ); ?></span>
 								<?php echo Scenario::type_badge_html( $sid ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+								<span class="mm-badge mm-statut-<?php echo esc_attr( Partie::statut( $pid ) ); ?>"><?php echo esc_html( Partie::statut_label( $pid ) ); ?></span>
 								<?php if ( Partie::reservee_adherents( $pid ) ) : ?><span class="mm-badge mm-badge-adherents">Adhérent·es</span><?php endif; ?>
 								<?php foreach ( $genres as $g ) : ?><span class="mm-badge mm-badge-genre"><?php echo esc_html( $g ); ?></span><?php endforeach; ?>
 							</div>

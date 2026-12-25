@@ -46,6 +46,8 @@ final class Scenario {
 	public static function register(): void {
 		add_action( 'init', array( self::class, 'register_type' ) );
 		add_action( 'add_meta_boxes_' . self::TYPE, array( self::class, 'add_meta_boxes' ) );
+		// Éditeur classique, comme les parties et les personnages : mêmes encadrés, même mise en page.
+		add_filter( 'use_block_editor_for_post_type', static fn( $use, $type ) => self::TYPE === $type ? false : $use, 10, 2 );
 		add_action( 'save_post_' . self::TYPE, array( self::class, 'save' ), 10, 2 );
 		add_filter( 'wp_insert_post_data', array( self::class, 'statut_catalogue' ), 10, 2 );
 		add_action( 'quick_edit_custom_box', array( self::class, 'edition_rapide' ), 10, 2 );
@@ -288,11 +290,8 @@ final class Scenario {
 		}
 	}
 
-	/** Badge du type (HTML), vide pour une murder : c'est le cas courant, inutile de l'afficher partout. */
+	/** Badge du type de jeu (HTML), Murder compris. */
 	public static function type_badge_html( int $id ): string {
-		if ( self::TYPE_DEFAUT === self::type_jeu( $id ) ) {
-			return '';
-		}
 		return sprintf( '<span class="mm-badge mm-badge-type mm-type-%s">%s</span>', esc_attr( self::type_jeu( $id ) ), esc_html( self::type_label( $id ) ) );
 	}
 
@@ -352,6 +351,16 @@ final class Scenario {
 		add_meta_box( 'mm_scenario_infos', 'Informations', array( self::class, 'render_infos' ), self::TYPE, 'side', 'high' );
 		add_meta_box( 'mm_scenario_personnages', 'Personnages', array( self::class, 'render_personnages' ), self::TYPE, 'normal', 'high' );
 		add_meta_box( 'mm_scenario_note', 'Note d\'intention', array( self::class, 'render_note' ), self::TYPE, 'normal', 'default' );
+		// « Extrait » pour WordPress, « Résumé » partout ailleurs sur le site.
+		remove_meta_box( 'postexcerpt', self::TYPE, 'normal' );
+		add_meta_box( 'postexcerpt', 'Résumé', array( self::class, 'render_resume' ), self::TYPE, 'normal', 'high' );
+	}
+
+	public static function render_resume( \WP_Post $post ): void {
+		printf(
+			'<p class="description">Quelques lignes publiques, affichées dans le catalogue, sur la page de ses parties et dans l\'annonce Discord.</p><textarea name="excerpt" id="excerpt" rows="3" class="widefat">%s</textarea>',
+			esc_textarea( $post->post_excerpt )
+		);
 	}
 
 	public static function render_note( \WP_Post $post ): void {

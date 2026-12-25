@@ -41,8 +41,8 @@ $dates_form   = $retenue ? array( $retenue ) : $dates;
 
 	<div class="mm-partie-infos">
 		<div class="mm-badges">
-			<span class="mm-badge mm-statut-<?php echo esc_attr( $statut ); ?>"><?php echo esc_html( Partie::statut_label( $partie_id ) ); ?></span>
 			<?php echo Scenario::type_badge_html( $scenario_id ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+			<span class="mm-badge mm-statut-<?php echo esc_attr( $statut ); ?>"><?php echo esc_html( Partie::statut_label( $partie_id ) ); ?></span>
 			<?php if ( Partie::reservee_adherents( $partie_id ) ) : ?>
 				<span class="mm-badge mm-badge-adherents">Réservée aux adhérent·es</span>
 			<?php endif; ?>

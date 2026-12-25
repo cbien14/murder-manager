@@ -21,6 +21,7 @@ $compte = array(
 <p><a href="<?php echo esc_url( Router::url() ); ?>">← J'organise</a></p>
 <h2><?php echo esc_html( get_the_title( $partie_id ) ); ?></h2>
 <p class="mm-badges">
+	<?php echo \MurderManager\PostTypes\Scenario::type_badge_html( Partie::scenario_id( $partie_id ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 	<span class="mm-badge mm-statut-<?php echo esc_attr( Partie::statut( $partie_id ) ); ?>"><?php echo esc_html( Partie::statut_label( $partie_id ) ); ?></span>
 	<span class="mm-badge"><?php echo (int) Repository::count( $partie_id, Repository::STATUT_RETENU ); ?> / <?php echo (int) Partie::places_max( $partie_id ); ?> places attribuées</span>
 	<?php if ( 'publish' === get_post_status( $partie_id ) ) : ?><a href="<?php echo esc_url( get_permalink( $partie_id ) ); ?>">Voir la page publique</a><?php endif; ?>

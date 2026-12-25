@@ -16,11 +16,11 @@ class TypesJeuTest extends TestCase {
 		$types = Scenario::types();
 		$this->assertSame( array( 'murder', 'jdr', 'gn', 'autre' ), array_slice( array_keys( $types ), 0, 4 ) );
 
-		// Sans type : murder, sans badge.
+		// Sans type : murder.
 		[ $sid ] = $this->make_scenario();
 		$this->assertSame( 'murder', Scenario::type_jeu( $sid ) );
 		$this->assertSame( 'Murder', Scenario::type_label( $sid ) );
-		$this->assertSame( '', Scenario::type_badge_html( $sid ) );
+		$this->assertStringContainsString( '>Murder</span>', Scenario::type_badge_html( $sid ) );
 
 		Scenario::set_type( $sid, 'jdr' );
 		$this->assertSame( 'jdr', Scenario::type_jeu( $sid ) );

@@ -36,6 +36,7 @@ $mjs         = array_map( array( Util::class, 'user_name' ), Partie::all_mj_ids(
 
 	<div class="mm-partie-infos">
 		<div class="mm-badges">
+			<?php echo \MurderManager\PostTypes\Scenario::type_badge_html( Partie::scenario_id( $partie_id ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 			<span class="mm-badge mm-statut-<?php echo esc_attr( Partie::statut( $partie_id ) ); ?>"><?php echo esc_html( Partie::statut_label( $partie_id ) ); ?></span>
 			<?php if ( $candidature ) : ?>
 				<span class="mm-badge"><?php echo esc_html( Repository::STATUTS[ $candidature->statut ] ); ?></span>
