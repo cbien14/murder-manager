@@ -94,7 +94,7 @@ final class SettingsPage {
 								<option value="<?php echo esc_attr( $slug ); ?>" <?php selected( Settings::get( 'adherent_role' ), $slug ); ?>><?php echo esc_html( translate_user_role( $name ) ); ?></option>
 							<?php endforeach; ?>
 						</select>
-						<p class="description">Les membres ayant ce rôle peuvent candidater aux parties réservées aux adhérent·es.</p>
+						<p class="description">Les membres ayant ce rôle peuvent s'inscrire aux parties réservées aux adhérent·es.</p>
 					</td></tr>
 					<?php self::field( 'adherent_meta_key', 'Ou méta utilisateur', 'Clé de méta utilisateur (ex. renseignée par un plugin d\'adhésion). Laisser vide si inutile.' ); ?>
 					<?php self::field( 'adherent_meta_value', 'Valeur attendue', 'Vide = n\'importe quelle valeur non vide.' ); ?>

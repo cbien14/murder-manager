@@ -140,7 +140,7 @@ final class PartieMetabox {
 		$retenue = (int) get_post_meta( $post->ID, 'date_retenue_id', true );
 		$totals  = $dates ? Repository::dispo_totals( $post->ID ) : array();
 		?>
-		<p class="description">Proposez une ou plusieurs dates : les joueureuses indiqueront leurs disponibilités en candidatant. Vous fixerez ensuite la date depuis l'écran « Candidatures ».</p>
+		<p class="description">Proposez une ou plusieurs dates : les joueureuses indiqueront leurs disponibilités en s'inscrivant. Vous fixerez ensuite la date depuis l'écran « Candidatures ».</p>
 		<table class="widefat mm-dates">
 			<thead><tr><th>Début</th><th>Fin (optionnel)</th><th>Dispos (oui / peut-être)</th><th></th></tr></thead>
 			<tbody id="mm-dates-rows">

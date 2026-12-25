@@ -87,7 +87,7 @@ $champs = array(
 					<?php if ( $tws && ! is_wp_error( $tws ) ) : ?>
 						<datalist id="mm_s_tws"><?php foreach ( $tws as $t ) : ?><option value="<?php echo esc_attr( $t ); ?>"></option><?php endforeach; ?></datalist>
 					<?php endif; ?>
-					<span class="mm-help">Contenus sensibles du scénario, séparés par des virgules. Ils sont affichés sur l'annonce, avant que les joueureuses candidatent.</span>
+					<span class="mm-help">Contenus sensibles du scénario, séparés par des virgules. Ils sont affichés sur l'annonce, avant que les joueureuses s'inscrivent.</span>
 				</p>
 			</div>
 			<p>

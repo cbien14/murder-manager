@@ -60,7 +60,7 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 		<?php endforeach; ?>
 		<?php if ( $avec_mot ) : ?>
 			<section class="mm-section mm-reponses-question">
-				<h3>Mot laissé en candidatant</h3>
+				<h3>Mot laissé à l'inscription</h3>
 				<dl class="mm-reponses-liste">
 					<?php foreach ( $avec_mot as $c ) : ?>
 						<dt><?php echo esc_html( Repository::display_name( $c ) ); ?></dt>

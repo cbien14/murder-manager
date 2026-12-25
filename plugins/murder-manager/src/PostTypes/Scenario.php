@@ -26,7 +26,7 @@ final class Scenario {
 		'autre'  => 'Autre',
 	);
 
-	/** Trigger warnings : saisis librement comme les genres, affichés avant de candidater. */
+	/** Trigger warnings : saisis librement comme les genres, affichés avant de s'inscrire. */
 	public const TAXONOMY_TW = 'mm_trigger_warning';
 
 	public const META = array(

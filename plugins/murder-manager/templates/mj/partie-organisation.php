@@ -106,7 +106,7 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 
 	<fieldset class="mm-fieldset">
 		<legend>Dates proposées</legend>
-		<p class="mm-muted">Les joueureuses indiquent leurs disponibilités en candidatant. Tu fixes ensuite la date dans l'onglet « Candidatures ».</p>
+		<p class="mm-muted">Les joueureuses indiquent leurs disponibilités en s'inscrivant. Tu fixes ensuite la date dans l'onglet « Candidatures ».</p>
 		<table class="mm-table mm-empilable mm-dates">
 			<thead><tr><th>Début</th><th>Fin (facultatif)</th><th>Dispos (oui / peut-être)</th><th></th></tr></thead>
 			<tbody id="mm-dates-rows">
@@ -169,7 +169,7 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 					<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $moment, $value ); ?>><?php echo esc_html( $label ); ?></option>
 				<?php endforeach; ?>
 			</select>
-			<span class="mm-help">Dès la candidature : ses questions obligatoires le sont pour candidater, et tu vois les réponses dans l'onglet Candidatures.</span>
+			<span class="mm-help">Dès la candidature : ses questions obligatoires le sont pour s'inscrire, et tu vois les réponses dans l'onglet Candidatures.</span>
 		</p>
 		<p>
 			<label for="mm_persos_visibilite">Liste des personnages, avant le casting</label>
@@ -208,7 +208,7 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 				<input type="text" id="mm_comj" name="membre" required placeholder="Nom exact sur le site, ou adresse e-mail">
 				<span class="mm-help">Un·e co-MJ gère la partie comme toi et peut lire le scénario et tous les personnages.</span>
 			</p>
-			<p class="mm-case"><label><input type="checkbox" name="confirme" value="1"> L'ajouter même si cette personne a candidaté (sa candidature sera retirée)</label></p>
+			<p class="mm-case"><label><input type="checkbox" name="confirme" value="1"> L'ajouter même si cette personne s'est inscrite (sa candidature sera retirée)</label></p>
 			<p><button type="submit" class="mm-button mm-button-light">Ajouter</button></p>
 		</form>
 	</section>

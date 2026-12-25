@@ -387,7 +387,7 @@ final class OAuth {
 		foreach ( $rows as $r ) {
 			$dup = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE partie_id = %d AND user_id = %d", $r->partie_id, $user_id ) ); // phpcs:ignore WordPress.DB
 			if ( $dup ) {
-				continue; // Le joueur a déjà candidaté sur le site : on garde celle-là.
+				continue; // Le joueur s'est déjà inscrit sur le site : on garde celle-là.
 			}
 			$wpdb->update( $t, array( 'user_id' => $user_id ), array( 'id' => $r->id ) );
 		}

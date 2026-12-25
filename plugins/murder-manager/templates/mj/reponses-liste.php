@@ -23,7 +23,7 @@ if ( ! $rep && ! $c->commentaire ) {
 		<dd><?php echo Validator::format_html( $f, $rep[ $f['id'] ] ?? null ); // phpcs:ignore WordPress.Security.EscapeOutput ?></dd>
 	<?php endforeach; ?>
 	<?php if ( $c->commentaire ) : ?>
-		<dt>Mot laissé en candidatant</dt>
+		<dt>Mot laissé à l'inscription</dt>
 		<dd><?php echo nl2br( esc_html( $c->commentaire ) ); ?></dd>
 	<?php endif; ?>
 </dl>

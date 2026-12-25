@@ -60,7 +60,7 @@ final class Emails {
 			'candidature_joueur'  => array(
 				'groupe' => 'joueurs',
 				'titre'  => 'Candidature enregistrée',
-				'quand'  => 'Quand une personne candidate à une partie.',
+				'quand'  => 'Quand une personne s\'inscrit à une partie.',
 				'sujet'  => 'Candidature enregistrée : {partie}',
 				'corps'  => 'Ta candidature pour <em>{partie}</em> est bien enregistrée. Les MJ te tiendront au courant.',
 				'vars'   => array( 'partie' ),
@@ -132,9 +132,9 @@ final class Emails {
 			'candidature_mj'      => array(
 				'groupe' => 'mj',
 				'titre'  => 'Nouvelle candidature',
-				'quand'  => 'Quand une personne candidate à une de leurs parties.',
+				'quand'  => 'Quand une personne s\'inscrit à une de leurs parties.',
 				'sujet'  => 'Nouvelle candidature : {partie}',
-				'corps'  => '<strong>{joueureuse}</strong> a candidaté pour <em>{partie}</em>.',
+				'corps'  => '<strong>{joueureuse}</strong> s\'est inscrit·e à <em>{partie}</em>.',
 				'vars'   => array( 'partie', 'joueureuse' ),
 			),
 			'desistement'         => array(

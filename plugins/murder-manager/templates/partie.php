@@ -134,7 +134,7 @@ $dates_form   = $retenue ? array( $retenue ) : $dates;
 			<p>Tu gères cette partie. <a class="mm-button" href="<?php echo esc_url( \MurderManager\Mj\Router::partie_url( $partie_id, 'candidatures' ) ); ?>">Gérer les candidatures</a></p>
 
 		<?php elseif ( ! $user_id ) : ?>
-			<p>Connecte-toi pour candidater et indiquer tes disponibilités.</p>
+			<p>Connecte-toi pour t'inscrire et indiquer tes disponibilités.</p>
 			<p class="mm-login-buttons">
 				<a class="mm-button" href="<?php echo esc_url( wp_login_url( get_permalink( $partie_id ) ) ); ?>">Se connecter</a>
 				<?php do_action( 'mm_login_buttons', get_permalink( $partie_id ) ); ?>
@@ -147,7 +147,7 @@ $dates_form   = $retenue ? array( $retenue ) : $dates;
 			<?php if ( $actif ) : ?>
 				<p class="mm-statut-cand">Ta candidature : <strong><?php echo esc_html( Repository::STATUTS[ $candidature->statut ] ); ?></strong></p>
 			<?php elseif ( $candidature && Repository::STATUT_DESISTE === $candidature->statut ) : ?>
-				<p class="mm-muted">Tu as retiré ta candidature. Tu peux candidater à nouveau tant que l'appel est ouvert.</p>
+				<p class="mm-muted">Tu as retiré ta candidature. Tu peux t'inscrire à nouveau tant que l'appel est ouvert.</p>
 			<?php endif; ?>
 
 			<?php if ( true === $can_apply ) : ?>
@@ -197,7 +197,7 @@ $dates_form   = $retenue ? array( $retenue ) : $dates;
 						<label for="mm-commentaire">Un mot pour les MJ (contraintes, envies…)</label>
 						<textarea id="mm-commentaire" name="commentaire" rows="3"><?php echo esc_textarea( $actif ? (string) $candidature->commentaire : '' ); ?></textarea>
 					</p>
-					<p><button type="submit" class="mm-button"><?php echo $actif ? 'Mettre à jour ma candidature' : 'Je candidate'; ?></button></p>
+					<p><button type="submit" class="mm-button"><?php echo $actif ? 'Mettre à jour ma candidature' : 'Je m\'inscris'; ?></button></p>
 				</form>
 			<?php elseif ( ! $actif ) : ?>
 				<p class="mm-notice mm-notice-error"><?php echo esc_html( $can_apply->get_error_message() ); ?></p>

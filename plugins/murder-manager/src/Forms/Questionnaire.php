@@ -89,7 +89,7 @@ final class Questionnaire {
 		if ( ! $resp ) {
 			return ! $schema;
 		}
-		// Retenu·e après avoir candidaté : les vœux de personnages lui sont maintenant demandés.
+		// Retenu·e après s'être inscrit·e : les vœux de personnages lui sont maintenant demandés.
 		foreach ( $schema as $f ) {
 			if ( 'voeux' === $f['type'] && ! isset( $resp[ $f['id'] ] ) ) {
 				return false;

@@ -281,7 +281,7 @@ final class Parties {
 	/* ---- Co-MJ ---- */
 
 	/**
-	 * Ajoute un co-MJ. S'il a candidaté, il faut confirmer : il verra l'intrigue et ne pourra plus jouer.
+	 * Ajoute un co-MJ. S'il s'est inscrit, il faut confirmer : il verra l'intrigue et ne pourra plus jouer.
 	 *
 	 * @return string|WP_Error message à afficher
 	 */
@@ -296,7 +296,7 @@ final class Parties {
 		$c = Repository::find( $partie_id, $user_id );
 		if ( $c && in_array( $c->statut, Repository::ACTIFS, true ) ) {
 			if ( ! $confirme ) {
-				return new WP_Error( 'mm_candidat', sprintf( '%s a candidaté à cette partie : en devenant co-MJ, cette personne verra l\'intrigue et ne pourra plus y jouer. Coche la case de confirmation pour l\'ajouter quand même.', Util::user_name( $user_id ) ) );
+				return new WP_Error( 'mm_candidat', sprintf( '%s s\'est inscrit·e à cette partie : en devenant co-MJ, cette personne verra l\'intrigue et ne pourra plus y jouer. Coche la case de confirmation pour l\'ajouter quand même.', Util::user_name( $user_id ) ) );
 			}
 			$retrait = Service::withdraw( $partie_id, $user_id );
 			if ( is_wp_error( $retrait ) ) {

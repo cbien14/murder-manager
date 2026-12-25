@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Service {
 
-	/** Statuts de partie où l'on peut encore candidater. */
+	/** Statuts de partie où l'on peut encore s'inscrire. */
 	public const STATUTS_CANDIDATURE = array( Partie::STATUT_APPEL, Partie::STATUT_DATE_FIGEE );
 
 	private static function lock( int $partie_id ): bool {
@@ -31,11 +31,11 @@ final class Service {
 	}
 
 	/**
-	 * Vérifie si un utilisateur peut candidater (sans tenir compte d'une candidature existante).
+	 * Vérifie si un utilisateur peut s'inscrire (sans tenir compte d'une candidature existante).
 	 */
 	public static function can_apply( int $partie_id, int $user_id ): bool|WP_Error {
 		if ( ! $user_id ) {
-			return new WP_Error( 'mm_login', 'Connectez-vous pour candidater.' );
+			return new WP_Error( 'mm_login', 'Connectez-vous pour vous inscrire.' );
 		}
 		if ( Partie::TYPE !== get_post_type( $partie_id ) || 'publish' !== get_post_status( $partie_id ) ) {
 			return new WP_Error( 'mm_partie', 'Partie introuvable.' );
