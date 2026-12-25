@@ -96,7 +96,7 @@ $mjs         = array_map( array( Util::class, 'user_name' ), Partie::all_mj_ids(
 
 	<?php if ( $table ) : ?>
 		<section class="mm-section">
-			<h3>La table</h3>
+			<h3>La partie</h3>
 			<table class="mm-table">
 				<thead><tr><th>Joueureuse</th><?php if ( $voir_persos ) : ?><th>Personnage</th><th>Présentation</th><?php endif; ?></tr></thead>
 				<tbody>
