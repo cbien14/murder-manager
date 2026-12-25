@@ -69,6 +69,7 @@ $pagination = $pages > 1 ? paginate_links(
 				</p>
 			<?php endif; ?>
 			<p><label for="mm_i_n<?php echo (int) $iid; ?>"><?php echo $scenarios ? 'Ou titre d\'un nouveau scénario' : 'Titre du scénario'; ?></label><input type="text" id="mm_i_n<?php echo (int) $iid; ?>" name="mm_data[nouveau_scenario]" <?php echo $scenarios ? '' : 'required'; ?>></p>
+			<p><label for="mm_i_y<?php echo (int) $iid; ?>">Type de jeu du nouveau scénario</label><?php echo Scenario::type_select( 0, 'mm_i_y' . $iid, '', (string) ( $d['type_jeu'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
 			<p><label for="mm_i_t<?php echo (int) $iid; ?>">Titre de la partie</label><input type="text" id="mm_i_t<?php echo (int) $iid; ?>" name="mm_data[titre]" value="<?php echo esc_attr( (string) ( $d['titre'] ?? '' ) ); ?>"></p>
 			<fieldset class="mm-fieldset">
 				<legend>Dates</legend>

@@ -55,7 +55,7 @@ final class FormSchema {
 			array(
 				'id'       => 'experience',
 				'type'     => 'choice',
-				'label'    => 'Ton expérience des murders',
+				'label'    => 'Ton expérience de ce type de jeu',
 				'required' => true,
 				'options'  => array( 'Première fois', 'Quelques parties', 'Joueur·se aguerri·e' ),
 			),

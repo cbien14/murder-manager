@@ -97,6 +97,14 @@ final class StatsPage {
 			(int) $p['origine']['site'],
 			(int) $p['origine']['discord']
 		);
+		echo '<h3>Parties jouées par type de jeu</h3>';
+		$types  = \MurderManager\PostTypes\Scenario::types();
+		$lignes = array();
+		foreach ( $p['types'] as $slug => $n ) {
+			$lignes[] = array( $types[ $slug ] ?? $slug, $n );
+		}
+		self::tableau( array( 'Type de jeu', 'Parties jouées' ), $lignes, 'Aucune partie jouée sur la période.' );
+
 		echo '<h3>Parties jouées par mois</h3>';
 		$lignes = array();
 		foreach ( $p['par_mois'] as $mois => $n ) {

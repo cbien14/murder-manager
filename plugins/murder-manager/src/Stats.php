@@ -184,6 +184,7 @@ final class Stats {
 
 		// Scénarios et MJ.
 		$scenarios = array();
+		$types     = array();
 		$mjs       = array();
 		foreach ( $parties as $p ) {
 			$jouee = Partie::STATUT_JOUEE === $p['statut'];
@@ -193,6 +194,8 @@ final class Stats {
 			if ( $jouee ) {
 				$sid               = Partie::scenario_id( $p['id'] );
 				$scenarios[ $sid ] = ( $scenarios[ $sid ] ?? 0 ) + 1;
+				$type              = Scenario::type_jeu( $sid );
+				$types[ $type ]    = ( $types[ $type ] ?? 0 ) + 1;
 			}
 			foreach ( Partie::all_mj_ids( $p['id'] ) as $mj ) {
 				$mjs[ $mj ] ??= array( 'jouees' => 0, 'a_venir' => 0 );
@@ -200,6 +203,7 @@ final class Stats {
 			}
 		}
 		arsort( $scenarios );
+		arsort( $types );
 		uasort( $mjs, static fn( $a, $b ) => array( $b['jouees'], $b['a_venir'] ) <=> array( $a['jouees'], $a['a_venir'] ) );
 
 		return array(
@@ -209,6 +213,7 @@ final class Stats {
 				'a_venir'  => count( $parties ) - count( $jouees ) - $annulees,
 				'par_mois' => $par_mois,
 				'origine'  => $origine,
+				'types'    => $types,
 			),
 			'remplissage'  => $taux ? array_sum( $taux ) / count( $taux ) : null,
 			'joueurs'      => array(

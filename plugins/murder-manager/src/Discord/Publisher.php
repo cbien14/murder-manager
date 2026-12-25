@@ -83,8 +83,7 @@ final class Publisher {
 			return true;
 		}
 
-		$sid                = Partie::scenario_id( $partie_id );
-		$payload['content'] = '🔍 **Nouvel appel à joueureuses' . ( $sid ? ' : ' . get_the_title( $sid ) : '' ) . ' !**';
+		$payload['content'] = self::contenu( $partie_id );
 		$result             = Client::create_message( $channel_id, $payload );
 		if ( is_wp_error( $result ) ) {
 			return $result;
@@ -113,6 +112,12 @@ final class Publisher {
 		} else {
 			error_log( 'Murder Manager : fil Discord non créé pour la partie ' . $partie_id . ' : ' . $result->get_error_message() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 		}
+	}
+
+	/** Texte du nouveau message. Type de jeu toujours précisé : le salon reçoit des murders, des JDR, des GN… */
+	public static function contenu( int $partie_id ): string {
+		$sid = Partie::scenario_id( $partie_id );
+		return '🔍 **Nouvel appel à joueureuses : ' . Scenario::type_label( $sid ) . ( $sid ? ' — ' . get_the_title( $sid ) : '' ) . ' !**';
 	}
 
 	public static function embed( int $partie_id ): array {

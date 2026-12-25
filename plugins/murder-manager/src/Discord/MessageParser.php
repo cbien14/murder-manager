@@ -17,12 +17,19 @@ final class MessageParser {
 		'octobre' => 10, 'oct' => 10, 'novembre' => 11, 'nov' => 11, 'decembre' => 12, 'dec' => 12,
 	);
 
-	private const MOTS_CLES = '/\b(murder|partie|session|sc[ée]nario|places?|joueur|joueuse|joueureuses?|inscri|gn|enqu[êe]te|mj)\b/iu';
+	private const MOTS_CLES = '/\b(murder|partie|session|sc[ée]nario|places?|joueur|joueuse|joueureuses?|inscri|gn|jdr|enqu[êe]te|mj)\b/iu';
+
+	/** Mots qui trahissent le type de jeu, dans l'ordre de priorité. */
+	private const TYPES = array(
+		'jdr'    => '/\b(jdr|jeux? de r[ôo]les?)\b/iu',
+		'gn'     => '/\b(gn|grandeur nature)\b/iu',
+		'murder' => '/\bmurders?\b/iu',
+	);
 
 	/**
 	 * @param string $content  texte du message
 	 * @param int    $posted   timestamp de publication (pour deviner l'année)
-	 * @return array{titre:string,scenario_id:int,dates:string[],lieu:string,places:int,est_annonce:bool}
+	 * @return array{titre:string,scenario_id:int,type_jeu:string,dates:string[],lieu:string,places:int,est_annonce:bool}
 	 */
 	public static function parse( string $content, int $posted ): array {
 		$dates = array_values( array_unique( array_merge( self::discord_timestamps( $content ), self::french_dates( $content, $posted ) ) ) );
@@ -32,11 +39,22 @@ final class MessageParser {
 		return array(
 			'titre'       => self::title( $content ),
 			'scenario_id' => $scenario,
+			'type_jeu'    => $scenario ? \MurderManager\PostTypes\Scenario::type_jeu( $scenario ) : self::type_jeu( $content ),
 			'dates'       => $dates,
 			'lieu'        => self::lieu( $content ),
 			'places'      => self::places( $content ),
 			'est_annonce' => (bool) ( $dates || $scenario ) && ( $scenario || preg_match( self::MOTS_CLES, $content ) ),
 		);
+	}
+
+	/** Type de jeu deviné d'après les mots du message ('' si rien ne le dit). */
+	public static function type_jeu( string $content ): string {
+		foreach ( self::TYPES as $type => $regex ) {
+			if ( preg_match( $regex, $content ) ) {
+				return $type;
+			}
+		}
+		return '';
 	}
 
 	private static function norm( string $s ): string {

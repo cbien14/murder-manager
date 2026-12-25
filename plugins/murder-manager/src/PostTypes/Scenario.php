@@ -4,13 +4,27 @@ namespace MurderManager\PostTypes;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Scénario de murder. Titre et résumé sont publics ; personnages et questionnaire modèle sont réservés
+ * Scénario de jeu : murder par défaut, ou JDR, GN… (type de jeu). Titre et résumé sont publics ; personnages et questionnaire modèle sont réservés
  * à l'auteur, aux personnes avec qui il le partage et aux MJ des parties qui l'utilisent (voir Roles).
  */
 final class Scenario {
 
 	public const TYPE     = 'mm_scenario';
 	public const TAXONOMY = 'mm_genre';
+
+	/** Type de jeu (Murder, JDR, GN…) : un seul par scénario, ses parties en héritent. */
+	public const TAXONOMY_TYPE = 'mm_type_jeu';
+
+	/** Type d'un scénario qui n'en a pas : tous les scénarios d'avant les types sont des murders. */
+	public const TYPE_DEFAUT = 'murder';
+
+	/** Types créés d'office ; les admins peuvent en ajouter d'autres. */
+	public const TYPES_INITIAUX = array(
+		'murder' => 'Murder',
+		'jdr'    => 'JDR',
+		'gn'     => 'GN',
+		'autre'  => 'Autre',
+	);
 
 	/** Trigger warnings : saisis librement comme les genres, affichés avant de candidater. */
 	public const TAXONOMY_TW = 'mm_trigger_warning';
@@ -84,6 +98,33 @@ final class Scenario {
 				),
 			)
 		);
+
+		register_taxonomy(
+			self::TAXONOMY_TYPE,
+			array( self::TYPE ),
+			array(
+				'labels'            => array(
+					'name'          => 'Types de jeu',
+					'singular_name' => 'Type de jeu',
+					'add_new_item'  => 'Ajouter un type de jeu',
+					'menu_name'     => 'Types de jeu',
+				),
+				'hierarchical'      => false,
+				'public'            => false,
+				'show_ui'           => true,
+				'show_in_rest'      => true,
+				'show_admin_column' => true,
+				'meta_box_cb'       => false, // Choix unique : liste déroulante dans « Informations ».
+				'rewrite'           => false,
+				'capabilities'      => array(
+					'manage_terms' => 'mm_manage_all',
+					'edit_terms'   => 'mm_manage_all',
+					'delete_terms' => 'mm_manage_all',
+					'assign_terms' => 'mm_organize',
+				),
+			)
+		);
+		self::types_initiaux();
 
 		register_taxonomy(
 			self::TAXONOMY_TW,
@@ -200,6 +241,71 @@ final class Scenario {
 		return 'publish' === get_post_status( $id ) ? sprintf( '<a href="%s">%s</a>', esc_url( get_permalink( $id ) ), $titre ) : $titre;
 	}
 
+	/* ---- Types de jeu ---- */
+
+	/**
+	 * Crée les types de départ quand la liste est vide (installation). Un admin peut ensuite
+	 * les renommer, en ajouter ou en supprimer : ils ne reviennent que si la liste est vidée.
+	 */
+	private static function types_initiaux(): void {
+		if ( (int) wp_count_terms( array( 'taxonomy' => self::TAXONOMY_TYPE, 'hide_empty' => false ) ) > 0 ) {
+			return;
+		}
+		foreach ( self::TYPES_INITIAUX as $slug => $nom ) {
+			wp_insert_term( $nom, self::TAXONOMY_TYPE, array( 'slug' => $slug ) );
+		}
+	}
+
+	/** @return array<string,string> slug => nom, Murder en premier */
+	public static function types(): array {
+		self::types_initiaux();
+		$termes = get_terms( array( 'taxonomy' => self::TAXONOMY_TYPE, 'hide_empty' => false ) );
+		$types  = array();
+		foreach ( is_wp_error( $termes ) ? array() : $termes as $t ) {
+			$types[ $t->slug ] = $t->name;
+		}
+		$ordre = array_flip( array_keys( self::TYPES_INITIAUX ) );
+		uksort( $types, static fn( $a, $b ) => array( $ordre[ $a ] ?? 99, $types[ $a ] ) <=> array( $ordre[ $b ] ?? 99, $types[ $b ] ) );
+		return $types ?: array( self::TYPE_DEFAUT => self::TYPES_INITIAUX[ self::TYPE_DEFAUT ] );
+	}
+
+	/** Slug du type de jeu du scénario (Murder s'il n'en a pas). */
+	public static function type_jeu( int $id ): string {
+		$slugs = $id ? wp_get_post_terms( $id, self::TAXONOMY_TYPE, array( 'fields' => 'slugs' ) ) : array();
+		return ! is_wp_error( $slugs ) && $slugs ? (string) $slugs[0] : self::TYPE_DEFAUT;
+	}
+
+	public static function type_label( int $id ): string {
+		$slug = self::type_jeu( $id );
+		return self::types()[ $slug ] ?? self::TYPES_INITIAUX[ self::TYPE_DEFAUT ];
+	}
+
+	/** Change le type ; un type inconnu est ignoré. */
+	public static function set_type( int $id, string $slug ): void {
+		$slug = sanitize_key( $slug );
+		if ( isset( self::types()[ $slug ] ) ) {
+			wp_set_object_terms( $id, $slug, self::TAXONOMY_TYPE );
+		}
+	}
+
+	/** Badge du type (HTML), vide pour une murder : c'est le cas courant, inutile de l'afficher partout. */
+	public static function type_badge_html( int $id ): string {
+		if ( self::TYPE_DEFAUT === self::type_jeu( $id ) ) {
+			return '';
+		}
+		return sprintf( '<span class="mm-badge mm-badge-type mm-type-%s">%s</span>', esc_attr( self::type_jeu( $id ) ), esc_html( self::type_label( $id ) ) );
+	}
+
+	/** Liste déroulante du type de jeu, pour les formulaires du site et de l'admin. */
+	public static function type_select( int $id, string $html_id, string $class = '', string $choisi = '' ): string {
+		$choisi = $choisi ?: self::type_jeu( $id );
+		$html   = sprintf( '<select id="%s" name="mm_data[type_jeu]" class="%s">', esc_attr( $html_id ), esc_attr( $class ) );
+		foreach ( self::types() as $slug => $nom ) {
+			$html .= sprintf( '<option value="%s"%s>%s</option>', esc_attr( $slug ), selected( $slug, $choisi, false ), esc_html( $nom ) );
+		}
+		return $html . '</select>';
+	}
+
 	/** @return string[] trigger warnings du scénario */
 	public static function trigger_warnings( int $id ): array {
 		$noms = $id ? wp_get_post_terms( $id, self::TAXONOMY_TW, array( 'fields' => 'names' ) ) : array();
@@ -267,6 +373,7 @@ final class Scenario {
 			'<p><label><input type="checkbox" name="mm_data[ouvert_mj]" value="1" %s> <strong>Tout membre peut proposer une partie avec ce scénario</strong></label><br><span class="description">Le MJ de cette partie verra ses personnages et son questionnaire modèle, sans pouvoir les modifier.</span></p>',
 			checked( self::ouvert( $post->ID ), true, false )
 		);
+		printf( '<p><label for="mm_type_jeu"><strong>Type de jeu</strong></label><br>%s</p>', self::type_select( $post->ID, 'mm_type_jeu', 'widefat' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 		$fields = array(
 			'joueurs_min' => array( 'Joueureuses min.', 'number' ),
 			'joueurs_max' => array( 'Joueureuses max.', 'number' ),

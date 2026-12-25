@@ -42,12 +42,15 @@ final class Scenarios {
 			}
 			update_post_meta( $scenario_id, $key, $valeur );
 		}
+		if ( array_key_exists( 'type_jeu', $data ) ) {
+			Scenario::set_type( $scenario_id, (string) $data['type_jeu'] );
+		}
 	}
 
 	/**
 	 * Crée (0) ou modifie un scénario.
 	 *
-	 * @param array $data  titre, resume, description, genre, trigger_warnings, catalogue + Scenario::META
+	 * @param array $data  titre, resume, description, type_jeu, genre, trigger_warnings, catalogue + Scenario::META
 	 * @param array $image entrée de $_FILES, optionnelle
 	 */
 	public static function save( int $scenario_id, int $user_id, array $data, array $image = array() ): int|WP_Error {

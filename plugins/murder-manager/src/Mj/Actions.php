@@ -386,7 +386,7 @@ final class Actions {
 		$sid     = absint( $data['scenario_id'] ?? 0 );
 		$nouveau = sanitize_text_field( $data['nouveau_scenario'] ?? '' );
 		if ( Importer::STATUT_A_VALIDER === $import->statut && '' !== $nouveau ) {
-			$sid = Scenarios::save( 0, $user_id, array( 'titre' => $nouveau ) );
+			$sid = Scenarios::save( 0, $user_id, array( 'titre' => $nouveau, 'type_jeu' => sanitize_key( $data['type_jeu'] ?? '' ) ) );
 		} elseif ( ! Roles::can_use_scenario( $user_id, $sid ) ) {
 			$sid = new WP_Error( 'mm_scenario', 'Choisis un scénario de la liste ou donne le titre d\'un nouveau.' );
 		}

@@ -3,8 +3,10 @@
  * Liste de parties (cartes).
  * Surchargeable : {theme}/murder-manager/appels.php
  *
- * @var int[]  $parties
- * @var string $titre
+ * @var int[]                $parties
+ * @var string               $titre
+ * @var array<string,string> $types type de jeu => nom, pour le filtre (vide : pas de filtre)
+ * @var string               $type  type filtré ('' : tous)
  */
 
 use MurderManager\PostTypes\Partie;
@@ -16,6 +18,14 @@ defined( 'ABSPATH' ) || exit;
 ?>
 <div class="mm mm-appels">
 	<?php if ( $titre ) : ?><h2><?php echo esc_html( $titre ); ?></h2><?php endif; ?>
+	<?php if ( ! empty( $types ) ) : ?>
+		<nav class="mm-filtre-types" aria-label="Type de jeu">
+			<a href="<?php echo esc_url( remove_query_arg( 'type' ) ); ?>"<?php echo '' === $type ? ' aria-current="true"' : ''; ?>>Tous</a>
+			<?php foreach ( $types as $slug => $nom ) : ?>
+				<a href="<?php echo esc_url( add_query_arg( 'type', $slug ) ); ?>"<?php echo $slug === $type ? ' aria-current="true"' : ''; ?>><?php echo esc_html( $nom ); ?></a>
+			<?php endforeach; ?>
+		</nav>
+	<?php endif; ?>
 	<?php if ( ! $parties ) : ?>
 		<p class="mm-muted">Aucune partie pour le moment. Reviens bientôt !</p>
 	<?php else : ?>
@@ -38,6 +48,7 @@ defined( 'ABSPATH' ) || exit;
 						<div class="mm-card-body">
 							<div class="mm-badges">
 								<span class="mm-badge mm-statut-<?php echo esc_attr( Partie::statut( $pid ) ); ?>"><?php echo esc_html( Partie::statut_label( $pid ) ); ?></span>
+								<?php echo Scenario::type_badge_html( $sid ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 								<?php if ( Partie::reservee_adherents( $pid ) ) : ?><span class="mm-badge mm-badge-adherents">Adhérent·es</span><?php endif; ?>
 								<?php foreach ( $genres as $g ) : ?><span class="mm-badge mm-badge-genre"><?php echo esc_html( $g ); ?></span><?php endforeach; ?>
 							</div>

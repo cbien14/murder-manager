@@ -60,6 +60,11 @@ $champs = array(
 				<?php foreach ( $champs as $cle => [ $label, $type ] ) : ?>
 					<p><label for="mm_s_<?php echo esc_attr( $cle ); ?>"><?php echo esc_html( $label ); ?></label><input type="<?php echo esc_attr( $type ); ?>" <?php echo 'number' === $type ? 'min="0" max="200"' : ''; ?> id="mm_s_<?php echo esc_attr( $cle ); ?>" name="mm_data[<?php echo esc_attr( $cle ); ?>]" value="<?php echo esc_attr( Router::old( $cle, $meta( $cle ) ) ); ?>"></p>
 				<?php endforeach; ?>
+				<p>
+					<label for="mm_s_type">Type de jeu</label>
+					<?php echo Scenario::type_select( $scenario_id, 'mm_s_type', '', (string) Router::old( 'type_jeu', '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+					<span class="mm-help">Murder, JDR, GN… Ses parties en héritent.</span>
+				</p>
 				<?php
 				$genres = get_terms( array( 'taxonomy' => Scenario::TAXONOMY, 'hide_empty' => false, 'fields' => 'names' ) );
 				$genre  = $scenario_id ? implode( ', ', wp_get_post_terms( $scenario_id, Scenario::TAXONOMY, array( 'fields' => 'names' ) ) ) : '';

@@ -67,6 +67,14 @@ final class Menu {
 	public static function menu(): void {
 		add_menu_page( 'Murders', 'Murders', 'mm_organize', self::SLUG, array( Dashboard::class, 'render' ), 'dashicons-search', 26 );
 		add_submenu_page( self::SLUG, 'Tableau de bord', 'Tableau de bord', 'mm_organize', self::SLUG, array( Dashboard::class, 'render' ) );
+		add_action(
+			'admin_menu',
+			static function () {
+				// Liste des types de jeu (Murder, JDR, GN…), modifiable par les admins.
+				add_submenu_page( self::SLUG, 'Types de jeu', 'Types de jeu', 'mm_manage_all', 'edit-tags.php?taxonomy=' . Scenario::TAXONOMY_TYPE . '&post_type=' . Scenario::TYPE );
+			},
+			30
+		);
 	}
 
 	public static function assets(): void {

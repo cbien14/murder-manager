@@ -25,6 +25,13 @@
 .mm .mm-statut-jouee { background: #eee; color: #555; }
 .mm .mm-statut-annulee { background: #fbe9e7; border-color: #f1c0ba; color: var(--mm-err); }
 .mm .mm-badge-adherents { background: #fff4e0; border-color: #f0d49a; color: var(--mm-warn); }
+.mm .mm-badge-type { background: var(--mm-accent); border-color: var(--mm-accent); color: var(--mm-accent-contrast); }
+.mm .mm-filtre-types { display: flex; flex-wrap: wrap; gap: .4em; margin: 0 0 1em; }
+.mm .mm-filtre-types a {
+	padding: .25em .8em; border-radius: 999px; border: 1px solid var(--mm-border);
+	background: var(--mm-bg-soft); text-decoration: none; color: inherit;
+}
+.mm .mm-filtre-types a[aria-current] { background: var(--mm-accent); border-color: var(--mm-accent); color: var(--mm-accent-contrast); }
 .mm .mm-tw {
 	display: flex; flex-wrap: wrap; align-items: center; gap: .4em; margin: .4em 0 .8em;
 	padding: .5em .8em; border-left: 4px solid var(--mm-err); background: #fbe9e7; border-radius: var(--mm-radius);
