@@ -377,10 +377,10 @@ final class Billetterie {
 			Contributions::ajouter( $ligne );
 		}
 		if ( Contributions::PAYE === $ligne['statut'] ) {
-			Mail::to_users(
+			\MurderManager\Emails::envoyer(
+				'paf_recu',
 				(int) $c->user_id,
-				'PAF reçu : ' . wp_specialchars_decode( get_the_title( $partie_id ), ENT_QUOTES ),
-				sprintf( '<p>Nous avons bien reçu ton PAF de %s pour <strong>%s</strong>. Merci !</p>', esc_html( Contributions::euros( $ligne['montant'] ) ), esc_html( get_the_title( $partie_id ) ) )
+				array( 'partie' => get_the_title( $partie_id ), 'montant' => Contributions::euros( $ligne['montant'] ) )
 			);
 			do_action( 'mm_contribution_payee', $c->id );
 		}

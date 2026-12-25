@@ -140,7 +140,7 @@ final class CandidaturesPage {
 								<?php if ( (int) $d->id === $retenue ) : ?>
 									<strong>✔ Date retenue</strong>
 								<?php else : ?>
-									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('Fixer cette date ? Les candidat·es indisponibles passeront en liste d\'attente et tout le monde sera prévenu.');">
+									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( 'Fixer cette date ? Les candidat·es indisponibles passeront en liste d\'attente' . \MurderManager\Emails::si_actif( 'date_fixee', ' et tout le monde sera prévenu' ) . '.' ); ?>');">
 										<?php wp_nonce_field( 'mm_fix_date_' . $partie_id ); ?>
 										<input type="hidden" name="action" value="mm_fix_date">
 										<input type="hidden" name="partie" value="<?php echo (int) $partie_id; ?>">
@@ -196,7 +196,7 @@ final class CandidaturesPage {
 		$partie_id = absint( $_POST['partie'] ?? 0 );
 		check_admin_referer( 'mm_fix_date_' . $partie_id );
 		self::guard( $partie_id );
-		self::back( $partie_id, Service::fix_date( $partie_id, absint( $_POST['date'] ?? 0 ) ), 'Date fixée, les candidat·es ont été prévenu·es.' );
+		self::back( $partie_id, Service::fix_date( $partie_id, absint( $_POST['date'] ?? 0 ) ), 'Date fixée' . \MurderManager\Emails::si_actif( 'date_fixee', ', les candidat·es ont été prévenu·es' ) . '.' );
 	}
 
 	public static function handle_status(): void {

@@ -128,7 +128,7 @@ final class DocumentsPage {
 			</table>
 
 			<?php if ( $pending ) : ?>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:1em" onsubmit="return confirm('Distribuer les documents ? Chaque joueureuse retenu·e recevra un e-mail.');">
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:1em" onsubmit="return confirm('<?php echo esc_js( 'Distribuer les documents ?' . \MurderManager\Emails::si_actif( 'documents', ' Chaque joueureuse retenu·e recevra un e-mail.' ) ); ?>');">
 					<?php wp_nonce_field( 'mm_doc_distribute_' . $partie_id ); ?>
 					<input type="hidden" name="action" value="mm_doc_distribute">
 					<input type="hidden" name="partie" value="<?php echo (int) $partie_id; ?>">
@@ -204,7 +204,7 @@ final class DocumentsPage {
 		check_admin_referer( 'mm_doc_distribute_' . $partie_id );
 		self::guard( $partie_id );
 		$n = Documents::distribute( $partie_id );
-		self::back( $partie_id, true, sprintf( '%d document(s) distribué(s), les joueureuses ont été prévenu·es.', $n ) );
+		self::back( $partie_id, true, sprintf( '%d document(s) distribué(s)' . \MurderManager\Emails::si_actif( 'documents', ', les joueureuses ont été prévenu·es' ) . '.', $n ) );
 	}
 
 	public static function notify( int $partie_id, int $n ): void {
@@ -215,11 +215,11 @@ final class DocumentsPage {
 			if ( ! $c->user_id ) {
 				continue;
 			}
-			Mail::to_users(
+			\MurderManager\Emails::envoyer(
+				'documents',
 				(int) $c->user_id,
-				'Tes documents pour ' . get_the_title( $partie_id ),
-				sprintf( '<p>Les MJ ont distribué les documents de <em>%s</em> : ta fiche et les documents de jeu t\'attendent dans ton espace.</p>', esc_html( get_the_title( $partie_id ) ) )
-					. Mail::link( Pages::espace_url( $partie_id ), 'Ouvrir mon espace' )
+				array( 'partie' => get_the_title( $partie_id ) ),
+				Mail::link( Pages::espace_url( $partie_id ), 'Ouvrir mon espace' )
 			);
 		}
 	}

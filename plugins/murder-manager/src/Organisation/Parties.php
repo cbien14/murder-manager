@@ -172,14 +172,11 @@ final class Parties {
 
 	public static function demander_validation( int $partie_id ): void {
 		update_post_meta( $partie_id, 'validation_demandee', 1 );
-		Mail::to_users(
+		\MurderManager\Emails::envoyer(
+			'validation_demandee',
 			get_users( array( 'capability' => 'mm_manage_all', 'fields' => 'ID' ) ),
-			'Partie à valider : ' . get_the_title( $partie_id ),
-			sprintf(
-				'<p><strong>%s</strong> propose la partie <em>%s</em> et demande l\'ouverture de l\'appel à joueureuses.</p>',
-				esc_html( Util::user_name( (int) get_post_field( 'post_author', $partie_id ) ) ),
-				esc_html( get_the_title( $partie_id ) )
-			) . Mail::link( admin_url( 'admin.php?page=mm' ), 'Voir la demande' )
+			array( 'partie' => get_the_title( $partie_id ), 'auteur' => Util::user_name( (int) get_post_field( 'post_author', $partie_id ) ) ),
+			Mail::link( admin_url( 'admin.php?page=mm' ), 'Voir la demande' )
 		);
 	}
 
@@ -207,14 +204,12 @@ final class Parties {
 		if ( $ok ) {
 			update_post_meta( $partie_id, 'validee', 1 );
 			self::publier( $partie_id );
-			$texte = '<p>Ta partie <em>%s</em> est validée : l\'appel à joueureuses est ouvert.</p>';
-		} else {
-			$texte = '<p>L\'ouverture de l\'appel pour <em>%s</em> n\'a pas été acceptée en l\'état. Vois avec un·e admin de l\'association, puis refais une demande.</p>';
 		}
-		Mail::to_users(
+		\MurderManager\Emails::envoyer(
+			$ok ? 'partie_validee' : 'partie_refusee',
 			Partie::all_mj_ids( $partie_id ),
-			( $ok ? 'Partie validée : ' : 'Partie non validée : ' ) . $titre,
-			sprintf( $texte, esc_html( $titre ) ) . Mail::link( Router::partie_url( $partie_id ), 'Gérer ma partie' )
+			array( 'partie' => $titre ),
+			Mail::link( Router::partie_url( $partie_id ), 'Gérer ma partie' )
 		);
 		return true;
 	}
@@ -309,11 +304,11 @@ final class Parties {
 			}
 		}
 		update_post_meta( $partie_id, 'mj_ids', array_merge( Partie::mj_ids( $partie_id ), array( $user_id ) ) );
-		Mail::to_users(
+		\MurderManager\Emails::envoyer(
+			'co_mj',
 			$user_id,
-			'Tu es co-MJ : ' . get_the_title( $partie_id ),
-			sprintf( '<p>Tu as été ajouté·e comme co-MJ de <em>%s</em> : tu peux maintenant gérer cette partie depuis ton espace.</p>', esc_html( get_the_title( $partie_id ) ) )
-				. Mail::link( Router::partie_url( $partie_id ), 'Gérer la partie' )
+			array( 'partie' => get_the_title( $partie_id ) ),
+			Mail::link( Router::partie_url( $partie_id ), 'Gérer la partie' )
 		);
 		return sprintf( '%s est maintenant co-MJ.', Util::user_name( $user_id ) );
 	}

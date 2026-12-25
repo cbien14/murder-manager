@@ -74,7 +74,7 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 
 <?php
 if ( $a_envoyer ) {
-	Router::bouton( 'doc_distribuer', $partie_id, sprintf( 'Distribuer %d document(s) aux joueureuses', $a_envoyer ), array(), '', 'Distribuer les documents ? Chaque joueureuse retenu·e recevra un e-mail.' );
+	Router::bouton( 'doc_distribuer', $partie_id, sprintf( 'Distribuer %d document(s) aux joueureuses', $a_envoyer ), array(), '', 'Distribuer les documents ?' . \MurderManager\Emails::si_actif( 'documents', ' Chaque joueureuse retenu·e recevra un e-mail.' ) );
 }
 ?>
 

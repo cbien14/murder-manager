@@ -36,6 +36,7 @@ final class Plugin {
 		Discord\Publisher::class,
 		Discord\Importer::class,
 		Admin\SettingsPage::class,
+		Admin\EmailsPage::class,
 		Admin\DiscordImportsPage::class,
 		HelloAsso\Adhesions::class,
 		HelloAsso\Contributions::class,

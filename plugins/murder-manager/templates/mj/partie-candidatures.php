@@ -46,7 +46,7 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 				</div>
 				<?php
 				if ( $did !== $retenue && ! $finie ) {
-					Router::bouton( 'date_fixer', $partie_id, 'Fixer cette date', array( 'date' => $did ), $did === $best ? '' : 'mm-button-light', 'Fixer cette date ? Les candidat·es indisponibles passeront en liste d\'attente et tout le monde sera prévenu.' );
+					Router::bouton( 'date_fixer', $partie_id, 'Fixer cette date', array( 'date' => $did ), $did === $best ? '' : 'mm-button-light', 'Fixer cette date ? Les candidat·es indisponibles passeront en liste d\'attente' . \MurderManager\Emails::si_actif( 'date_fixee', ' et tout le monde sera prévenu' ) . '.' );
 				}
 				?>
 			</li>
@@ -121,7 +121,7 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 						<?php if ( ! $finie ) : ?>
 							<div class="mm-actions">
 							<?php foreach ( Service::actions_possibles( $c ) as $statut => $label ) : ?>
-								<?php Router::bouton( 'cand_statut', $partie_id, $label, array( 'cand' => $c->id, 'statut' => $statut ), 'mm-button-small' . ( Repository::STATUT_RETENU === $statut ? '' : ' mm-button-light' ), Repository::STATUT_REFUSE === $statut ? 'Refuser cette candidature ? La personne sera prévenue par e-mail.' : '' ); ?>
+								<?php Router::bouton( 'cand_statut', $partie_id, $label, array( 'cand' => $c->id, 'statut' => $statut ), 'mm-button-small' . ( Repository::STATUT_RETENU === $statut ? '' : ' mm-button-light' ), Repository::STATUT_REFUSE === $statut ? 'Refuser cette candidature ?' . \MurderManager\Emails::si_actif( 'refuse', ' La personne sera prévenue par e-mail.' ) : '' ); ?>
 							<?php endforeach; ?>
 							</div>
 						<?php endif; ?>

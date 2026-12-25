@@ -140,11 +140,11 @@ final class Service {
 
 	/** @return int nombre de rappels envoyés */
 	public static function rappeler( int $partie_id ): int {
-		return Mail::to_users(
+		return \MurderManager\Emails::envoyer(
+			'rappel_questionnaire',
 			array_map( static fn( $c ) => (int) $c->user_id, self::sans_reponse( $partie_id ) ),
-			'Rappel : ton questionnaire de casting pour ' . get_the_title( $partie_id ),
-			sprintf( '<p>Les MJ de <em>%s</em> préparent le casting : il leur manque tes réponses au questionnaire.</p>', esc_html( get_the_title( $partie_id ) ) )
-				. Mail::link( Pages::espace_url( $partie_id ) . '#mm-questionnaire', 'Remplir le questionnaire' )
+			array( 'partie' => get_the_title( $partie_id ) ),
+			Mail::link( Pages::espace_url( $partie_id ) . '#mm-questionnaire', 'Remplir le questionnaire' )
 		);
 	}
 

@@ -212,7 +212,7 @@ final class CastingPage {
 		$msg    = 'Casting enregistré.';
 		if ( ! is_wp_error( $result ) && 'publish' === sanitize_key( $_POST['do'] ?? '' ) ) {
 			$result = Casting::publish( $partie_id );
-			$msg    = 'Casting publié : les joueureuses ont été prévenu·es.';
+			$msg    = 'Casting publié' . \MurderManager\Emails::si_actif( 'personnage', ' : les joueureuses ont été prévenu·es' ) . '.';
 		}
 		$arg = is_wp_error( $result ) ? array( 'mm_err' => $result->get_error_message() ) : array( 'mm_ok' => $msg );
 		wp_safe_redirect( self::url( $partie_id, $arg ) );

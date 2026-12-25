@@ -153,11 +153,11 @@ final class Scenarios {
 			return new WP_Error( 'mm_partage', 'Cette personne a déjà accès au scénario.' );
 		}
 		update_post_meta( $scenario_id, 'partage_ids', array_merge( $deja, array( $membre ) ) );
-		Mail::to_users(
+		\MurderManager\Emails::envoyer(
+			'scenario_partage',
 			$membre,
-			'Scénario partagé : ' . get_the_title( $scenario_id ),
-			sprintf( '<p>%s partage avec toi le scénario <em>%s</em> : tu peux le modifier et l\'utiliser dans tes parties.</p>', esc_html( Util::user_name( $user_id ) ), esc_html( get_the_title( $scenario_id ) ) )
-				. Mail::link( Router::scenario_url( $scenario_id ), 'Voir le scénario' )
+			array( 'scenario' => get_the_title( $scenario_id ), 'auteur' => Util::user_name( $user_id ) ),
+			Mail::link( Router::scenario_url( $scenario_id ), 'Voir le scénario' )
 		);
 		return sprintf( 'Scénario partagé avec %s.', Util::user_name( $membre ) );
 	}

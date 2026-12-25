@@ -201,10 +201,11 @@ final class Contributions {
 		$pid   = (int) $c->partie_id;
 		$prix  = self::a_payer( $c );
 		$tarif = mb_strtolower( Billetterie::TARIFS[ Billetterie::tarif_joueur( (int) $c->user_id ) ] ) . ( null === $prix ? '' : ' : ' . self::euros( $prix ) );
-		Mail::to_users(
+		\MurderManager\Emails::envoyer(
+			'relance_paf',
 			(int) $c->user_id,
-			'Place à régler : ' . wp_specialchars_decode( get_the_title( $pid ), ENT_QUOTES ),
-			sprintf( '<p>Pour confirmer ta place à <strong>%s</strong>, il reste ton PAF à payer (tarif %s).</p>', esc_html( get_the_title( $pid ) ), esc_html( $tarif ) ) . Mail::link( Pages::espace_url( $pid ), 'Payer mon PAF' )
+			array( 'partie' => get_the_title( $pid ), 'tarif' => $tarif ),
+			Mail::link( Pages::espace_url( $pid ), 'Payer mon PAF' )
 		);
 		return true;
 	}

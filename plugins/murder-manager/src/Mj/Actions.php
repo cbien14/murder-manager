@@ -180,7 +180,7 @@ final class Actions {
 	}
 
 	private static function date_fixer( int $id ): array {
-		return array( Service::fix_date( $id, absint( self::champ( 'date' ) ) ), 'Date fixée, les candidat·es ont été prévenu·es.', Router::partie_url( $id, 'candidatures' ) );
+		return array( Service::fix_date( $id, absint( self::champ( 'date' ) ) ), 'Date fixée' . \MurderManager\Emails::si_actif( 'date_fixee', ', les candidat·es ont été prévenu·es' ) . '.', Router::partie_url( $id, 'candidatures' ) );
 	}
 
 	private static function joueur_ajouter( int $id ): array {
@@ -263,7 +263,7 @@ final class Actions {
 		$msg = 'Casting enregistré.';
 		if ( ! is_wp_error( $r ) && '' !== self::champ( 'publier' ) ) {
 			$r   = Casting::publish( $id );
-			$msg = 'Casting publié : les joueureuses ont été prévenu·es.';
+			$msg = 'Casting publié' . \MurderManager\Emails::si_actif( 'personnage', ' : les joueureuses ont été prévenu·es' ) . '.';
 		}
 		return array( $r, $msg, Router::partie_url( $id, 'casting' ) );
 	}
@@ -323,7 +323,7 @@ final class Actions {
 	}
 
 	private static function doc_distribuer( int $id ): array {
-		return array( true, sprintf( '%d document(s) distribué(s), les joueureuses ont été prévenu·es.', Documents::distribute( $id ) ), Router::partie_url( $id, 'documents' ) );
+		return array( true, sprintf( '%d document(s) distribué(s)' . \MurderManager\Emails::si_actif( 'documents', ', les joueureuses ont été prévenu·es' ) . '.', Documents::distribute( $id ) ), Router::partie_url( $id, 'documents' ) );
 	}
 
 	/* ---- Scénarios ---- */

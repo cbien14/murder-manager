@@ -59,3 +59,10 @@
 .mm-stats-chiffres strong { display: block; font-size: 1.8em; line-height: 1.2; }
 .mm-stats-chiffres span { color: #50575e; }
 .mm-stats-table { max-width: 640px; margin-bottom: 1.5em; }
+
+/* E-mails */
+.mm-emails .mm-emails-table { margin-bottom: 1.5em; }
+.mm-emails .mm-col-envoi { width: 5em; text-align: center; }
+.mm-emails .mm-emails-table .description { margin: .2em 0 0; }
+.mm-emails .mm-pill { display: inline-block; margin-left: .5em; padding: 0 .6em; border-radius: 999px; background: #f0e6fa; color: #5b2a86; font-size: 12px; }
+.mm-emails .mm-emails-vars { margin: 0; }

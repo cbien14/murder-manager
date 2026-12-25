@@ -38,7 +38,7 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 	<?php echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 
 	<?php if ( $demandee ) : ?>
-		<p class="mm-notice">L'ouverture de l'appel attend l'accord d'un·e admin. Tu seras prévenu·e par e-mail.</p>
+		<p class="mm-notice">L'ouverture de l'appel attend l'accord d'un·e admin.<?php echo esc_html( \MurderManager\Emails::si_actif( 'partie_validee', ' Tu seras prévenu·e par e-mail.' ) ); ?></p>
 	<?php elseif ( Partie::STATUT_BROUILLON === $statut ) : ?>
 		<div class="mm-notice">
 			<p>Cette partie est en préparation : personne d'autre que ses MJ ne la voit. Quand tout est prêt, ouvre l'appel à joueureuses.</p>

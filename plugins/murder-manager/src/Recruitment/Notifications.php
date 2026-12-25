@@ -2,6 +2,7 @@
 namespace MurderManager\Recruitment;
 
 use MurderManager\Front\Pages;
+use MurderManager\Emails;
 use MurderManager\Mail;
 use MurderManager\PostTypes\Partie;
 use MurderManager\Util;
@@ -32,18 +33,9 @@ final class Notifications {
 		if ( ! $c || ! $c->user_id ) {
 			return;
 		}
-		Mail::to_users(
-			Partie::all_mj_ids( $partie_id ),
-			'Nouvelle candidature : ' . self::titre( $partie_id ),
-			sprintf( '<p><strong>%s</strong> a candidaté pour <em>%s</em>.</p>', esc_html( Util::user_name( (int) $c->user_id ) ), esc_html( self::titre( $partie_id ) ) )
-				. Mail::link( \MurderManager\Mj\Router::partie_url( $partie_id, 'candidatures' ), 'Voir les candidatures' )
-		);
-		Mail::to_users(
-			(int) $c->user_id,
-			'Candidature enregistrée : ' . self::titre( $partie_id ),
-			sprintf( '<p>Ta candidature pour <em>%s</em> est bien enregistrée. Les MJ te tiendront au courant.</p>', esc_html( self::titre( $partie_id ) ) )
-				. Mail::link( get_permalink( $partie_id ), 'Voir la partie' )
-		);
+		$vars = array( 'partie' => self::titre( $partie_id ), 'joueureuse' => Util::user_name( (int) $c->user_id ) );
+		Emails::envoyer( 'candidature_mj', Partie::all_mj_ids( $partie_id ), $vars, Mail::link( \MurderManager\Mj\Router::partie_url( $partie_id, 'candidatures' ), 'Voir les candidatures' ) );
+		Emails::envoyer( 'candidature_joueur', (int) $c->user_id, $vars, Mail::link( get_permalink( $partie_id ), 'Voir la partie' ) );
 	}
 
 	public static function withdrawn( int $id, int $partie_id, bool $was_retenu ): void {
@@ -51,14 +43,13 @@ final class Notifications {
 		if ( ! $c ) {
 			return;
 		}
-		Mail::to_users(
+		Emails::envoyer(
+			'desistement',
 			Partie::all_mj_ids( $partie_id ),
-			'Désistement : ' . self::titre( $partie_id ),
-			sprintf(
-				'<p><strong>%s</strong> s\'est désisté·e de <em>%s</em>%s.</p>',
-				esc_html( Repository::display_name( $c ) ),
-				esc_html( self::titre( $partie_id ) ),
-				$was_retenu ? ' (était retenu·e)' : ''
+			array(
+				'partie'     => self::titre( $partie_id ),
+				'joueureuse' => Repository::display_name( $c ),
+				'precision'  => $was_retenu ? ' (était retenu·e)' : '',
 			)
 		);
 	}
@@ -68,28 +59,26 @@ final class Notifications {
 		if ( ! $c || ! $c->user_id ) {
 			return;
 		}
-		$titre = esc_html( self::titre( (int) $c->partie_id ) );
-		$date  = Partie::date_retenue( (int) $c->partie_id );
+		$pid  = (int) $c->partie_id;
+		$uid  = (int) $c->user_id;
+		$vars = array( 'partie' => self::titre( $pid ) );
 		switch ( $statut ) {
 			case Repository::STATUT_RETENU:
-				$body = sprintf( '<p>Bonne nouvelle : tu es retenu·e pour <em>%s</em> !</p>', $titre );
-				if ( $date ) {
-					$body .= sprintf( '<p>Rendez-vous le <strong>%s</strong>%s.</p>', esc_html( Util::format_datetime( $date->debut ) ), Partie::lieu_pour( (int) $c->partie_id, (int) $c->user_id ) ? ' — ' . esc_html( Partie::lieu_pour( (int) $c->partie_id, (int) $c->user_id ) ) : '' );
-				}
+				$date          = Partie::date_retenue( $pid );
+				$vars['date']  = $date ? Util::format_datetime( $date->debut ) : 'date encore à fixer';
+				$vars['lieu']  = Partie::lieu_pour( $pid, $uid ) ?: 'lieu communiqué plus tard';
 				if ( \MurderManager\Forms\Questionnaire::is_filled( (int) $c->id ) ) {
-					$body .= '<p>Le casting et les fiches arriveront ensuite dans ton espace.</p>' . Mail::link( Pages::espace_url( (int) $c->partie_id ), 'Ouvrir mon espace' );
+					Emails::envoyer( 'retenu', $uid, $vars, Mail::link( Pages::espace_url( $pid ), 'Ouvrir mon espace' ) );
 				} else {
-					$body .= '<p>Prochaine étape : remplis le questionnaire de casting pour aider les MJ à te trouver un rôle. Le casting et les fiches arriveront ensuite dans ton espace.</p>'
-						. Mail::link( Pages::espace_url( (int) $c->partie_id ) . '#mm-questionnaire', 'Remplir le questionnaire' );
+					Emails::envoyer( 'retenu_questionnaire', $uid, $vars, Mail::link( Pages::espace_url( $pid ) . '#mm-questionnaire', 'Remplir le questionnaire' ) );
 				}
-				Mail::to_users( (int) $c->user_id, 'Tu es retenu·e : ' . self::titre( (int) $c->partie_id ), $body );
 				break;
 			case Repository::STATUT_REFUSE:
-				Mail::to_users( (int) $c->user_id, 'Candidature : ' . self::titre( (int) $c->partie_id ), sprintf( '<p>Désolé·es, tu n\'as pas été retenu·e pour <em>%s</em> cette fois-ci. À bientôt pour une prochaine partie !</p>', $titre ) );
+				Emails::envoyer( 'refuse', $uid, $vars );
 				break;
 			case Repository::STATUT_ATTENTE:
 				if ( Repository::STATUT_RETENU === $old ) {
-					Mail::to_users( (int) $c->user_id, 'Liste d\'attente : ' . self::titre( (int) $c->partie_id ), sprintf( '<p>Tu es repassé·e en liste d\'attente pour <em>%s</em>. On te prévient si une place se libère.</p>', $titre ) );
+					Emails::envoyer( 'attente', $uid, $vars );
 				}
 				break;
 		}
@@ -106,12 +95,11 @@ final class Notifications {
 				$users[] = (int) $c->user_id;
 			}
 		}
-		Mail::to_users(
+		Emails::envoyer(
+			'date_fixee',
 			$users,
-			'Date fixée : ' . self::titre( $partie_id ),
-			sprintf( '<p>La date de <em>%s</em> est fixée au <strong>%s</strong>.</p>', esc_html( self::titre( $partie_id ) ), esc_html( Util::format_datetime( $date->debut ) ) )
-				. '<p>Si tu n\'étais pas disponible ce jour-là, ta candidature passe en liste d\'attente.</p>'
-				. Mail::link( get_permalink( $partie_id ), 'Voir la partie' )
+			array( 'partie' => self::titre( $partie_id ), 'date' => Util::format_datetime( $date->debut ) ),
+			Mail::link( get_permalink( $partie_id ), 'Voir la partie' )
 		);
 	}
 }

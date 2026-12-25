@@ -20,7 +20,7 @@ final class Mail {
 			if ( ! $user || ! is_email( $user->user_email ) ) {
 				continue;
 			}
-			$html = self::wrap( sprintf( '<p>Bonjour %s,</p>', esc_html( $user->display_name ) ) . $body_html );
+			$html = self::wrap( '<p>' . Emails::remplacer( esc_html( Emails::accueil() ), array( 'nom' => $user->display_name ), true ) . '</p>' . $body_html );
 			if ( wp_mail( $user->user_email, '[' . wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) . '] ' . $subject, $html, array( 'Content-Type: text/html; charset=UTF-8' ) ) ) {
 				++$sent;
 			}
@@ -35,6 +35,6 @@ final class Mail {
 	private static function wrap( string $content ): string {
 		return '<div style="font-family:Georgia,serif;max-width:600px;margin:auto;color:#222;line-height:1.5">'
 			. $content
-			. '<hr style="border:none;border-top:1px solid #ddd"><p style="font-size:12px;color:#777">' . esc_html( get_bloginfo( 'name' ) ) . '</p></div>';
+			. '<hr style="border:none;border-top:1px solid #ddd"><p style="font-size:12px;color:#777">' . esc_html( Emails::pied() ) . '</p></div>';
 	}
 }
