@@ -190,3 +190,13 @@
 .mm .mm-pagination .page-numbers { padding: .2em .6em; border: 1px solid currentColor; border-radius: 4px; text-decoration: none; }
 .mm .mm-pagination .page-numbers.current { font-weight: bold; opacity: .7; }
 .mm .mm-pagination .page-numbers.dots { border: 0; }
+
+/* Réponses au questionnaire, côté MJ */
+.mm .mm-reponses-liste { margin: .6em 0 0; }
+.mm .mm-reponses-liste dt { font-size: .85em; font-weight: 600; color: var(--mm-muted); margin-top: .9em; }
+.mm .mm-reponses-liste dt:first-child { margin-top: 0; }
+.mm .mm-reponses-liste dd { margin: .15em 0 0; padding-left: .7em; border-left: 3px solid var(--mm-border); overflow-wrap: anywhere; }
+.mm .mm-reponses-carte { margin-bottom: 1em; scroll-margin-top: 1em; }
+.mm .mm-reponses-carte:target { border-color: var(--mm-accent); box-shadow: 0 0 0 2px var(--mm-accent); }
+.mm .mm-reponses-carte h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; }
+.mm .mm-reponses-question h3 { font-size: 1.05em; }

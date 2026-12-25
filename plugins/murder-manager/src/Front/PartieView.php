@@ -35,7 +35,7 @@ final class PartieView {
 	}
 
 	public static function assets(): void {
-		wp_register_style( 'mm-front', MM_URL . 'assets/css/front.css', array(), MM_VERSION );
+		wp_register_style( 'mm-front', MM_URL . 'assets/css/front.css', array(), MM_VERSION . '.' . (int) filemtime( MM_DIR . 'assets/css/front.css' ) );
 		wp_register_script( 'mm-front', MM_URL . 'assets/js/front.js', array(), MM_VERSION, true );
 		if ( is_singular( array( Partie::TYPE, Scenario::TYPE ) ) ) {
 			wp_enqueue_style( 'mm-front' );

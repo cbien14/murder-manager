@@ -36,6 +36,7 @@ final class Router {
 		'organisation'  => 'Organisation',
 		'candidatures'  => 'Candidatures',
 		'questionnaire' => 'Questionnaire',
+		'reponses'      => 'Réponses',
 		'casting'       => 'Casting',
 		'documents'     => 'Documents',
 	);
@@ -199,6 +200,11 @@ final class Router {
 				$vars['propre']  = FormSchema::get( FormSchema::OBJET_PARTIE, $partie_id );
 				$vars['schema']  = FormSchema::for_partie( $partie_id );
 				$vars['sources'] = array_values( array_diff( Parties::of_mj( $user_id ), array( $partie_id ) ) );
+				break;
+			case 'reponses':
+				$vars['cands']  = array_values( array_filter( Service::pour_mj( $partie_id ), static fn( $c ) => in_array( $c->statut, Repository::ACTIFS, true ) ) );
+				$vars['schema'] = FormSchema::for_partie( $partie_id );
+				$vars['vue']    = 'question' === ( $_GET['vue'] ?? '' ) ? 'question' : 'joueur'; // phpcs:ignore WordPress.Security.NonceVerification
 				break;
 			case 'casting':
 				$vars['retenus'] = Repository::for_partie( $partie_id, array( Repository::STATUT_RETENU ) );

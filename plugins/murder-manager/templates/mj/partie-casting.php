@@ -14,7 +14,6 @@
 use MurderManager\Casting\Service as Casting;
 use MurderManager\Forms\FormSchema;
 use MurderManager\Forms\Questionnaire;
-use MurderManager\Forms\Validator;
 use MurderManager\Front\Templates;
 use MurderManager\Mj\Router;
 use MurderManager\PostTypes\Partie;
@@ -75,19 +74,7 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 				</p>
 				<?php if ( $voeux['choix'] ) : ?><p><strong>Vœux :</strong> <?php echo esc_html( implode( ', ', array_map( 'get_the_title', $voeux['choix'] ) ) ); ?></p><?php endif; ?>
 				<?php if ( $voeux['eviter'] ) : ?><p class="mm-warn">À éviter : <?php echo esc_html( implode( ', ', array_map( 'get_the_title', $voeux['eviter'] ) ) ); ?></p><?php endif; ?>
-				<?php if ( $rep || $c->commentaire ) : ?>
-					<details>
-						<summary>Ses réponses</summary>
-						<dl class="mm-facts">
-							<?php foreach ( $schema as $f ) : ?>
-								<?php if ( 'voeux' !== $f['type'] && isset( $rep[ $f['id'] ] ) ) : ?>
-									<dt><?php echo esc_html( $f['label'] ); ?></dt><dd><?php echo esc_html( Validator::format( $f, $rep[ $f['id'] ] ) ); ?></dd>
-								<?php endif; ?>
-							<?php endforeach; ?>
-							<?php if ( $c->commentaire ) : ?><dt>Mot laissé en candidatant</dt><dd><?php echo esc_html( $c->commentaire ); ?></dd><?php endif; ?>
-						</dl>
-					</details>
-				<?php endif; ?>
+				<?php echo Templates::render( 'mj/reponses-liste', array( 'schema' => $schema, 'rep' => $rep, 'c' => $c, 'voeux' => false ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 			</div>
 		<?php endforeach; ?>
 		<?php if ( $libres ) : ?>

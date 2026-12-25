@@ -88,6 +88,12 @@ final class Validator {
 	}
 
 	/** Réponse lisible (pour l'écran de casting et l'espace joueur). */
+	/** Réponse prête à afficher : échappée, retours à la ligne conservés. */
+	public static function format_html( array $field, $value ): string {
+		$texte = self::format( $field, $value );
+		return '—' === $texte ? '<span class="mm-muted">—</span>' : nl2br( esc_html( $texte ) );
+	}
+
 	public static function format( array $field, $value ): string {
 		if ( null === $value || '' === $value || array() === $value ) {
 			return '—';
@@ -96,7 +102,7 @@ final class Validator {
 			case 'multi':
 				return implode( ', ', (array) $value );
 			case 'scale':
-				return str_repeat( '●', (int) $value ) . str_repeat( '○', 5 - (int) $value );
+				return (int) $value . ' / 5';
 			case 'voeux':
 				$parts = array();
 				foreach ( $value['choix'] ?? array() as $i => $pid ) {

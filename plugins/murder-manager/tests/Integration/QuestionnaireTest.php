@@ -165,11 +165,14 @@ class QuestionnaireTest extends TestCase {
 		$this->assertTrue( Questionnaire::is_filled( $cid ) );
 		$this->assertTrue( Questionnaire::can_fill( $pid, $u ), 'modifiable dans Mon espace' );
 
-		// Les MJ voient les réponses dans l'onglet Candidatures.
+		// L'onglet Candidatures renvoie vers les réponses, lisibles dans l'onglet Réponses.
 		$mj = (int) get_post_field( 'post_author', $pid );
 		wp_set_current_user( $mj );
 		$vue = \MurderManager\Mj\Router::resolve( $pid . '/candidatures', $mj );
 		$this->assertIsArray( $vue );
+		$vue = \MurderManager\Front\Templates::render( 'mj/' . $vue[0], $vue[1] );
+		$this->assertStringContainsString( 'reponses/#mm-rep-' . $cid, $vue );
+		$vue = \MurderManager\Mj\Router::resolve( $pid . '/reponses', $mj );
 		$vue = \MurderManager\Front\Templates::render( 'mj/' . $vue[0], $vue[1] );
 		$this->assertStringContainsString( 'Un rôle discret', $vue );
 

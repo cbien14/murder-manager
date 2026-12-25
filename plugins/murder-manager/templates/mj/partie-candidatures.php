@@ -13,7 +13,6 @@
 
 use MurderManager\Forms\FormSchema;
 use MurderManager\Forms\Questionnaire;
-use MurderManager\Forms\Validator;
 use MurderManager\Front\Templates;
 use MurderManager\HelloAsso\Billetterie;
 use MurderManager\HelloAsso\Contributions;
@@ -95,17 +94,8 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 							<?php $rep = FormSchema::responses( (int) $c->id ); ?>
 							<?php if ( ! $rep && ! Questionnaire::is_filled( (int) $c->id ) ) : ?>
 								<div class="mm-warn">Questionnaire non rempli</div>
-							<?php elseif ( $rep ) : ?>
-								<details class="mm-reponses">
-									<summary>Ses réponses</summary>
-									<dl class="mm-facts">
-										<?php foreach ( $schema as $f ) : ?>
-											<?php if ( isset( $rep[ $f['id'] ] ) ) : ?>
-												<dt><?php echo esc_html( $f['label'] ); ?></dt><dd><?php echo esc_html( Validator::format( $f, $rep[ $f['id'] ] ) ); ?></dd>
-											<?php endif; ?>
-										<?php endforeach; ?>
-									</dl>
-								</details>
+							<?php elseif ( $rep && in_array( $c->statut, Repository::ACTIFS, true ) ) : ?>
+								<div><a href="<?php echo esc_url( Router::partie_url( $partie_id, 'reponses' ) . '#mm-rep-' . (int) $c->id ); ?>">Voir ses réponses</a></div>
 							<?php endif; ?>
 						<?php endif; ?>
 					</td>
