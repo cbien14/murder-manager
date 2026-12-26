@@ -57,7 +57,7 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 <?php else : ?>
 	<p><a href="<?php echo esc_url( Router::url() ); ?>">← J'organise</a></p>
 	<h2>Proposer une partie</h2>
-	<p>Tu en seras le MJ. Elle reste en préparation, invisible des autres, jusqu'à ce que tu ouvres l'appel à joueureuses.</p>
+	<p><?php echo \MurderManager\Roles::is_admin( $user_id ) ? 'Tu en seras le MJ, sauf si tu choisis un·e autre auteur·ice ci-dessous.' : 'Tu en seras le MJ.'; ?> Elle reste en préparation, invisible des autres, jusqu'à ce que tu ouvres l'appel à joueureuses.</p>
 <?php endif; ?>
 
 <?php Router::form( 'partie_save', $partie_id ); ?>
@@ -82,6 +82,18 @@ $demandee = $partie_id && get_post_meta( $partie_id, 'validation_demandee', true
 			<input type="text" id="mm_nouveau_scenario" name="mm_data[nouveau_scenario]" value="<?php echo esc_attr( Router::old( 'nouveau_scenario' ) ); ?>" <?php echo $scenarios ? '' : 'required'; ?>>
 			<span class="mm-help">Il est créé tout de suite ; tu ajouteras ses personnages ensuite, dans « Mes scénarios ».</span>
 		</p>
+		<?php if ( \MurderManager\Roles::is_admin( $user_id ) ) : ?>
+			<?php $auteur_actuel = (int) Router::old( 'auteur', $partie_id ? (int) get_post_field( 'post_author', $partie_id ) : $user_id ); ?>
+			<p>
+				<label for="mm_auteur">Auteur·ice (MJ principal·e)</label>
+				<select id="mm_auteur" name="mm_data[auteur]">
+					<?php foreach ( get_users( array( 'orderby' => 'display_name', 'fields' => array( 'ID', 'display_name' ) ) ) as $u ) : ?>
+						<option value="<?php echo (int) $u->ID; ?>" <?php selected( $auteur_actuel, (int) $u->ID ); ?>><?php echo esc_html( $u->display_name ); ?></option>
+					<?php endforeach; ?>
+				</select>
+				<span class="mm-help">Réservé aux admins : n'importe quel compte du site, adhérent·e ou non. Cette personne gère la partie comme MJ.</span>
+			</p>
+		<?php endif; ?>
 		<p>
 			<label for="mm_titre">Titre de la partie</label>
 			<input type="text" id="mm_titre" name="mm_data[titre]" value="<?php echo esc_attr( Router::old( 'titre', $partie_id ? get_post_field( 'post_title', $partie_id, 'raw' ) : '' ) ); ?>">

@@ -309,12 +309,8 @@ final class Importer {
 		sort( $dates );
 		$past = $dates && Util::timestamp( end( $dates ) ) < time();
 		$mj   = (int) ( $data['mj_id'] ?? 0 ) ?: self::user_for_discord( $import->auteur_discord_id ) ?: get_current_user_id();
-		// Même règle que sur le site : seul·es celleux qui peuvent proposer une partie en sont MJ.
-		// Une partie déjà jouée n'est importée que pour l'historique : elle passe.
-		if ( ! $past && ! Roles::can_propose( $mj ) ) {
-			$nom = get_userdata( $mj ) ? get_userdata( $mj )->display_name : 'Ce compte';
-			return new WP_Error( 'mm_import', sprintf( 'Seul·es les adhérent·es peuvent proposer une partie : %s ne l\'est pas. Choisissez un·e autre MJ.', $nom ) );
-		}
+		// Pas de règle d'adhésion ici : un·e admin peut confier la partie à n'importe quel·le MJ.
+		// Un membre qui convertit sa propre annonce est vérifié avant (Mj\Actions::import_convertir).
 
 		$partie_id = wp_insert_post(
 			wp_slash(

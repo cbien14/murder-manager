@@ -33,6 +33,18 @@ final class Parties {
 			return new WP_Error( 'mm_droit', $partie_id ? 'Tu n\'es pas MJ de cette partie.' : 'Tu ne peux pas proposer de partie.' );
 		}
 
+		// Un·e admin peut confier la partie à n'importe quel compte du site, adhérent·e ou non.
+		$auteur = Roles::is_admin( $user_id ) ? absint( $data['auteur'] ?? 0 ) : 0;
+		if ( $auteur ) {
+			if ( ! get_userdata( $auteur ) ) {
+				return new WP_Error( 'mm_auteur', 'Ce compte n\'existe pas.' );
+			}
+			$inscription = $partie_id ? Repository::find( $partie_id, $auteur ) : null;
+			if ( $inscription && in_array( $inscription->statut, Repository::ACTIFS, true ) ) {
+				return new WP_Error( 'mm_auteur', sprintf( '%s est inscrit·e à cette partie : retire son inscription avant d\'en faire l\'auteur·ice.', Util::user_name( $auteur ) ) );
+			}
+		}
+
 		$scenario_id = absint( $data['scenario_id'] ?? 0 );
 		$nouveau     = sanitize_text_field( $data['nouveau_scenario'] ?? '' );
 		$actuel      = $partie_id ? Partie::scenario_id( $partie_id ) : 0;
@@ -60,12 +72,15 @@ final class Parties {
 			'post_title'   => '' !== $titre ? $titre : self::titre_auto( $scenario_id, $lignes ),
 			'post_content' => Util::texte( (string) ( $data['annonce'] ?? '' ) ),
 		);
+		if ( $auteur ) {
+			$post['post_author'] = $auteur;
+		}
 		if ( $partie_id ) {
 			$post['ID'] = $partie_id;
 			$id         = wp_update_post( wp_slash( $post ), true );
 		} else {
 			$post['post_status'] = 'draft';
-			$post['post_author'] = $user_id;
+			$post['post_author'] = $auteur ?: $user_id;
 			$id                  = wp_insert_post( wp_slash( $post ), true );
 		}
 		if ( is_wp_error( $id ) ) {
@@ -73,6 +88,10 @@ final class Parties {
 		}
 		if ( ! $partie_id ) {
 			update_post_meta( $id, 'statut', Partie::STATUT_BROUILLON );
+		}
+		if ( $auteur ) {
+			// L'auteur·ice n'est pas aussi co-MJ.
+			update_post_meta( $id, 'mj_ids', array_values( array_diff( Partie::mj_ids( $id ), array( $auteur ) ) ) );
 		}
 		self::save_reglages( $id, $data );
 		Partie::save_dates( $id, $lignes );

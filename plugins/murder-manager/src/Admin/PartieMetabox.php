@@ -23,6 +23,16 @@ final class PartieMetabox {
 		add_filter( 'post_row_actions', array( self::class, 'row_actions' ), 10, 2 );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'assets' ) );
 		add_action( 'edit_form_after_title', array( self::class, 'toolbar' ) );
+		add_filter( 'wp_dropdown_users_args', array( self::class, 'tous_les_auteurs' ), 10, 2 );
+	}
+
+	/** Boîte « Auteur » d'une partie : tous les comptes du site, pas seulement ceux qui peuvent écrire des articles. */
+	public static function tous_les_auteurs( array $query_args, array $args ): array {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( 'post_author_override' === ( $args['name'] ?? '' ) && $screen && Partie::TYPE === $screen->post_type ) {
+			unset( $query_args['capability'], $query_args['who'] );
+		}
+		return $query_args;
 	}
 
 	public static function assets( string $hook ): void {
@@ -200,7 +210,7 @@ final class PartieMetabox {
 		Parties::save_reglages( $post_id, $data );
 
 		$mj_ids = array_map( 'absint', (array) ( $data['mj_ids'] ?? array() ) );
-		$mj_ids = array_values( array_filter( $mj_ids, static fn( $id ) => $id && get_userdata( $id ) ) );
+		$mj_ids = array_values( array_filter( $mj_ids, static fn( $id ) => $id && get_userdata( $id ) && $id !== (int) $post->post_author ) );
 		update_post_meta( $post_id, 'mj_ids', $mj_ids );
 
 		Partie::save_dates( $post_id, Parties::parse_dates( (array) wp_unslash( $_POST['mm_dates'] ?? array() ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput

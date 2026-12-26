@@ -55,6 +55,32 @@ class OrganiserTest extends TestCase {
 		$this->assertIsArray( Router::resolve( 'nouvelle', $this->make_joueur( true ) ) );
 	}
 
+	public function test_admin_choisit_l_auteur_de_la_partie(): void {
+		Settings::set( 'proposer_partie', 'adherents' );
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$non   = $this->make_joueur( false );
+		$autre = $this->make_joueur( false );
+
+		// Création au nom d'un membre non adhérent·e : il ou elle gère la partie.
+		$pid = $this->proposer( $admin, array( 'auteur' => (string) $non ) );
+		$this->assertSame( $non, (int) get_post( $pid )->post_author );
+		$this->assertTrue( Roles::can_manage_partie( $non, $pid ) );
+
+		// Changement d'auteur·ice ; l'ancien·ne co-MJ devenu·e auteur·ice n'est plus en double.
+		Parties::ajouter_mj( $pid, get_userdata( $autre )->user_login );
+		$this->assertIsInt( Parties::save( $pid, $admin, array( 'scenario_id' => Partie::scenario_id( $pid ), 'auteur' => (string) $autre ), array() ) );
+		$this->assertSame( $autre, (int) get_post( $pid )->post_author );
+		$this->assertNotContains( $autre, Partie::mj_ids( $pid ) );
+
+		// Compte inexistant refusé ; un membre ne peut pas choisir l'auteur·ice.
+		$this->assertWPError( Parties::save( $pid, $admin, array( 'scenario_id' => Partie::scenario_id( $pid ), 'auteur' => '999999' ), array() ) );
+		$this->assertIsInt( Parties::save( $pid, $autre, array( 'scenario_id' => Partie::scenario_id( $pid ), 'auteur' => (string) $admin ), array() ) );
+		$this->assertSame( $autre, (int) get_post( $pid )->post_author );
+
+		// Sans choix, l'admin reste auteur·ice.
+		$this->assertSame( $admin, (int) get_post( $this->proposer( $admin ) )->post_author );
+	}
+
 	public function test_open_call_publishes_partie(): void {
 		$mj  = $this->make_joueur();
 		$pid = $this->proposer( $mj );

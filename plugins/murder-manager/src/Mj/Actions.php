@@ -142,7 +142,15 @@ final class Actions {
 			Router::garder_saisie( $data );
 			return array( $r, '', $id ? Router::partie_url( $id ) : Router::url( 'nouvelle' ) );
 		}
-		return array( $r, $id ? 'Partie enregistrée.' : 'Ta partie est créée, en préparation : tu en es MJ. Ouvre l\'appel quand tout est prêt.', Router::partie_url( $r ) );
+		$auteur = (int) get_post_field( 'post_author', $r );
+		if ( $id ) {
+			$message = 'Partie enregistrée.';
+		} elseif ( $auteur !== $user_id ) {
+			$message = sprintf( 'La partie est créée, en préparation : %s en est MJ.', \MurderManager\Util::user_name( $auteur ) );
+		} else {
+			$message = 'Ta partie est créée, en préparation : tu en es MJ. Ouvre l\'appel quand tout est prêt.';
+		}
+		return array( $r, $message, Router::partie_url( $r ) );
 	}
 
 	private static function partie_ouvrir( int $id, int $user_id ): array {

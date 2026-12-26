@@ -363,7 +363,7 @@ class DiscordTest extends TestCase {
 		$this->assertCount( 1, \MurderManager\Front\Espace::parties_of( $linked )['historique'] );
 	}
 
-	public function test_annonce_non_adherent_ne_devient_pas_partie_a_venir(): void {
+	public function test_annonce_non_adherent_convertie_par_admin_seulement(): void {
 		Settings::set( 'proposer_partie', 'adherents' );
 		$mj = $this->make_mj(); // Membre non adhérent·e.
 		update_user_meta( $mj, 'mm_discord_id', '42' );
@@ -375,10 +375,7 @@ class DiscordTest extends TestCase {
 		$futur = (int) $ids['1600000000000000001'];
 		$passe = (int) $ids['1600000000000000002'];
 
-		// Ni par l'admin (MJ = auteur·ice par défaut), ni par le membre lui-même.
-		$r = Importer::convert( $futur, array( 'scenario_id' => $sid, 'dates' => array( wp_date( 'Y-m-d H:i:s', time() + 10 * DAY_IN_SECONDS ) ) ) );
-		$this->assertWPError( $r );
-		$this->assertStringContainsString( 'adhérent·es', $r->get_error_message() );
+		// Le membre lui-même ne peut pas convertir son annonce.
 		[ $ok, $message ] = Actions::run( 'import_convertir', $futur, $mj );
 		$this->assertWPError( $ok );
 		$this->assertSame( 'Seul·es les adhérent·es peuvent proposer une partie.', $ok->get_error_message() );
@@ -389,9 +386,11 @@ class DiscordTest extends TestCase {
 		$this->assertIsInt( $pid );
 		$this->assertSame( $mj, (int) get_post( $pid )->post_author );
 
-		// Adhérent·e : la partie à venir passe.
-		get_userdata( $mj )->add_role( Roles::ROLE_ADHERENT );
-		$this->assertIsInt( Importer::convert( $futur, array( 'scenario_id' => $sid, 'dates' => array( wp_date( 'Y-m-d H:i:s', time() + 10 * DAY_IN_SECONDS ) ) ) ) );
+		// L'admin, lui, peut créer la partie à venir et la confier à ce membre non adhérent.
+		$pid = Importer::convert( $futur, array( 'scenario_id' => $sid, 'mj_id' => $mj, 'dates' => array( wp_date( 'Y-m-d H:i:s', time() + 10 * DAY_IN_SECONDS ) ) ) );
+		$this->assertIsInt( $pid );
+		$this->assertSame( $mj, (int) get_post( $pid )->post_author );
+		$this->assertFalse( \MurderManager\Membership::is_adherent( $mj ) );
 	}
 
 	/* ---------- OAuth ---------- */
