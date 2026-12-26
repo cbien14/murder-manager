@@ -25,6 +25,42 @@ final class Publisher {
 		add_action( 'mm_partie_statut_change', array( self::class, 'queue' ) );
 		add_action( 'mm_date_fixed', array( self::class, 'queue' ) );
 		add_action( 'mm_candidature_status', array( self::class, 'queue_for_candidature' ) );
+		// Tout ce qui figure dans l'annonce : places, dates, lieu, texte, MJ, scénario…
+		add_action( 'mm_candidature_withdrawn', array( self::class, 'queue_for_candidature' ) );
+		add_action( 'mm_partie_modifiee', array( self::class, 'queue' ) );
+		add_action( 'save_post_' . Partie::TYPE, array( self::class, 'queue_on_save' ), 20 );
+		add_action( 'save_post_' . Scenario::TYPE, array( self::class, 'queue_for_scenario' ), 20 );
+	}
+
+	/** Partie enregistrée dans l'admin WordPress. */
+	public static function queue_on_save( int $post_id ): void {
+		if ( ! wp_is_post_autosave( $post_id ) && ! wp_is_post_revision( $post_id ) ) {
+			self::queue( $post_id );
+		}
+	}
+
+	/** Scénario modifié : durée, nombre de joueur·ses (places par défaut), trigger warnings, image… de ses parties annoncées. */
+	public static function queue_for_scenario( int $scenario_id ): void {
+		if ( ! self::enabled() || wp_is_post_autosave( $scenario_id ) || wp_is_post_revision( $scenario_id ) ) {
+			return;
+		}
+		$ids = get_posts(
+			array(
+				'post_type'      => Partie::TYPE,
+				'post_status'    => 'publish',
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery
+					array( 'key' => 'scenario_id', 'value' => $scenario_id ),
+					array( 'key' => 'discord_message_id', 'compare' => 'EXISTS' ),
+				),
+			)
+		);
+		foreach ( $ids as $pid ) {
+			if ( ! in_array( Partie::statut( (int) $pid ), array( Partie::STATUT_JOUEE, Partie::STATUT_ANNULEE ), true ) ) {
+				self::queue( (int) $pid );
+			}
+		}
 	}
 
 	public static function enabled(): bool {
@@ -61,7 +97,7 @@ final class Publisher {
 			return new \WP_Error( 'mm_discord', 'Publication Discord désactivée.' );
 		}
 		$payload    = array(
-			'embeds'           => array( self::embed( $partie_id ) ),
+			'embeds'           => array( self::texte_brut( self::embed( $partie_id ) ) ),
 			'allowed_mentions' => array( 'parse' => array() ),
 		);
 		$message_id = (string) get_post_meta( $partie_id, 'discord_message_id', true );
@@ -83,7 +119,7 @@ final class Publisher {
 			return true;
 		}
 
-		$payload['content'] = self::contenu( $partie_id );
+		$payload['content'] = self::texte_brut( self::contenu( $partie_id ) );
 		$result             = Client::create_message( $channel_id, $payload );
 		if ( is_wp_error( $result ) ) {
 			return $result;
@@ -103,7 +139,7 @@ final class Publisher {
 		if ( get_post_meta( $partie_id, 'discord_thread_id', true ) ) {
 			return;
 		}
-		$result = Client::start_thread( $channel_id, $message_id, get_the_title( $partie_id ) );
+		$result = Client::start_thread( $channel_id, $message_id, mb_substr( self::texte_brut( get_the_title( $partie_id ) ), 0, 100 ) );
 		if ( ! is_wp_error( $result ) ) {
 			update_post_meta( $partie_id, 'discord_thread_id', (string) ( $result['id'] ?? $message_id ) );
 		} elseif ( 160004 === ( $result->get_error_data()['code'] ?? 0 ) ) {
@@ -112,6 +148,20 @@ final class Publisher {
 		} else {
 			error_log( 'Murder Manager : fil Discord non créé pour la partie ' . $partie_id . ' : ' . $result->get_error_message() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 		}
+	}
+
+	/**
+	 * Discord affiche le texte tel quel : les entités HTML de WordPress (&rsquo;, &amp;, &#8211;…)
+	 * redeviennent les caractères qu'elles représentent.
+	 *
+	 * @param string|array $valeur
+	 * @return string|array
+	 */
+	public static function texte_brut( $valeur ) {
+		if ( is_array( $valeur ) ) {
+			return array_map( array( self::class, 'texte_brut' ), $valeur );
+		}
+		return is_string( $valeur ) ? html_entity_decode( $valeur, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) : $valeur;
 	}
 
 	/** Texte du nouveau message. Type de jeu toujours précisé : le salon reçoit des murders, des JDR, des GN… */
@@ -153,9 +203,12 @@ final class Publisher {
 		}
 		$champ( 'Lieu', Partie::ville( $partie_id ), true );
 		$champ( 'PAF', self::paf( $partie_id ), true );
+		// Places restantes tant que la partie n'est pas finie : une place peut se libérer après la fin des inscriptions.
+		$finie    = in_array( $statut, array( Partie::STATUT_JOUEE, Partie::STATUT_ANNULEE ), true );
+		$restantes = Service::places_restantes( $partie_id );
 		$champ(
 			'Places',
-			$ouverte ? sprintf( '%d / %d disponibles', Service::places_restantes( $partie_id ), Partie::places_max( $partie_id ) ) : (string) Partie::places_max( $partie_id ),
+			$finie ? (string) Partie::places_max( $partie_id ) : ( $restantes ? sprintf( '%d / %d disponibles', $restantes, Partie::places_max( $partie_id ) ) : sprintf( 'Complet (%d)', Partie::places_max( $partie_id ) ) ),
 			true
 		);
 		if ( Partie::reservee_adherents( $partie_id ) ) {

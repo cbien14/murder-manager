@@ -76,6 +76,8 @@ final class Parties {
 		}
 		self::save_reglages( $id, $data );
 		Partie::save_dates( $id, $lignes );
+		/** Réglages ou dates d'une partie modifiés (l'annonce Discord est remise à jour). */
+		do_action( 'mm_partie_modifiee', $id );
 		return $id;
 	}
 
@@ -304,6 +306,7 @@ final class Parties {
 			}
 		}
 		update_post_meta( $partie_id, 'mj_ids', array_merge( Partie::mj_ids( $partie_id ), array( $user_id ) ) );
+		do_action( 'mm_partie_modifiee', $partie_id );
 		\MurderManager\Emails::envoyer(
 			'co_mj',
 			$user_id,
@@ -315,6 +318,7 @@ final class Parties {
 
 	public static function retirer_mj( int $partie_id, int $user_id ): void {
 		update_post_meta( $partie_id, 'mj_ids', array_values( array_diff( Partie::mj_ids( $partie_id ), array( $user_id ) ) ) );
+		do_action( 'mm_partie_modifiee', $partie_id );
 	}
 
 	/** @return int[] parties dont le membre est MJ, par date */

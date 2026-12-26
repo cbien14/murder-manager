@@ -95,6 +95,73 @@ class DiscordTest extends TestCase {
 
 	/* ---------- Publisher ---------- */
 
+	public function test_annonce_caracteres_et_places_apres_inscriptions(): void {
+		[ $pid, $dates ] = $this->make_partie( array( 'places' => 2 ) );
+		wp_update_post( array( 'ID' => $pid, 'post_title' => "L'affaire \"Dupont\" & co -- 2" ) );
+		$this->responder = static fn( $m ) => array( 200, 'POST' === $m ? array( 'id' => '777' ) : array() );
+		Publisher::sync( $pid );
+		$embed = json_decode( $this->calls[0]['body'], true )['embeds'][0];
+		$this->assertStringStartsWith( "L’affaire “Dupont” & co — 2", $embed['title'], 'pas d\'entités HTML' );
+		$this->assertStringNotContainsString( '&', str_replace( ' & ', '', $embed['title'] ) );
+		$this->assertStringNotContainsString( '&#', json_decode( $this->calls[2]['body'], true )['name'], 'nom du fil' );
+
+		$places = static function ( array $calls ): string {
+			foreach ( json_decode( end( $calls )['body'], true )['embeds'][0]['fields'] as $f ) {
+				if ( 'Places' === $f['name'] ) {
+					return $f['value'];
+				}
+			}
+			return '';
+		};
+		Partie::set_statut( $pid, Partie::STATUT_CASTING );
+		$u   = $this->make_joueur();
+		$cid = \MurderManager\Recruitment\Service::add_player( $pid, $u, true );
+		$this->calls = array();
+		Publisher::sync( $pid );
+		$this->assertSame( '1 / 2 disponibles', $places( $this->calls ), 'places restantes même inscriptions fermées' );
+		\MurderManager\Recruitment\Service::add_player( $pid, $this->make_joueur(), true );
+		$this->calls = array();
+		Publisher::sync( $pid );
+		$this->assertSame( 'Complet (2)', $places( $this->calls ) );
+	}
+
+	/** L'annonce suit les changements de places, de réglages, de co-MJ, les désistements et le scénario. */
+	public function test_annonce_remise_a_jour(): void {
+		[ $pid, $dates ] = $this->make_partie( array( 'places' => 3 ) );
+		update_post_meta( $pid, 'discord_message_id', '777' );
+		$mj       = (int) get_post_field( 'post_author', $pid );
+		$prevue   = static fn() => (bool) wp_next_scheduled( Publisher::HOOK, array( $pid ) );
+		$vider    = static fn() => wp_clear_scheduled_hook( Publisher::HOOK, array( $pid ) );
+		$sid      = Partie::scenario_id( $pid );
+		$vider();
+
+		$r = \MurderManager\Organisation\Parties::save( $pid, $mj, array( 'scenario_id' => $sid, 'places_max' => '5' ), array_map( static fn( $d ) => array( 'id' => $d->id, 'debut' => $d->debut ), Partie::dates( $pid ) ) );
+		$this->assertSame( $pid, $r );
+		$this->assertSame( 5, Partie::places_max( $pid ) );
+		$this->assertTrue( $prevue(), 'places modifiées sur le site' );
+		$vider();
+
+		$u = $this->make_joueur();
+		\MurderManager\Recruitment\Service::apply( $pid, $u, array( $dates[0] => 'oui' ) );
+		\MurderManager\Recruitment\Service::set_status( (int) Repository::find( $pid, $u )->id, Repository::STATUT_RETENU );
+		$vider();
+		\MurderManager\Recruitment\Service::withdraw( $pid, $u );
+		$this->assertTrue( $prevue(), 'désistement : une place se libère' );
+		$vider();
+
+		wp_update_post( array( 'ID' => $sid, 'post_title' => 'Nouveau titre' ) );
+		$this->assertTrue( $prevue(), 'scénario modifié' );
+		$vider();
+
+		wp_update_post( array( 'ID' => $pid, 'post_content' => 'Modifiée dans l\'admin' ) );
+		$this->assertTrue( $prevue(), 'partie modifiée dans l\'admin' );
+		$vider();
+
+		Settings::set( 'discord_publish_enabled', 0 );
+		wp_update_post( array( 'ID' => $pid, 'post_content' => 'Encore' ) );
+		$this->assertFalse( $prevue(), 'publication désactivée' );
+	}
+
 	public function test_publish_then_edit_announcement(): void {
 		[ $pid ]         = $this->make_partie();
 		$this->responder = static fn( $m ) => array( 200, 'POST' === $m ? array( 'id' => '777' ) : array() );
