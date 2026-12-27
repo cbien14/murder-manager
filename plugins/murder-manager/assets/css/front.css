@@ -200,3 +200,8 @@
 .mm .mm-reponses-carte:target { border-color: var(--mm-accent); box-shadow: 0 0 0 2px var(--mm-accent); }
 .mm .mm-reponses-carte h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; }
 .mm .mm-reponses-question h3 { font-size: 1.05em; }
+
+/* Catalogue public des scénarios (/scenarios/). */
+.mm-catalogue .wp-block-post-featured-image img { border-radius: var(--mm-radius); }
+.mm-catalogue .wp-block-post-title { margin-top: .6em; }
+.mm-catalogue .mm-badges { margin: .4em 0 0; }

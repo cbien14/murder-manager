@@ -45,6 +45,8 @@ final class Scenario {
 
 	public static function register(): void {
 		add_action( 'init', array( self::class, 'register_type' ) );
+		add_action( 'init', array( self::class, 'register_catalogue_template' ) );
+		add_filter( 'render_block_core/post-title', array( self::class, 'badge_catalogue' ), 10, 3 );
 		add_action( 'add_meta_boxes_' . self::TYPE, array( self::class, 'add_meta_boxes' ) );
 		// Éditeur classique, comme les parties et les personnages : mêmes encadrés, même mise en page.
 		add_filter( 'use_block_editor_for_post_type', static fn( $use, $type ) => self::TYPE === $type ? false : $use, 10, 2 );
@@ -54,6 +56,67 @@ final class Scenario {
 		add_action( 'admin_footer-edit.php', array( self::class, 'edition_rapide_js' ) );
 		add_filter( 'manage_' . self::TYPE . '_posts_columns', array( self::class, 'columns' ) );
 		add_action( 'manage_' . self::TYPE . '_posts_custom_column', array( self::class, 'column' ), 10, 2 );
+	}
+
+	/**
+	 * Gabarit du catalogue public (/scenarios/) pour les thèmes à blocs : grille avec l'image de chaque scénario.
+	 * Un thème qui fournit son propre archive-mm_scenario garde la main.
+	 */
+	public static function register_catalogue_template(): void {
+		if ( ! function_exists( 'register_block_template' ) ) {
+			return;
+		}
+		$contenu = <<<'HTML'
+<!-- wp:template-part {"slug":"header"} /-->
+
+<!-- wp:group {"tagName":"main","className":"mm mm-catalogue","layout":{"type":"constrained"}} -->
+<main class="wp-block-group mm mm-catalogue"><!-- wp:query-title {"type":"archive"} /-->
+
+<!-- wp:query {"query":{"perPage":12,"pages":0,"offset":0,"postType":"mm_scenario","order":"asc","orderBy":"title","inherit":true},"align":"wide","layout":{"type":"default"}} -->
+<div class="wp-block-query alignwide"><!-- wp:post-template {"layout":{"type":"grid","columnCount":3}} -->
+<!-- wp:post-featured-image {"isLink":true,"aspectRatio":"4/3","sizeSlug":"medium_large"} /-->
+
+<!-- wp:post-title {"level":2,"isLink":true,"fontSize":"large"} /-->
+
+<!-- wp:post-excerpt {"showMoreOnNewLine":false} /-->
+<!-- /wp:post-template -->
+
+<!-- wp:query-pagination {"layout":{"type":"flex","justifyContent":"space-between"}} -->
+<!-- wp:query-pagination-previous /-->
+
+<!-- wp:query-pagination-numbers /-->
+
+<!-- wp:query-pagination-next /-->
+<!-- /wp:query-pagination -->
+
+<!-- wp:query-no-results -->
+<!-- wp:paragraph -->
+<p>Aucun scénario dans le catalogue pour le moment.</p>
+<!-- /wp:paragraph -->
+<!-- /wp:query-no-results --></div>
+<!-- /wp:query --></main>
+<!-- /wp:group -->
+
+<!-- wp:template-part {"slug":"footer"} /-->
+HTML;
+		register_block_template(
+			'murder-manager//archive-' . self::TYPE,
+			array(
+				'title'       => 'Catalogue des scénarios',
+				'description' => 'Liste publique des scénarios, avec leur image.',
+				'content'     => $contenu,
+				'post_types'  => array(),
+			)
+		);
+	}
+
+	/** Catalogue : badge du type de jeu sous le titre (la taxonomie est privée, le bloc « termes » n'affiche rien). */
+	public static function badge_catalogue( string $html, array $block, $instance = null ): string {
+		$id = $instance instanceof \WP_Block ? (int) ( $instance->context['postId'] ?? 0 ) : 0;
+		if ( ! $id || self::TYPE !== get_post_type( $id ) || ! is_post_type_archive( self::TYPE ) ) {
+			return $html;
+		}
+		return $html . '<p class="mm-badges">' . self::type_badge_html( $id ) . '</p>';
 	}
 
 	public static function register_type(): void {
