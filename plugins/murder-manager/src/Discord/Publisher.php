@@ -187,7 +187,7 @@ final class Publisher {
 		// Le scénario (son nom est dans le titre) : de quoi parle la partie.
 		if ( $sid ) {
 			$champ( 'Durée', (string) Scenario::get( $sid, 'duree' ), true );
-			$champ( 'Joueur·ses', self::joueurs( $sid ), true );
+			$champ( 'Joueur·ses', Scenario::joueurs_label( $sid ), true );
 		}
 		$champ( 'MJ', implode( ', ', array_map( array( self::class, 'mention' ), Partie::all_mj_ids( $partie_id ) ) ), true );
 
@@ -243,19 +243,6 @@ final class Publisher {
 			$embed['thumbnail'] = array( 'url' => get_the_post_thumbnail_url( $sid, 'medium' ) );
 		}
 		return $embed;
-	}
-
-	/** « 3 à 15 », « 8 », « jusqu'à 10 »… ou '' si rien n'est renseigné. */
-	private static function joueurs( int $sid ): string {
-		$min = (int) Scenario::get( $sid, 'joueurs_min' );
-		$max = (int) Scenario::get( $sid, 'joueurs_max' );
-		if ( $min && $max ) {
-			return $min === $max ? (string) $min : $min . ' à ' . $max;
-		}
-		if ( $max ) {
-			return 'jusqu\'à ' . $max;
-		}
-		return $min ? 'à partir de ' . $min : '';
 	}
 
 	/** Participation aux frais lue dans la billetterie HelloAsso, « Gratuite », ou '' si inconnue. */

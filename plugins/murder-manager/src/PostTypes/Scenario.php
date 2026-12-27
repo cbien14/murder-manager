@@ -47,6 +47,7 @@ final class Scenario {
 		add_action( 'init', array( self::class, 'register_type' ) );
 		add_action( 'init', array( self::class, 'register_catalogue_template' ) );
 		add_filter( 'render_block_core/post-title', array( self::class, 'badge_catalogue' ), 10, 3 );
+		add_filter( 'render_block_core/post-featured-image', array( self::class, 'image_catalogue' ), 10, 3 );
 		add_action( 'add_meta_boxes_' . self::TYPE, array( self::class, 'add_meta_boxes' ) );
 		// Éditeur classique, comme les parties et les personnages : mêmes encadrés, même mise en page.
 		add_filter( 'use_block_editor_for_post_type', static fn( $use, $type ) => self::TYPE === $type ? false : $use, 10, 2 );
@@ -110,13 +111,91 @@ HTML;
 		);
 	}
 
-	/** Catalogue : badge du type de jeu sous le titre (la taxonomie est privée, le bloc « termes » n'affiche rien). */
-	public static function badge_catalogue( string $html, array $block, $instance = null ): string {
+	/** Scénario affiché par un bloc du catalogue public, ou 0. */
+	private static function scenario_du_catalogue( $instance ): int {
 		$id = $instance instanceof \WP_Block ? (int) ( $instance->context['postId'] ?? 0 ) : 0;
-		if ( ! $id || self::TYPE !== get_post_type( $id ) || ! is_post_type_archive( self::TYPE ) ) {
+		return $id && self::TYPE === get_post_type( $id ) && is_post_type_archive( self::TYPE ) ? $id : 0;
+	}
+
+	/**
+	 * Catalogue : sous le titre, badges (type, genres) et « 3 à 15 joueureuses · 4 h » si renseignés.
+	 * La taxonomie des types est privée : le bloc « termes » n'afficherait rien.
+	 */
+	public static function badge_catalogue( string $html, array $block, $instance = null ): string {
+		$id = self::scenario_du_catalogue( $instance );
+		if ( ! $id ) {
 			return $html;
 		}
-		return $html . '<p class="mm-badges">' . self::type_badge_html( $id ) . '</p>';
+		$html .= '<p class="mm-badges">' . self::badges_html( $id ) . '</p>';
+		$infos = array_filter( array( self::joueurs_label( $id ) ? self::joueurs_label( $id ) . ' joueureuses' : '', self::get( $id, 'duree' ) ) );
+		return $infos ? $html . '<p class="mm-catalogue-infos mm-muted">' . esc_html( implode( ' · ', $infos ) ) . '</p>' : $html;
+	}
+
+	/** Catalogue : image de remplacement pour un scénario sans image, pour garder une grille régulière. */
+	public static function image_catalogue( string $html, array $block, $instance = null ): string {
+		$id = self::scenario_du_catalogue( $instance );
+		if ( ! $id || '' !== trim( $html ) ) {
+			return $html;
+		}
+		return sprintf( '<figure class="wp-block-post-featured-image mm-catalogue-sans-image"><a href="%s" tabindex="-1" aria-hidden="true"><span>🔍</span></a></figure>', esc_url( get_permalink( $id ) ) );
+	}
+
+	/** Badges publics : type de jeu puis genres. */
+	public static function badges_html( int $id ): string {
+		$genres = $id ? wp_get_post_terms( $id, self::TAXONOMY, array( 'fields' => 'names' ) ) : array();
+		$html   = self::type_badge_html( $id );
+		foreach ( is_wp_error( $genres ) ? array() : $genres as $g ) {
+			$html .= ' <span class="mm-badge mm-badge-genre">' . esc_html( $g ) . '</span>';
+		}
+		return $html;
+	}
+
+	/** « 3 à 15 », « 8 », « jusqu'à 10 », « à partir de 4 »… ou '' si rien n'est renseigné. */
+	public static function joueurs_label( int $id ): string {
+		$min = (int) self::get( $id, 'joueurs_min' );
+		$max = (int) self::get( $id, 'joueurs_max' );
+		if ( $min && $max ) {
+			return $min === $max ? (string) $min : $min . ' à ' . $max;
+		}
+		if ( $max ) {
+			return 'jusqu\'à ' . $max;
+		}
+		return $min ? 'à partir de ' . $min : '';
+	}
+
+	/** Fiche publique (joueureuses, durée, auteur·ice) : seulement les lignes renseignées, '' s'il n'y en a aucune. */
+	public static function infos_html( int $id ): string {
+		$lignes = array_filter(
+			array(
+				'Joueureuses' => self::joueurs_label( $id ),
+				'Durée'       => trim( self::get( $id, 'duree' ) ),
+				'Auteur·ice'  => trim( self::get( $id, 'auteur' ) ),
+			)
+		);
+		if ( ! $lignes ) {
+			return '';
+		}
+		$html = '';
+		foreach ( $lignes as $label => $valeur ) {
+			$html .= '<dt>' . esc_html( $label ) . '</dt><dd>' . esc_html( $valeur ) . '</dd>';
+		}
+		return '<dl class="mm-facts mm-scenario-infos">' . $html . '</dl>';
+	}
+
+	/**
+	 * Page publique d'un scénario : badges, fiche, trigger warnings, puis la description — ou à défaut le résumé,
+	 * ou une phrase d'attente —, et la note d'intention.
+	 */
+	public static function page_html( int $id, string $description ): string {
+		$haut = '<div class="mm-badges">' . self::badges_html( $id ) . '</div>' . self::infos_html( $id ) . self::trigger_warnings_html( $id );
+		if ( '' === trim( wp_strip_all_tags( $description ) ) ) {
+			$resume      = trim( (string) get_post_field( 'post_excerpt', $id, 'raw' ) );
+			$description = '' !== $resume
+				? wpautop( esc_html( $resume ) )
+				: '<p class="mm-muted">La présentation de ce scénario arrive bientôt.</p>';
+		}
+		$note = self::note_intention_html( $id );
+		return '<div class="mm mm-scenario">' . $haut . '</div>' . $description . ( $note ? '<div class="mm">' . $note . '</div>' : '' );
 	}
 
 	public static function register_type(): void {

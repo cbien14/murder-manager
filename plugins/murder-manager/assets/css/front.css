@@ -205,3 +205,9 @@
 .mm-catalogue .wp-block-post-featured-image img { border-radius: var(--mm-radius); }
 .mm-catalogue .wp-block-post-title { margin-top: .6em; }
 .mm-catalogue .mm-badges { margin: .4em 0 0; }
+.mm-catalogue .mm-catalogue-infos { margin: .3em 0 0; font-size: .9em; }
+.mm-catalogue .mm-catalogue-sans-image a {
+	display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3;
+	background: var(--mm-bg-soft); border-radius: var(--mm-radius); font-size: 3em; text-decoration: none;
+}
+.mm.mm-scenario .mm-scenario-infos { margin: 1em 0; }
