@@ -28,7 +28,7 @@ foreach ( $retenus as $c ) {
 }
 $avec_fiche = array_map( static fn( $d ) => (int) $d->personnage_id, $docs );
 $manquantes = array_diff( array_keys( $joue_par ), $avec_fiche );
-$a_envoyer  = count( array_filter( $docs, static fn( $d ) => ! $d->distribue_le ) );
+$a_envoyer  = count( array_filter( $docs, static fn( $d ) => ! $d->distribue_le && ! Documents::pour_mj( $d ) ) );
 echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 ?>
 <?php if ( ! Partie::casting_publie( $partie_id ) ) : ?>
@@ -54,10 +54,12 @@ echo Templates::render( 'mj/entete', compact( 'partie_id', 'onglet' ) ); // phpc
 			<?php $pid = (int) $d->personnage_id; ?>
 			<tr>
 				<td data-label="Document"><a href="<?php echo esc_url( Documents::url( (int) $d->id ) ); ?>"><strong><?php echo esc_html( $d->titre ); ?></strong></a><br><small class="mm-muted"><?php echo esc_html( ( Documents::TYPES[ $d->type ] ?? $d->type ) . ' · ' . size_format( (int) $d->taille ) . ( $d->source_id ? ' · copié du scénario' : '' ) ); ?></small></td>
-				<td data-label="Pour"><?php echo esc_html( $pid ? get_the_title( $pid ) . ( isset( $joue_par[ $pid ] ) ? ' → ' . $joue_par[ $pid ] : ' (non attribué)' ) : 'Tout le monde' ); ?></td>
+				<td data-label="Pour"><?php echo esc_html( $pid ? get_the_title( $pid ) . ( isset( $joue_par[ $pid ] ) ? ' → ' . $joue_par[ $pid ] : ' (non attribué)' ) : Documents::destinataire( $d ) ); ?></td>
 				<td data-label="Disponibilité">
 					<?php
-					if ( ! $d->distribue_le ) {
+					if ( Documents::pour_mj( $d ) ) {
+						echo '<em>Jamais distribué</em>';
+					} elseif ( ! $d->distribue_le ) {
 						echo '<em>Pas encore distribué</em>';
 					} else {
 						echo esc_html( Documents::is_available( $d ) ? 'Distribué le ' . Util::format_datetime( $d->distribue_le, 'j M Y' ) : 'Visible le ' . Util::format_datetime( $d->visible_a_partir, 'j M Y H:i' ) );

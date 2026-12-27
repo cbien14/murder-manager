@@ -56,7 +56,7 @@ final class ScenarioDocuments {
 	/** Liste des documents, avec ou sans liens « Retirer ». */
 	private static function table( int $scenario_id, bool $actions ): void {
 		$docs = Documents::for_scenario( $scenario_id );
-		echo '<p class="description">Le matériel de jeu : fiches personnage, règles, univers. Ils sont copiés dans chaque nouvelle partie de ce scénario, où les MJ les distribuent aux joueureuses. Seul·es l\'auteur·ice, les personnes du partage et les MJ de ses parties les voient.</p>';
+		echo '<p class="description">Le matériel de jeu : fiches personnage, règles, univers. Ils sont copiés dans chaque nouvelle partie de ce scénario, où les MJ les distribuent aux joueureuses. Les documents MJ (solution, déroulé, notes…) sont copiés aussi, mais ne sont jamais distribués. Seul·es l\'auteur·ice, les personnes du partage et les MJ de ses parties les voient.</p>';
 		if ( ! $docs ) {
 			echo '<p>Aucun document pour l\'instant.</p>';
 			return;
@@ -68,7 +68,7 @@ final class ScenarioDocuments {
 				esc_url( Documents::url( (int) $d->id ) ),
 				esc_html( $d->titre ),
 				esc_html( Documents::TYPES[ $d->type ] ?? $d->type ),
-				esc_html( $d->personnage_id ? ( get_the_title( (int) $d->personnage_id ) ?: 'Personnage supprimé' ) : 'Tout le monde' ),
+				esc_html( Documents::destinataire( $d ) ),
 				esc_html( size_format( (int) $d->taille ) )
 			);
 			if ( $actions ) {

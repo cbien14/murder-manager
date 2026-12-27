@@ -65,7 +65,7 @@ final class DocumentsPage {
 				$by_perso[ (int) $c->personnage_id ] = Repository::display_name( $c );
 			}
 		}
-		$pending = count( array_filter( $docs, static fn( $d ) => ! $d->distribue_le ) );
+		$pending = count( array_filter( $docs, static fn( $d ) => ! $d->distribue_le && ! Documents::pour_mj( $d ) ) );
 		$covered = array_map( static fn( $d ) => (int) $d->personnage_id, array_filter( $docs, static fn( $d ) => Documents::TYPE_PERSONNAGE === $d->type ) );
 		$missing = array_diff( array_keys( $by_perso ), $covered );
 		?>
@@ -104,13 +104,15 @@ final class DocumentsPage {
 								echo esc_html( get_the_title( (int) $d->personnage_id ) );
 								echo isset( $by_perso[ (int) $d->personnage_id ] ) ? '<br><small>→ ' . esc_html( $by_perso[ (int) $d->personnage_id ] ) . '</small>' : '<br><small>(non attribué)</small>';
 							} else {
-								echo 'Tout le monde';
+								echo esc_html( Documents::destinataire( $d ) );
 							}
 							?>
 						</td>
 						<td>
 							<?php
-							if ( ! $d->distribue_le ) {
+							if ( Documents::pour_mj( $d ) ) {
+								echo '<em>Jamais distribué</em>';
+							} elseif ( ! $d->distribue_le ) {
 								echo '<em>Non distribué</em>';
 							} else {
 								echo esc_html( 'Distribué le ' . Util::format_datetime( $d->distribue_le, 'j M Y' ) );

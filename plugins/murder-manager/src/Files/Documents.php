@@ -17,18 +17,35 @@ defined( 'ABSPATH' ) || exit;
  *
  * Un scénario a aussi ses documents (partie_id = 0, scenario_id renseigné) : son matériel de jeu, recopié
  * dans chaque partie du scénario (source_id = document d'origine). Les joueureuses ne reçoivent que les copies.
+ *
+ * Les documents MJ (solution, déroulé, notes d'animation…) ne sont jamais distribués : seul·es les MJ y ont accès.
  */
 final class Documents {
 
 	public const TYPE_PERSONNAGE = 'personnage';
 	public const TYPE_JEU        = 'jeu';
 	public const TYPE_UNIVERS    = 'univers';
+	public const TYPE_MJ         = 'mj';
 
 	public const TYPES = array(
 		self::TYPE_PERSONNAGE => 'Fiche personnage',
 		self::TYPE_JEU        => 'Fiche de jeu / règles',
 		self::TYPE_UNIVERS    => 'Univers / background',
+		self::TYPE_MJ         => 'Document MJ (jamais distribué)',
 	);
+
+	/** Document réservé aux MJ : jamais distribué ni montré aux joueureuses. */
+	public static function pour_mj( object $doc ): bool {
+		return self::TYPE_MJ === $doc->type;
+	}
+
+	/** Colonne « Pour » des listes de documents. */
+	public static function destinataire( object $doc ): string {
+		if ( self::pour_mj( $doc ) ) {
+			return 'MJ seulement';
+		}
+		return $doc->personnage_id ? ( get_the_title( (int) $doc->personnage_id ) ?: 'Personnage supprimé' ) : 'Tout le monde';
+	}
 
 	public static function register(): void {
 		// Une partie reçoit les documents de son scénario dès qu'on le lui attribue (création, changement, import).
@@ -52,7 +69,7 @@ final class Documents {
 		if ( ! $partie_id ) {
 			return array();
 		}
-		return $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::t() . " WHERE partie_id = %d ORDER BY FIELD(type,'univers','jeu','personnage'), titre ASC", $partie_id ) ); // phpcs:ignore WordPress.DB
+		return $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::t() . " WHERE partie_id = %d ORDER BY FIELD(type,'univers','jeu','personnage','mj'), titre ASC", $partie_id ) ); // phpcs:ignore WordPress.DB
 	}
 
 	/** @return object[] documents rangés dans le scénario (pas les copies faites dans ses parties) */
@@ -61,7 +78,7 @@ final class Documents {
 		if ( ! $scenario_id ) {
 			return array();
 		}
-		return $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::t() . " WHERE partie_id = 0 AND scenario_id = %d ORDER BY FIELD(type,'univers','jeu','personnage'), titre ASC", $scenario_id ) ); // phpcs:ignore WordPress.DB
+		return $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::t() . " WHERE partie_id = 0 AND scenario_id = %d ORDER BY FIELD(type,'univers','jeu','personnage','mj'), titre ASC", $scenario_id ) ); // phpcs:ignore WordPress.DB
 	}
 
 	/**
@@ -210,13 +227,13 @@ final class Documents {
 	}
 
 	/**
-	 * Marque comme distribués tous les documents non encore distribués.
+	 * Marque comme distribués tous les documents non encore distribués (sauf les documents MJ).
 	 *
 	 * @return int nombre de documents distribués
 	 */
 	public static function distribute( int $partie_id ): int {
 		global $wpdb;
-		$n = (int) $wpdb->query( $wpdb->prepare( 'UPDATE ' . self::t() . ' SET distribue_le = %s WHERE partie_id = %d AND distribue_le IS NULL', Util::now(), $partie_id ) ); // phpcs:ignore WordPress.DB
+		$n = (int) $wpdb->query( $wpdb->prepare( 'UPDATE ' . self::t() . ' SET distribue_le = %s WHERE partie_id = %d AND distribue_le IS NULL AND type <> %s', Util::now(), $partie_id, self::TYPE_MJ ) ); // phpcs:ignore WordPress.DB
 		if ( in_array( Partie::statut( $partie_id ), array( Partie::STATUT_CASTING, Partie::STATUT_DATE_FIGEE ), true ) ) {
 			Partie::set_statut( $partie_id, Partie::STATUT_PRETE );
 		}
@@ -225,7 +242,7 @@ final class Documents {
 	}
 
 	public static function is_available( object $doc ): bool {
-		if ( ! $doc->distribue_le ) {
+		if ( self::pour_mj( $doc ) || ! $doc->distribue_le ) {
 			return false;
 		}
 		return ! $doc->visible_a_partir || Util::timestamp( $doc->visible_a_partir ) <= time();
@@ -233,6 +250,7 @@ final class Documents {
 
 	/**
 	 * Règle d'accès : MJ/admin, ou joueur retenu (doc commun, ou sa propre fiche) une fois le document disponible.
+	 * Un document MJ n'est jamais accessible aux joueureuses.
 	 * Document d'un scénario : les mêmes personnes que ses personnages (auteur·ice, partage, MJ de ses parties).
 	 */
 	public static function can_download( int $user_id, object $doc ): bool {
@@ -245,6 +263,9 @@ final class Documents {
 		}
 		if ( Roles::can_manage_partie( $user_id, $partie_id ) ) {
 			return true;
+		}
+		if ( self::pour_mj( $doc ) ) {
+			return false;
 		}
 		$c = Repository::find( $partie_id, $user_id );
 		if ( ! $c || Repository::STATUT_RETENU !== $c->statut || ! self::is_available( $doc ) ) {

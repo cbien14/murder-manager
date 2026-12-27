@@ -132,7 +132,7 @@ $champs = array(
 	<?php $docs_scenario = Documents::for_scenario( $scenario_id ); ?>
 	<section class="mm-section" id="mm-docs-scenario">
 		<h3>Documents du scénario (<?php echo count( $docs_scenario ); ?>)</h3>
-		<p class="mm-muted">Le matériel de jeu : fiches personnage, règles, univers. Ils sont copiés dans chaque nouvelle partie de ce scénario, où les MJ les distribuent aux joueureuses. Personne d'autre que les MJ et les personnes du partage ne les voit ici.</p>
+		<p class="mm-muted">Le matériel de jeu : fiches personnage, règles, univers. Ils sont copiés dans chaque nouvelle partie de ce scénario, où les MJ les distribuent aux joueureuses. Les documents MJ (solution, déroulé, notes…) sont copiés aussi, mais ne sont jamais distribués. Personne d'autre que les MJ et les personnes du partage ne les voit ici.</p>
 		<?php if ( $docs_scenario ) : ?>
 			<table class="mm-table mm-empilable">
 				<thead><tr><th>Document</th><th>Pour</th><?php if ( $modifiable ) : ?><th></th><?php endif; ?></tr></thead>
@@ -140,7 +140,7 @@ $champs = array(
 				<?php foreach ( $docs_scenario as $d ) : ?>
 					<tr>
 						<td data-label="Document"><a href="<?php echo esc_url( Documents::url( (int) $d->id ) ); ?>"><strong><?php echo esc_html( $d->titre ); ?></strong></a><br><small class="mm-muted"><?php echo esc_html( ( Documents::TYPES[ $d->type ] ?? $d->type ) . ' · ' . size_format( (int) $d->taille ) ); ?></small></td>
-						<td data-label="Pour"><?php echo esc_html( $d->personnage_id ? ( get_the_title( (int) $d->personnage_id ) ?: 'Personnage supprimé' ) : 'Tout le monde' ); ?></td>
+						<td data-label="Pour"><?php echo esc_html( Documents::destinataire( $d ) ); ?></td>
 						<?php if ( $modifiable ) : ?>
 							<td><?php Router::bouton( 'scenario_doc_supprimer', $scenario_id, 'Retirer', array( 'doc' => $d->id ), 'mm-button-small mm-button-secondary', 'Retirer ce document du scénario ? Les copies déjà faites dans les parties restent.' ); ?></td>
 						<?php endif; ?>

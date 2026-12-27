@@ -147,6 +147,59 @@ class DocumentsTest extends TestCase {
 		$this->assertSame( Partie::STATUT_CASTING, Partie::statut( $pid ) );
 	}
 
+	public function test_documents_mj_jamais_distribues(): void {
+		[ $pid, , , $u1, $u2 ] = $this->setup_table();
+		Casting::publish( $pid );
+		$mj   = (int) get_post( $pid )->post_author;
+		$comj = $this->make_mj();
+		\MurderManager\Organisation\Parties::ajouter_mj( $pid, get_userdata( $comj )->user_login );
+		$solution = Documents::add( $pid, Documents::TYPE_MJ, 42, 'Solution', $this->file( 'solution.pdf' ), null, false );
+		$this->assertIsInt( $solution );
+		$this->assertNull( Documents::get( $solution )->personnage_id, 'pas rattaché à un personnage' );
+		Documents::add( $pid, Documents::TYPE_UNIVERS, null, 'Univers', $this->file(), null, false );
+
+		// La distribution laisse le document MJ de côté.
+		reset_phpmailer_instance();
+		$this->assertSame( 1, Documents::distribute( $pid ) );
+		$doc = Documents::get( $solution );
+		$this->assertNull( $doc->distribue_le );
+		$this->assertSame( 'MJ seulement', Documents::destinataire( $doc ) );
+
+		// Même forcé à « distribué », un·e joueureuse retenu·e n'y a pas accès ; les MJ, si.
+		global $wpdb;
+		$wpdb->update( \MurderManager\Schema::table( 'documents' ), array( 'distribue_le' => \MurderManager\Util::now() ), array( 'id' => $solution ) );
+		$doc = Documents::get( $solution );
+		$this->assertFalse( Documents::can_download( $u1, $doc ) );
+		$this->assertFalse( Documents::can_download( $u2, $doc ) );
+		$this->assertTrue( Documents::can_download( $mj, $doc ) );
+		$this->assertTrue( Documents::can_download( $comj, $doc ) );
+		$this->assertNotContains( $solution, array_map( 'intval', array_column( Documents::visible_for( $u1, $pid ), 'id' ) ) );
+		$this->assertContains( 'Univers', array_column( Documents::visible_for( $u1, $pid ), 'titre' ) );
+	}
+
+	public function test_document_mj_du_scenario_copie_mais_reserve(): void {
+		[ $sid ] = $this->make_scenario();
+		$auteur  = $this->make_mj();
+		wp_update_post( array( 'ID' => $sid, 'post_author' => $auteur ) );
+		wp_set_current_user( $auteur );
+		$source = Documents::add_scenario( $sid, Documents::TYPE_MJ, null, 'Déroulé', $this->file( 'deroule.pdf' ), false );
+		$this->assertIsInt( $source );
+		$this->assertTrue( Documents::can_download( $auteur, Documents::get( $source ) ) );
+		$this->assertFalse( Documents::can_download( $this->make_joueur(), Documents::get( $source ) ) );
+
+		[ $pid, $dates ] = $this->make_partie();
+		update_post_meta( $pid, 'scenario_id', $sid );
+		$copie = array_values( array_filter( Documents::for_partie( $pid ), static fn( $d ) => (int) $d->source_id === $source ) );
+		$this->assertCount( 1, $copie );
+		$this->assertSame( Documents::TYPE_MJ, $copie[0]->type );
+
+		$u = $this->make_joueur();
+		Service::set_status( Service::apply( $pid, $u, array( $dates[0] => 'oui' ) ), Repository::STATUT_RETENU );
+		Documents::distribute( $pid );
+		$this->assertFalse( Documents::can_download( $u, Documents::get( (int) $copie[0]->id ) ) );
+		$this->assertTrue( Documents::can_download( (int) get_post( $pid )->post_author, Documents::get( (int) $copie[0]->id ) ) );
+	}
+
 	public function test_visible_from_date(): void {
 		[ $pid, , , $u1 ] = $this->setup_table();
 		$later            = wp_date( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS );
